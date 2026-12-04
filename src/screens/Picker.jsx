@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { estimateMinutes } from '../lib/estimate.js';
 import { useStore, nextDayId, lastDone } from '../store.jsx';
 import { Icon, useUi } from '../components.jsx';
 import { tx } from '../lib/i18n.js';
@@ -75,7 +76,7 @@ export default function Picker({ onClose, onStarted, switching }) {
               <span className="daytag" style={{ background: d.color }}>{d.id}</span>
               <span className="grow">
                 <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
-                <span className="lbl">~{d.est} {t('min')}{last ? ` · ${relDays(t, last.startedAt)}` : ''}</span>
+                <span className="lbl">{estimateMinutes(d)} {t('min')}{last ? ` · ${relDays(t, last.startedAt)}` : ''}</span>
               </span>
               {d.id === nextId ? <span className="tag" style={{ background: 'var(--ac)' }}>{t('recommended')}</span>
                 : skipped && last ? <span className="lbl">⟲</span> : null}

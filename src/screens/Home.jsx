@@ -1,4 +1,5 @@
 import { useStore, nextDayId, lastDone } from '../store.jsx';
+import { estimateMinutes } from '../lib/estimate.js';
 import { useUi, Icon } from '../components.jsx';
 import { tx } from '../lib/i18n.js';
 import { allItems, bringOf } from '../lib/seed.js';
@@ -26,7 +27,7 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
       <div className="row" style={{ gap: 14 }}>
         <span className="daytag" style={{ background: day.color, width: 56, height: 56, minWidth: 56, fontSize: 26, borderRadius: 16 }}>{day.id}</span>
         <div className="grow"><div className="wrap" style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.15 }}>{tx(day.title, lang)}</div>
-          <div style={{ fontSize: 14, color: 'var(--ac-soft)', marginTop: 2 }}>~{day.est} {t('min')} · {items.length} {t('exercises')}</div></div>
+          <div style={{ fontSize: 14, color: 'var(--ac-soft)', marginTop: 2 }}>{estimateMinutes(day)} {t('min')} · {items.length} {t('exercises')}</div></div>
       </div>
       {(picked?.equip || picked?.deload) && (
         <div className="chips">

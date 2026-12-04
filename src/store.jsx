@@ -4,7 +4,7 @@ import { seedProgram, sheetSessions, mergeSeedFields } from './lib/seed.js';
 import { PLAN_VERSION, DAY_ORDER } from './data/plan.js';
 import { makeT } from './lib/i18n.js';
 
-export const APP_VERSION = '0.2.2';
+export const APP_VERSION = '0.2.3';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);

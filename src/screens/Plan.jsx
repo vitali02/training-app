@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { estimateMinutes } from '../lib/estimate.js';
 import { useStore } from '../store.jsx';
 import { Icon, Sheet, Stepper } from '../components.jsx';
 import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
@@ -16,7 +17,7 @@ export default function Plan() {
   const addDay = () => {
     const id = nextDayId(program.days);
     const day = {
-      id, color: colorFor(program.days.length), est: 45,
+      id, color: colorFor(program.days.length),
       title: { he: 'אימון חדש', en: 'New workout' }, focus: { he: '', en: '' },
       blocks: [{ title: { he: 'חימום', en: 'Warm-up' }, items: [] }, { title: { he: 'עיקרי', en: 'Main' }, items: [] }]
     };
@@ -33,7 +34,7 @@ export default function Plan() {
           <span className="daytag" style={{ background: d.color }}>{d.id}</span>
           <span className="grow">
             <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
-            <span className="lbl">{allItems(d).length} {t('exercises')} · ~{d.est} {t('min')}</span>
+            <span className="lbl">{allItems(d).length} {t('exercises')} · {estimateMinutes(d)} {t('min')}</span>
           </span>
           <Icon name="next" className="flip" />
         </button>
@@ -122,7 +123,7 @@ function DayEditor({ dayId, onClose }) {
     setSheet(null);
   };
 
-  const sumMin = day.est;
+  const sumMin = estimateMinutes(day);
   return (
     <div className="overlay" onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
       <div className="wtop">
@@ -137,9 +138,7 @@ function DayEditor({ dayId, onClose }) {
             <input value={tx(day.title, lang)} onChange={e => change(d => { d.title = { ...d.title, [lang]: e.target.value }; return d; })} /></label>
         </div>
         <div className="row between"><span className="lbl">{t('estMinutes')}</span>
-          <div className="row" style={{ direction: 'ltr' }}><button className="ib s2" onClick={() => change(d => { d.est = Math.max(5, d.est - 5); return d; })}>−</button>
-            <span className="num" style={{ fontWeight: 800, fontSize: 20, minWidth: 44, textAlign: 'center' }}>{sumMin}</span>
-            <button className="ib s2" onClick={() => change(d => { d.est += 5; return d; })}>+</button></div></div>
+          <span className="num" style={{ fontWeight: 800, fontSize: 20 }}>{sumMin} {t('min')}</span></div>
         <div className="lbl">{t('dragHint')}</div>
 
         {day.blocks.map((b, bi) => (

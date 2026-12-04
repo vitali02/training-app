@@ -52,3 +52,12 @@ test('equipment to bring + merge into an edited program', async () => {
   const m = mergeSeedFields(edited);
   assert.deepEqual(bringOf(m.days[0]).sort(), ['band', 'foamroller']);
 });
+
+test('estimated length is calculated and reacts to edits', async () => {
+  const { estimateMinutes } = await import('../src/lib/estimate.js');
+  for (const d of DAYS) { const m = estimateMinutes(d); assert.ok(m >= 45 && m <= 70, `${d.id} ${m}`); }
+  const A = JSON.parse(JSON.stringify(DAYS[0]));
+  const before = estimateMinutes(A);
+  A.blocks[2].items[0].sets = 6;
+  assert.ok(estimateMinutes(A) > before);
+});

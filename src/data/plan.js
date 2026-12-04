@@ -24,7 +24,7 @@ const B = (he, en, min, items) => ({ title: { he, en }, min, items });
 
 export const DAYS = [
   {
-    id: 'A', title: { he: 'PUSH + עמידת ידיים', en: 'PUSH + Handstand' }, color: '#FFA24C', est: 58,
+    id: 'A', title: { he: 'PUSH + עמידת ידיים', en: 'PUSH + Handstand' }, color: '#FFA24C',
     focus: { he: 'חזה · כתפיים · עמידת ידיים', en: 'Chest · shoulders · handstand' },
     blocks: [
       B('חימום', 'Warm-up', 10, [
@@ -53,7 +53,7 @@ export const DAYS = [
     ]
   },
   {
-    id: 'B', title: { he: 'LOWER – ידידותי לברך', en: 'LOWER – knee friendly' }, color: '#6BB8FF', est: 58,
+    id: 'B', title: { he: 'LOWER – ידידותי לברך', en: 'LOWER – knee friendly' }, color: '#6BB8FF',
     focus: { he: 'ירך אחורית · ישבן · ניידות ירך', en: 'Hamstrings · glutes · hip mobility' },
     blocks: [
       B('חימום', 'Warm-up', 10, [
@@ -80,7 +80,7 @@ export const DAYS = [
     ]
   },
   {
-    id: 'C', title: { he: 'אירובי + גמישות', en: 'Aerobic + flexibility' }, color: '#4CD6A4', est: 55,
+    id: 'C', title: { he: 'אירובי + גמישות', en: 'Aerobic + flexibility' }, color: '#4CD6A4',
     focus: { he: 'סיבולת לב-ריאה · גמישות', en: 'Aerobic base · flexibility' },
     blocks: [
       B('חימום', 'Warm-up', 5, [
@@ -108,7 +108,7 @@ export const DAYS = [
     ]
   },
   {
-    id: 'D', title: { he: 'PULL + שליטה גופנית', en: 'PULL + Body control' }, color: '#C49BFF', est: 58,
+    id: 'D', title: { he: 'PULL + שליטה גופנית', en: 'PULL + Body control' }, color: '#C49BFF',
     focus: { he: 'גב · ביצפס · שליטה גופנית', en: 'Back · biceps · body control' },
     blocks: [
       B('חימום', 'Warm-up', 10, [
@@ -136,7 +136,7 @@ export const DAYS = [
     ]
   },
   {
-    id: 'E', title: { he: 'SKILL & CONDITIONING', en: 'SKILL & CONDITIONING' }, color: '#FF6B9A', est: 60,
+    id: 'E', title: { he: 'SKILL & CONDITIONING', en: 'SKILL & CONDITIONING' }, color: '#FF6B9A',
     focus: { he: 'עמידת ידיים · קונדישנינג · ליבה', en: 'Handstand · conditioning · core' },
     blocks: [
       B('חימום', 'Warm-up', 8, [
