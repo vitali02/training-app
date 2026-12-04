@@ -18,7 +18,9 @@ export function targetText(item, tg, t) {
   if (!tg) return '';
   if (item.kind === 'weighted') {
     const unit = item.load === 'added' ? '+' : '';
-    return tg.w == null ? `${tg.lo}-${tg.hi} ${t('reps')}` : `${unit}${fmtW(tg.w)} kg × ${tg.reps}`;
+    if (tg.w == null) return `${tg.lo}-${tg.hi} ${t('reps')}`;
+    if (item.load === 'added' && !tg.w) return `BW × ${tg.reps}`;
+    return `${unit}${fmtW(tg.w)} kg × ${tg.reps}`;
   }
   if (item.kind === 'reps') return `${tg.reps} ${t('reps')}`;
   if (item.kind === 'time') return `${tg.sec} s`;
@@ -145,25 +147,27 @@ export default function Workout({ onMinimize, onFinish }) {
 
 function Header({ item, step, tg, t, lang, onInfo, session }) {
   const blockColor = { A: '#FFA24C', B: '#6BB8FF', C: '#4CD6A4', D: '#C49BFF', E: '#FF6B9A' }[session.dayId] || 'var(--ac)';
-  const dirLabel = tg && { up: t('dirUp'), down: t('dirDown'), hold: t('dirHold'), first: t('dirFirst'), ready: t('dirReady'), deload: t('dirDeload') }[tg.dir];
   const rx = item.rx ? tx(item.rx, lang) : null;
+  const showTarget = tg && tg.dir !== 'none' && targetText(item, tg, t);
+  const arrow = tg && { up: 'up', down: 'arrowDown', deload: 'arrowDown' }[tg.dir];
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <div className="row" style={{ flexWrap: 'wrap' }}>
-        <span className="tag" style={{ background: blockColor }}>{tx(step.block.title, lang)}</span>
-        {item.isAlt && <span className="tag" style={{ background: 'var(--warn)' }}>{t('alt')}</span>}
-        {session.deload && <span className="tag" style={{ background: '#6BB8FF' }}>{t('deloadBadge')}</span>}
-        <button className="link" onClick={onInfo}>{t('howTo')}</button>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="row" style={{ alignItems: 'center' }}>
+        <div className="row grow" style={{ flexWrap: 'wrap', rowGap: 6 }}>
+          <span className="tag" style={{ background: blockColor }}>{tx(step.block.title, lang)}</span>
+          {item.isAlt && <span className="tag" style={{ background: 'var(--warn)' }}>{t('alt')}</span>}
+          {session.deload && <span className="tag" style={{ background: '#6BB8FF' }}>{t('deloadBadge')}</span>}
+          <button className="link" onClick={onInfo}>{t('howTo')}</button>
+        </div>
+        {showTarget && (
+          <span className="targetchip num" aria-label={t('target')}>
+            {arrow && <Icon name={arrow} size={16} stroke={3} />}
+            <bdi dir="ltr">{targetText(item, tg, t).replace(' kg', '')}</bdi>
+          </span>
+        )}
       </div>
       <h1 className="exname">{item.name}</h1>
       {item.note && <div className="lbl" style={{ fontSize: 14 }}>{tx(item.note, lang)}</div>}
-      {tg && tg.dir !== 'none' && (
-        <div className="row" style={{ flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10, rowGap: 2 }}>
-          <span className="target num nw"><span style={{ fontSize: 14, color: 'var(--mu)', fontWeight: 500 }}>{t('target')} </span><bdi dir="ltr">{targetText(item, tg, t)}</bdi></span>
-          {dirLabel && tg.dir !== 'first' && <span className="lbl row nw" style={{ gap: 3 }}>{dirIcon[tg.dir] && <Icon name={dirIcon[tg.dir]} size={14} />}{dirLabel}</span>}
-          <span className="lbl nw">{tg.sets} {t('sets')}{sideTxt(item, t)}{item.rest ? ` · ${t('rest')} ${fmtClock(item.rest)}` : ''}</span>
-        </div>
-      )}
       {rx && <div className="target wrap" style={{ fontSize: 20 }}>{isSetsRx(rx) ? <bdi dir="ltr">{rx}</bdi> : rx}</div>}
     </div>
   );
@@ -252,7 +256,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
           {item.kind === 'weighted' && (
             <div className="grid2" style={{ gap: 12 }}>
               <Stepper label={item.load === 'added' ? t('added') : t('weight')} value={w} onChange={setW} step={item.inc || 2.5} decimals />
-              <Stepper label={t('reps')} value={reps} onChange={setReps} />
+              <Stepper label={t('reps') + (item.side ? ` · ${t('sideNote')}` : '')} value={reps} onChange={setReps} />
             </div>
           )}
           {item.kind === 'reps' && <Stepper label={t('reps') + (item.side ? ` · ${t('sideNote')}` : '')} value={reps} onChange={setReps} />}

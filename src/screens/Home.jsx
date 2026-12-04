@@ -2,6 +2,8 @@ import { useStore, nextDayId, lastDone } from '../store.jsx';
 import { useUi, Icon } from '../components.jsx';
 import { tx } from '../lib/i18n.js';
 import { allItems } from '../lib/seed.js';
+import { computeTarget, itemHistory } from '../lib/targets.js';
+import { targetText } from './Workout.jsx';
 import { useStart } from './Picker.jsx';
 
 export function relDays(t, ms) {
@@ -12,16 +14,17 @@ export function relDays(t, ms) {
 }
 
 export function DayCard({ day, onStart, onPick, compact, picked, queued = true, onReset }) {
-  const { t, lang } = useStore();
-  const count = allItems(day).length;
+  const { t, lang, sessions } = useStore();
+  const items = allItems(day);
+  const main = items.filter(i => !i.warm && ['weighted', 'reps', 'time'].includes(i.kind)).slice(0, 5);
   return (
-    <div className="card accent">
+    <div className="card accent" style={{ gap: 14, padding: 18 }}>
       <div className="row between"><span className="lbl" style={{ color: 'var(--ac-soft)' }}>{queued ? t('nextUp') : t('chosen')}</span>
         {onPick && <button className="link" style={{ color: 'var(--ac-soft)' }} onClick={onPick}>{t('pickOther')}</button>}</div>
-      <div className="row" style={{ gap: 12 }}>
-        <span className="daytag" style={{ background: day.color }}>{day.id}</span>
-        <div className="grow"><div className="wrap" style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.15 }}>{tx(day.title, lang)}</div>
-          <div style={{ fontSize: 14, color: 'var(--ac-soft)' }}>{tx(day.focus, lang)} · ~{day.est} {t('min')} · {count} {t('exercises')}</div></div>
+      <div className="row" style={{ gap: 14 }}>
+        <span className="daytag" style={{ background: day.color, width: 56, height: 56, minWidth: 56, fontSize: 26, borderRadius: 16 }}>{day.id}</span>
+        <div className="grow"><div className="wrap" style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.15 }}>{tx(day.title, lang)}</div>
+          <div style={{ fontSize: 14, color: 'var(--ac-soft)', marginTop: 2 }}>~{day.est} {t('min')} · {items.length} {t('exercises')}</div></div>
       </div>
       {(picked?.equip || picked?.deload) && (
         <div className="chips">
@@ -29,7 +32,20 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
           {picked.deload && <span className="tag" style={{ background: '#6BB8FF' }}>{t('deloadBadge')}</span>}
         </div>
       )}
-      {!compact && <button className="btn" onClick={onStart}>{t('start')}</button>}
+      {main.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid #33452A', paddingTop: 12 }}>
+          {main.map(it => {
+            const tg = computeTarget(it, itemHistory(it.id, sessions));
+            return (
+              <div key={it.id} className="row between" style={{ gap: 12, alignItems: 'baseline' }}>
+                <span className="wrap exn" style={{ fontSize: 15, fontWeight: 600 }}>{it.name}</span>
+                <span className="num nw" style={{ fontSize: 15, fontWeight: 800, color: 'var(--ac)' }}><bdi dir="ltr">{targetText(it, tg, t).replace(' kg', '')}</bdi></span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {!compact && <button className="btn big" onClick={onStart}>{t('start')}</button>}
       {onReset && <button className="link" style={{ color: 'var(--ac-soft)', alignSelf: 'center' }} onClick={onReset}>{t('backToQueue')}</button>}
     </div>
   );
@@ -80,13 +96,15 @@ export default function Home() {
         })}
       </div>
 
+      <div style={{ flex: 1, minHeight: 4 }} />
       {active ? (
-        <button className="btn" onClick={() => ui.open('workout')}>{t('resume')}</button>
+        <button className="btn big" onClick={() => ui.open('workout')}>{t('resume')}</button>
       ) : (
         <DayCard day={day} picked={picked} queued={!picked}
           onStart={() => { if (start(day.id, { equip: picked?.equip ?? null, deload: !!picked?.deload })) { setPicked(null); ui.open('workout'); } }}
           onPick={() => ui.open('picker')} onReset={picked ? () => setPicked(null) : null} />
       )}
+      <div style={{ flex: 1, minHeight: 4 }} />
       {lastDay && <div className="lbl">{t('last')}: {lastDay.id} · {tx(lastDay.title, lang)} · {relDays(t, last.startedAt)}</div>}
 
       <div className="grid2">
