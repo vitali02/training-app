@@ -6,46 +6,104 @@ import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
 import { allItems } from '../lib/seed.js';
 import { buildLibrary, GROUPS } from '../data/library.js';
 import { BRING } from '../data/plan.js';
+import { assignDay, programDays, singleDays, programOfDay } from '../lib/programs.js';
 import { toEditable, normalizeDay, moveItem, uniqueItemId, slug, nextDayId, colorFor } from '../lib/programEdit.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 export default function Plan() {
   const { t, lang, program, saveProgram, resetProgram } = useStore();
-  const [editing, setEditing] = useState(null); // day id or 'new'
+  const [editing, setEditing] = useState(null); // day id
+  const [progSheet, setProgSheet] = useState(null); // program id
 
-  const addDay = () => {
+  const addDay = (programId) => {
     const id = nextDayId(program.days);
     const day = {
       id, color: colorFor(program.days.length),
-      title: { he: 'אימון חדש', en: 'New workout' }, focus: { he: '', en: '' },
-      blocks: [{ title: { he: 'חימום', en: 'Warm-up' }, items: [] }, { title: { he: 'עיקרי', en: 'Main' }, items: [] }]
+      title: programId ? { he: 'אימון חדש', en: 'New workout' } : { he: 'אימון בודד', en: 'Single workout' }, focus: { he: '', en: '' },
+      blocks: programId
+        ? [{ title: { he: 'חימום', en: 'Warm-up' }, items: [] }, { title: { he: 'עיקרי', en: 'Main' }, items: [] }]
+        : [{ title: { he: 'חימום', en: 'Warm-up' }, items: [] }, { title: { he: 'מטקון', en: 'Metcon' }, items: [] }]
     };
-    saveProgram({ ...program, days: [...program.days, day] });
+    saveProgram(assignDay({ ...program, days: [...program.days, day] }, id, programId));
     setEditing(id);
   };
+  const addProgram = () => {
+    const id = 'p' + Date.now().toString(36);
+    saveProgram({ ...program, programs: [...program.programs, { id, name: { he: 'תוכנית חדשה', en: 'New program' }, dayIds: [] }] });
+    setProgSheet(id);
+  };
+
+  const DayRow = ({ d }) => (
+    <button className="li" onClick={() => setEditing(d.id)}>
+      <span className="daytag" style={{ background: d.color }}>{d.id}</span>
+      <span className="grow">
+        <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
+        <span className="lbl">{allItems(d).length} {t('exercises')} · {estimateMinutes(d)} {t('min')}</span>
+      </span>
+      <Icon name="next" className="flip" />
+    </button>
+  );
+  const singles = singleDays(program);
 
   return (
     <div className="screen">
       <h1>{t('planTitle')}</h1>
       <div className="lbl">{t('planSub')}</div>
-      {program.days.map(d => (
-        <button key={d.id} className="li" onClick={() => setEditing(d.id)}>
-          <span className="daytag" style={{ background: d.color }}>{d.id}</span>
-          <span className="grow">
-            <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
-            <span className="lbl">{allItems(d).length} {t('exercises')} · {estimateMinutes(d)} {t('min')}</span>
-          </span>
-          <Icon name="next" className="flip" />
-        </button>
-      ))}
-      <button className="btn ghost" onClick={addDay}>+ {t('newWorkout')}</button>
-      {program.edited && <button className="link" style={{ alignSelf: 'center', color: 'var(--mu)' }}
+
+      {program.programs.map(pr => {
+        const isActive = pr.id === program.activeProgram;
+        return (
+          <div key={pr.id} className="card" style={{ padding: 12, gap: 8, outline: isActive ? '2px solid var(--ac)' : undefined }}>
+            <div className="row" style={{ padding: '2px 4px' }}>
+              <span className="grow wrap" style={{ fontWeight: 800, fontSize: 17 }}>{tx(pr.name, lang)}</span>
+              {isActive ? <span className="tag" style={{ background: 'var(--ac)' }}>{t('activeBadge')}</span>
+                : <button className="chip" style={{ height: 32 }} onClick={() => saveProgram({ ...program, activeProgram: pr.id })}>{t('makeActive')}</button>}
+              <button className="ib s2" style={{ width: 36, height: 36, minWidth: 36 }} aria-label={t('programName')} onClick={() => setProgSheet(pr.id)}><Icon name="dots" size={18} /></button>
+            </div>
+            {programDays(program, pr).map(d => <DayRow key={d.id} d={d} />)}
+            <button className="btn ghost" style={{ minHeight: 44, borderStyle: 'dashed' }} onClick={() => addDay(pr.id)}>+ {t('addToProgram')}</button>
+          </div>
+        );
+      })}
+      <button className="btn ghost" onClick={addProgram}>+ {t('newProgram')}</button>
+
+      <div style={{ marginTop: 8 }}>
+        <h2>{t('singles')}</h2>
+        <div className="lbl">{t('singlesSub')}</div>
+      </div>
+      {singles.map(d => <DayRow key={d.id} d={d} />)}
+      <button className="btn ghost" onClick={() => addDay(null)}>+ {t('newSingle')}</button>
+
+      {program.edited && <button className="link" style={{ alignSelf: 'center', color: 'var(--mu)', marginTop: 8 }}
         onClick={() => { if (confirm(t('resetConfirm'))) resetProgram(); }}>{t('resetPlan')}</button>}
       {editing && program.days.find(d => d.id === editing) && (
         <DayEditor dayId={editing} onClose={() => setEditing(null)} />
       )}
+      {progSheet && program.programs.find(p => p.id === progSheet) && <ProgramSheet id={progSheet} onClose={() => setProgSheet(null)} />}
     </div>
+  );
+}
+
+function ProgramSheet({ id, onClose }) {
+  const { t, lang, program, saveProgram } = useStore();
+  const pr = program.programs.find(p => p.id === id);
+  const [name, setName] = useState(tx(pr.name, lang));
+  const save = () => {
+    saveProgram({ ...program, programs: program.programs.map(p => (p.id === id ? { ...p, name: { ...p.name, [lang]: name } } : p)) });
+    onClose();
+  };
+  const remove = () => {
+    if (!confirm(t('deleteProgramConfirm'))) return;
+    saveProgram({ ...program, programs: program.programs.filter(p => p.id !== id) });
+    onClose();
+  };
+  return (
+    <Sheet onClose={onClose} label={t('programName')}>
+      <label className="field"><span className="lbl">{t('programName')}</span><input value={name} onChange={e => setName(e.target.value)} /></label>
+      <button className="btn" onClick={save}>✓</button>
+      <button className="btn danger" onClick={remove}><Icon name="trash" />{t('deleteProgram')}</button>
+    </Sheet>
   );
 }
 
@@ -54,6 +112,7 @@ function DayEditor({ dayId, onClose }) {
   const orig = program.days.find(d => d.id === dayId);
   const [day, setDay] = useState(() => toEditable(orig));
   const [dirty, setDirty] = useState(false);
+  const [owner, setOwner] = useState(() => programOfDay(program, dayId)?.id || null);
   const [sheet, setSheet] = useState(null); // {item: {bi, ii}} | {add: bi} | {block: bi}
   const [drag, setDrag] = useState(null);
   const rows = useRef({});
@@ -64,7 +123,9 @@ function DayEditor({ dayId, onClose }) {
   const change = (fn) => { setDay(d => fn(clone(d))); setDirty(true); };
   const save = () => {
     const days = program.days.map(d => (d.id === dayId ? normalizeDay(day) : d));
-    saveProgram({ ...program, days });
+    const before = programOfDay(program, dayId)?.id || null;
+    const next = { ...program, days };
+    saveProgram(owner === before ? next : assignDay(next, dayId, owner));
     onClose();
   };
   const close = () => { if (!dirty || confirm(t('discardConfirm'))) onClose(); };
@@ -139,6 +200,11 @@ function DayEditor({ dayId, onClose }) {
         </div>
         <div className="row between"><span className="lbl">{t('estMinutes')}</span>
           <span className="num" style={{ fontWeight: 800, fontSize: 20 }}>{sumMin} {t('min')}</span></div>
+        <div className="lbl">{t('belongsTo')}</div>
+        <div className="chips">
+          {program.programs.map(pr => <button key={pr.id} className={'chip' + (owner === pr.id ? ' on' : '')} onClick={() => { setOwner(pr.id); setDirty(true); }}>{tx(pr.name, lang)}</button>)}
+          <button className={'chip' + (!owner ? ' on' : '')} onClick={() => { setOwner(null); setDirty(true); }}>{t('singleOpt')}</button>
+        </div>
         <div className="lbl">{t('dragHint')}</div>
 
         {day.blocks.map((b, bi) => (

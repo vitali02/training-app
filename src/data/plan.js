@@ -1,7 +1,7 @@
 // Seed program, taken from the Google Sheet "תוכנית אימונים – כוח · שליטה · כושר".
 // Bump PLAN_VERSION when this file changes so the stored program is refreshed
 // (only if the user has not edited the program in the app).
-export const PLAN_VERSION = 2;
+export const PLAN_VERSION = 3;
 
 // Things to bring from home (shown as a reminder on the Home screen)
 export const BRING = ['band', 'jumprope', 'foamroller', 'abwheel'];

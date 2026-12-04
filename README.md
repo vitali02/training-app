@@ -4,7 +4,7 @@ Personal workout tracker: a phone-first PWA that replaces the training Google Sh
 
 - **Live:** https://vitali02.github.io/training-app/ (install from the browser menu → *Add to Home screen*)
 - **Stack:** React + Vite PWA, Firebase Auth (Google) + Firestore (offline cache), GitHub Pages via Actions
-- **Data:** `users/{uid}/meta/{program,settings}`, `users/{uid}/sessions/*`, `users/{uid}/feedback/*`
+- **Data:** `users/{uid}/meta/{program,settings}` (program = all workouts + `programs` [{id, name, dayIds}] + `activeProgram`; workouts in no program are single workouts), `users/{uid}/sessions/*`, `users/{uid}/feedback/*`
 - **Improvements box:** mirrored to the Google Sheet *Training App – Improvements box* (created by the app on first sync, `drive.file` scope).
   Columns: ID · Date · Type · Text · Context · Version · Status · Claude note. Setting *Status* to `fixed` / `planned` / `wontfix` and a note syncs back to the app.
 

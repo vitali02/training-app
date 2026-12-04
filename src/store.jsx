@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { onUser, userDoc, userCol, setDoc, getDoc, deleteDoc, onSnapshot, writeBatch, db } from './lib/firebase.js';
 import { seedProgram, sheetSessions, mergeSeedFields } from './lib/seed.js';
-import { PLAN_VERSION, DAY_ORDER } from './data/plan.js';
+import { normalizeProgram, activeProgramOf } from './lib/programs.js';
+import { PLAN_VERSION } from './data/plan.js';
 import { makeT } from './lib/i18n.js';
 
-export const APP_VERSION = '0.2.3';
+export const APP_VERSION = '0.3.0';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);
@@ -83,10 +84,10 @@ export function StoreProvider({ children }) {
           setDoc(userDoc(u, 'meta', 'program'), fresh).catch(() => {});
         } else if (p.version < PLAN_VERSION) {
           // edited program: keep the edits, only add new fields (equipment reminders) by exercise id
-          const merged = mergeSeedFields(p);
+          const merged = normalizeProgram(mergeSeedFields(p));
           setProgram(merged);
           setDoc(userDoc(u, 'meta', 'program'), merged).catch(() => {});
-        } else setProgram(p);
+        } else setProgram(normalizeProgram(p));
       }));
       unsubs.push(onSnapshot(userDoc(u, 'meta', 'settings'), d => {
         if (d.exists()) setSettingsState(prev => ({ ...prev, ...d.data() }));
@@ -114,7 +115,7 @@ export function StoreProvider({ children }) {
   }, [user]);
 
   const saveProgram = useCallback((p) => {
-    const next = { ...p, edited: true, editedAt: Date.now() };
+    const next = normalizeProgram({ ...p, edited: true, editedAt: Date.now() });
     setProgram(next);
     if (user && !DEMO) setDoc(userDoc(user.uid, 'meta', 'program'), next).catch(e => console.warn('save program', e));
   }, [user]);
@@ -170,14 +171,4 @@ export function StoreProvider({ children }) {
 
 export const useStore = () => useContext(Ctx);
 
-// Next day in the queue: the one after the last completed workout (app sessions only)
-export function nextDayId(sessions, order = DAY_ORDER) {
-  const last = sessions.filter(s => s.status === 'done' && s.source !== 'sheet').sort((a, b) => b.startedAt - a.startedAt)[0];
-  if (!last) return order[0];
-  const i = order.indexOf(last.dayId);
-  return order[(i + 1) % order.length];
-}
-
-export function lastDone(sessions, dayId) {
-  return sessions.filter(s => s.status === 'done' && s.source !== 'sheet' && (!dayId || s.dayId === dayId)).sort((a, b) => b.startedAt - a.startedAt)[0] || null;
-}
+export { nextDayId, queueOrder, lastDone } from './lib/programs.js';

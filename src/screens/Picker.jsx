@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { estimateMinutes } from '../lib/estimate.js';
-import { useStore, nextDayId, lastDone } from '../store.jsx';
+import { useStore, nextDayId, lastDone, queueOrder } from '../store.jsx';
+import { activeProgramOf, programDays, singleDays } from '../lib/programs.js';
 import { Icon, useUi } from '../components.jsx';
 import { tx } from '../lib/i18n.js';
 import { newSession, anyLogged } from '../lib/session.js';
@@ -29,7 +30,10 @@ export default function Picker({ onClose, onStarted, switching }) {
   const ui = useUi();
   const [equip, setEquip] = useState(picked?.equip ?? null); // null = full gym
   const [deload, setDeload] = useState(!!picked?.deload);
-  const nextId = nextDayId(sessions, program.days.map(d => d.id));
+  const nextId = nextDayId(sessions, queueOrder(program));
+  const active = activeProgramOf(program);
+  const others = program.programs.filter(pr => pr.id !== active?.id);
+  const singles = singleDays(program);
   // Picking only selects the workout (shown on Home); switching during an empty workout starts it right away
   const go = (id) => {
     if (switching) { if (start(id, { equip, deload })) { setPicked(null); onStarted(); } return; }
@@ -68,7 +72,8 @@ export default function Picker({ onClose, onStarted, switching }) {
           <span className={'check' + (deload ? ' on' : '')}>{deload ? '✓' : ''}</span>
           <span className="grow"><span className="t" style={{ display: 'block' }}>{t('deloadToggle')}</span><span className="lbl">{t('deloadSub')}</span></span>
         </button>
-        {program.days.map(d => {
+        {active && <div className="lbl" style={{ fontWeight: 800, color: 'var(--tx)', fontSize: 15 }}>{tx(active.name, lang)}</div>}
+        {programDays(program, active).map(d => {
           const last = lastDone(sessions, d.id);
           const skipped = !last || last.startedAt < weekAgo;
           return (
@@ -83,7 +88,42 @@ export default function Picker({ onClose, onStarted, switching }) {
             </button>
           );
         })}
-
+        {singles.length > 0 && <div className="lbl" style={{ fontWeight: 800, color: 'var(--tx)', fontSize: 15, marginTop: 6 }}>{t('singles')}</div>}
+        {singles.map(d => {
+          const last = lastDone(sessions, d.id);
+          const skipped = !last || last.startedAt < weekAgo;
+          return (
+            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === (picked?.dayId || nextId) ? { outline: '2px solid var(--ac)' } : null}>
+              <span className="daytag" style={{ background: d.color }}>{d.id}</span>
+              <span className="grow">
+                <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
+                <span className="lbl">{estimateMinutes(d)} {t('min')}{last ? ` · ${relDays(t, last.startedAt)}` : ''}</span>
+              </span>
+              {d.id === nextId ? <span className="tag" style={{ background: 'var(--ac)' }}>{t('recommended')}</span>
+                : skipped && last ? <span className="lbl">⟲</span> : null}
+            </button>
+          );
+        })}
+        {others.map(pr => (
+          <div key={pr.id} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="lbl" style={{ fontWeight: 800, color: 'var(--tx)', fontSize: 15, marginTop: 6 }}>{tx(pr.name, lang)}</div>
+            {programDays(program, pr).map(d => {
+          const last = lastDone(sessions, d.id);
+          const skipped = !last || last.startedAt < weekAgo;
+          return (
+            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === (picked?.dayId || nextId) ? { outline: '2px solid var(--ac)' } : null}>
+              <span className="daytag" style={{ background: d.color }}>{d.id}</span>
+              <span className="grow">
+                <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
+                <span className="lbl">{estimateMinutes(d)} {t('min')}{last ? ` · ${relDays(t, last.startedAt)}` : ''}</span>
+              </span>
+              {d.id === nextId ? <span className="tag" style={{ background: 'var(--ac)' }}>{t('recommended')}</span>
+                : skipped && last ? <span className="lbl">⟲</span> : null}
+            </button>
+          );
+        })}
+          </div>
+        ))}
         {switching && <div className="lbl">{t('switchSub')}</div>}
       </div>
     </div>

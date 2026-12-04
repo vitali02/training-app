@@ -24,7 +24,11 @@ export function sheetSessions(history = SHEET_HISTORY, days = DAYS) {
   return out;
 }
 
-export const seedProgram = () => ({ version: PLAN_VERSION, edited: false, days: DAYS });
+export const seedProgram = () => ({
+  version: PLAN_VERSION, edited: false, days: DAYS,
+  programs: [{ id: 'main', name: { he: 'כוח · שליטה · כושר', en: 'Strength · Control · Fitness' }, dayIds: DAYS.map(d => d.id) }],
+  activeProgram: 'main'
+});
 
 export const allItems = (day) => day.blocks.flatMap(b => b.items);
 

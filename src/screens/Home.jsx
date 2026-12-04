@@ -1,4 +1,4 @@
-import { useStore, nextDayId, lastDone } from '../store.jsx';
+import { useStore, nextDayId, lastDone, queueOrder } from '../store.jsx';
 import { estimateMinutes } from '../lib/estimate.js';
 import { useUi, Icon } from '../components.jsx';
 import { tx } from '../lib/i18n.js';
@@ -69,8 +69,8 @@ export default function Home() {
   const h =new Date().getHours();
   const greet = h < 12 ? t('goodMorning') : h < 18 ? t('goodAfternoon') : t('goodEvening');
   const name = (user?.displayName || '').split(' ')[0];
-  const nextId = nextDayId(sessions, program.days.map(d => d.id));
-  const day = program.days.find(d => d.id === (picked?.dayId || nextId)) || program.days[0];
+  const nextId = nextDayId(sessions, queueOrder(program));
+  const day = program.days.find(d => d.id === (picked?.dayId || nextId)) || null;
   const last = lastDone(sessions);
   const lastDay = last && program.days.find(d => d.id === last.dayId);
 
@@ -111,6 +111,12 @@ export default function Home() {
       {active ? (
         <button className="btn big" onClick={() => ui.open('workout')}>{t('resume')}</button>
       ) : (
+        !day ? (
+          <div className="card accent" style={{ alignItems: 'stretch' }}>
+            <span style={{ fontWeight: 700, color: 'var(--ac-soft)' }}>{t('noQueue')}</span>
+            <button className="btn big" onClick={() => ui.open('picker')}>{t('pickTitle')}</button>
+          </div>
+        ) :
         <DayCard day={day} picked={picked} queued={!picked}
           onStart={() => { if (start(day.id, { equip: picked?.equip ?? null, deload: !!picked?.deload })) { setPicked(null); ui.open('workout'); } }}
           onPick={() => ui.open('picker')} onReset={picked ? () => setPicked(null) : null} />
