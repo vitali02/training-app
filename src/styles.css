@@ -7,7 +7,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body, #root { margin: 0; height: 100%; background: var(--bg); color: var(--tx); }
+html, body, #root { margin: 0; height: 100%; background: var(--bg); color: var(--tx); overflow: hidden; overscroll-behavior: none; }
 body { font-family: Inter, Heebo, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
 html[lang=he] body { font-family: Heebo, Inter, system-ui, sans-serif; }
 button, input, textarea, select { font: inherit; color: inherit; }
@@ -19,8 +19,8 @@ a { color: var(--ac); }
 .lbl { font-size: 13px; color: var(--mu); }
 .wrap { overflow-wrap: anywhere; }
 
-.app { max-width: 480px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
-.screen { flex: 1; overflow-y: auto; padding: calc(16px + var(--safe-t)) 16px calc(110px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
+.app { position: fixed; top: 0; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; }
+.screen { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: calc(16px + var(--safe-t)) 16px calc(110px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
 .screen.full { padding-bottom: calc(24px + var(--safe-b)); }
 h1 { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.15; }
 h2 { margin: 0; font-size: 18px; font-weight: 800; }
