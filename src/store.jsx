@@ -4,7 +4,7 @@ import { seedProgram, sheetSessions } from './lib/seed.js';
 import { PLAN_VERSION, DAY_ORDER } from './data/plan.js';
 import { makeT } from './lib/i18n.js';
 
-export const APP_VERSION = '0.1.2';
+export const APP_VERSION = '0.2.0';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);
@@ -108,6 +108,18 @@ export function StoreProvider({ children }) {
     if (user && !DEMO) setDoc(userDoc(user.uid, 'sessions', s.id), s).catch(e => console.warn('save session', e));
   }, [user]);
 
+  const saveProgram = useCallback((p) => {
+    const next = { ...p, edited: true, editedAt: Date.now() };
+    setProgram(next);
+    if (user && !DEMO) setDoc(userDoc(user.uid, 'meta', 'program'), next).catch(e => console.warn('save program', e));
+  }, [user]);
+
+  const resetProgram = useCallback(() => {
+    const fresh = seedProgram();
+    setProgram(fresh);
+    if (user && !DEMO) setDoc(userDoc(user.uid, 'meta', 'program'), fresh).catch(() => {});
+  }, [user]);
+
   const deleteSession = useCallback((id) => {
     setSessions(prev => prev.filter(x => x.id !== id));
     if (user && !DEMO) deleteDoc(userDoc(user.uid, 'sessions', id)).catch(() => {});
@@ -146,7 +158,7 @@ export function StoreProvider({ children }) {
 
   const value = {
     user, program, sessions, feedback, settings, loaded, online, t, lang: settings.lang, active, toast, picked, setPicked,
-    setSettings, saveSession, deleteSession, addFeedback, updateFeedback, getFeedback, getSettings, importData, showToast, setToast
+    setSettings, saveSession, deleteSession, saveProgram, resetProgram, addFeedback, updateFeedback, getFeedback, getSettings, importData, showToast, setToast
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

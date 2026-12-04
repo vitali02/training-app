@@ -59,7 +59,7 @@ export function Sheet({ onClose, children, label }) {
 }
 
 // Big number with − / + below; tap the number to type
-export function Stepper({ label, value, onChange, step = 1, min = 0, decimals = false }) {
+export function Stepper({ label, value, onChange, step = 1, min = 0, decimals = false, small = false }) {
   const [text, setText] = useState(null);
   const fmt = (v) => (v == null ? '—' : String(Math.round(v * 100) / 100));
   const commit = () => {
@@ -71,7 +71,7 @@ export function Stepper({ label, value, onChange, step = 1, min = 0, decimals = 
   };
   const bump = (d) => onChange(Math.max(min, Math.round(((value ?? 0) + d) * 100) / 100));
   return (
-    <div className="stepper">
+    <div className={'stepper' + (small ? ' small' : '')}>
       <span className="lbl">{label}</span>
       <input className="val" inputMode={decimals ? 'decimal' : 'numeric'} aria-label={label}
         value={text ?? fmt(value)} onFocus={e => { setText(value == null ? '' : fmt(value)); setTimeout(() => e.target.select(), 0); }}

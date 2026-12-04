@@ -59,9 +59,9 @@ export default function TimerScreen({ cfg: preset, title, onDone, onClose }) {
             {(cfg.mode === 'emom' || cfg.mode === 'amrap') && <Stepper label={t('minutesL')} value={cfg.minutes} onChange={v => set('minutes', Math.max(1, v))} />}
             {(cfg.mode === 'tabata' || cfg.mode === 'intervals') && (
               <div className="grid3">
-                <Stepper label={t('work')} value={cfg.work} onChange={v => set('work', Math.max(5, v))} step={5} />
-                <Stepper label={t('restL')} value={cfg.rest} onChange={v => set('rest', v)} step={5} />
-                <Stepper label={t('rounds')} value={cfg.rounds} onChange={v => set('rounds', Math.max(1, v))} />
+                <Stepper small label={t('work')} value={cfg.work} onChange={v => set('work', Math.max(5, v))} step={5} />
+                <Stepper small label={t('restL')} value={cfg.rest} onChange={v => set('rest', v)} step={5} />
+                <Stepper small label={t('rounds')} value={cfg.rounds} onChange={v => set('rounds', Math.max(1, v))} />
               </div>
             )}
             {cfg.mode === 'fortime' && <Stepper label={t('capMin')} value={Math.round(cfg.cap / 60)} onChange={v => set('cap', Math.max(1, v) * 60)} />}

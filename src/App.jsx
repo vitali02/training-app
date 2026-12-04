@@ -11,6 +11,7 @@ import Summary from './screens/Summary.jsx';
 import History from './screens/History.jsx';
 import Improvements from './screens/Improvements.jsx';
 import Settings from './screens/Settings.jsx';
+import Plan from './screens/Plan.jsx';
 import ExerciseInfo from './screens/ExerciseInfo.jsx';
 import TimerScreen from './screens/Timer.jsx';
 import FeedbackSheet from './screens/FeedbackSheet.jsx';
@@ -87,7 +88,7 @@ export default function App() {
   const openCount = feedback.filter(f => (f.status || 'open') === 'open').length;
   const tabs = [
     ['home', 'home', t('home')], ['history', 'history', t('history')], null,
-    ['improve', 'bulb', t('improvements')], ['settings', 'gear', t('settings')]
+    ['plan', 'list', t('plan')], ['improve', 'bulb', t('navImprove')]
   ];
 
   return (
@@ -99,6 +100,7 @@ export default function App() {
         {tab === 'history' && <History />}
         {tab === 'improve' && <Improvements />}
         {tab === 'settings' && <Settings />}
+        {tab === 'plan' && <Plan />}
 
         {active && !ov.workout && <MiniBar onOpen={() => open('workout')} />}
 

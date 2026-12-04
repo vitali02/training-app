@@ -4,6 +4,7 @@ import { Icon } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { allItems } from '../lib/seed.js';
 import { effItem, entryOf, sessionStats } from '../lib/session.js';
+import { sessionDay } from '../lib/session.js';
 import { computeTarget, itemHistory, hitTarget, findPR, doneSets } from '../lib/targets.js';
 import { targetText, setText } from './Workout.jsx';
 
@@ -12,7 +13,7 @@ export default function Summary({ sessionId, onClose }) {
   const session = sessions.find(s => s.id === sessionId);
   const [rating, setRating] = useState(session?.rating ?? null);
   const [note, setNote] = useState(session?.note ?? '');
-  const day = session && program.days.find(d => d.id === session.dayId);
+  const day = session && sessionDay(session, program);
 
   const rows = useMemo(() => {
     if (!session) return [];
@@ -74,7 +75,7 @@ export default function Summary({ sessionId, onClose }) {
             <div className="r h"><span>{t('exercise')}</span><span>{t('did')}</span><span>{t('nextTarget')}</span></div>
             {rows.map(r => (
               <div key={r.it.id} className="r num">
-                <span className="wrap" style={{ fontWeight: 700 }}>{r.hit ? '✓ ' : ''}{r.it.name}</span>
+                <span className="wrap exn" style={{ fontWeight: 700 }}>{r.it.name}{r.hit ? ' ✓' : ''}</span>
                 <span className="wrap"><bdi dir="ltr">{r.it.kind === 'weighted' ? `${r.it.load === 'added' ? '+' : ''}${r.sets.map(s => s.w).filter((v, i, a) => a.indexOf(v) === i).join('/')} × ${r.sets.map(s => s.reps).join(',')}` : r.it.kind === 'time' ? `${r.sets.map(s => s.sec).join(', ')} s` : r.sets.map(s => s.reps).join(', ')}</bdi></span>
                 <span className="wrap" style={{ color: r.next?.dir === 'up' ? 'var(--ac)' : r.next?.dir === 'down' ? 'var(--warn)' : undefined }}>
                   <bdi dir="ltr">{r.next ? (r.next.dir === 'up' ? '↑ ' : r.next.dir === 'down' ? '↓ ' : '= ') + targetText(r.it, r.next, t) : '—'}</bdi>

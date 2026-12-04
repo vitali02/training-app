@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store.jsx';
 import { Icon, Sheet, Stepper, Ring, useNow, useUi } from '../components.jsx';
-import { tx, fmtClock } from '../lib/i18n.js';
+import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
 import { stepsOf } from '../lib/seed.js';
 import { fmtW, warmupLadder, itemHistory } from '../lib/targets.js';
 import {
   effItem, entryOf, finishSet, completeItem, asPlanned, skipStep, goTo, itemDone, stepDone, targetSets,
   anyLogged, setDeload, editSet
 } from '../lib/session.js';
+import { sessionDay } from '../lib/session.js';
 import { signal } from '../lib/sound.js';
 import { describe } from '../lib/timerEngine.js';
 
@@ -39,7 +40,7 @@ export default function Workout({ onMinimize, onFinish }) {
   const { t, lang, active: session, program, sessions, saveSession, settings, setSettings } = store;
   const ui = useUi();
   const now = useNow(500);
-  const day = program.days.find(d => d.id === session.dayId);
+  const day = sessionDay(session, program);
   const steps = useMemo(() => stepsOf(day), [day]);
   const [sheet, setSheet] = useState(null); // 'exit' | 'overview' | {edit}
   const [restHidden, setRestHidden] = useState(false);
@@ -96,7 +97,7 @@ export default function Workout({ onMinimize, onFinish }) {
         )}
 
         <ItemPanel key={item.id + ':' + ci} item={item} tg={tg} step={step} session={session} day={day} update={update} t={t} lang={lang}
-          onEdit={(idx) => setSheet({ edit: idx, item })} onInfo={() => ui.open('info', { itemId: step.items[sub].id, dayId: day.id })} sessions={sessions} />
+          onEdit={(idx) => setSheet({ edit: idx, item })} onInfo={() => ui.open('info', { itemId: step.items[sub].id, dayId: day.id, item: step.items[sub] })} sessions={sessions} />
 
         {nextStep && <NextCard step={nextStep} session={session} t={t} onNext={() => update(s => skipStep(s, day))} />}
         {!nextStep && (
@@ -127,7 +128,7 @@ export default function Workout({ onMinimize, onFinish }) {
               <span className="grow">
                 <span className="lbl">{tx(s.block.title, lang)}</span>
                 {s.items.map(r => { const it = effItem(r, session); const e = entryOf(session, it.id); return (
-                  <span key={it.id} className="wrap" style={{ display: 'block', fontWeight: 700, color: e.skipped ? 'var(--dim)' : undefined, textDecoration: e.skipped ? 'line-through' : undefined }}>
+                  <span key={it.id} className="wrap exn" style={{ display: 'block', fontWeight: 700, color: e.skipped ? 'var(--dim)' : undefined, textDecoration: e.skipped ? 'line-through' : undefined }}>
                     {it.tag ? it.tag + ' · ' : ''}{it.name}
                   </span>); })}
               </span>
@@ -163,7 +164,7 @@ function Header({ item, step, tg, t, lang, onInfo, session }) {
           <span className="lbl nw">{tg.sets} {t('sets')}{sideTxt(item, t)}{item.rest ? ` · ${t('rest')} ${fmtClock(item.rest)}` : ''}</span>
         </div>
       )}
-      {rx && <div className="target wrap" style={{ fontSize: 20 }}>{rx}</div>}
+      {rx && <div className="target wrap" style={{ fontSize: 20 }}>{isSetsRx(rx) ? <bdi dir="ltr">{rx}</bdi> : rx}</div>}
     </div>
   );
 }
@@ -377,9 +378,9 @@ function CardioPanel({ item, step, session, day, update, t, lang, onInfo }) {
       <div className="card">
         <span style={{ fontWeight: 800 }}>{t('manual')}</span>
         <div className="grid3">
-          <Stepper label={t('duration')} value={minutes} onChange={setMinutes} step={5} />
-          <Stepper label={t('distance')} value={km} onChange={setKm} step={0.5} decimals />
-          <Stepper label={t('avgHr')} value={hr} onChange={setHr} step={5} />
+          <Stepper small label={t('duration')} value={minutes} onChange={setMinutes} step={5} />
+          <Stepper small label={t('distance')} value={km} onChange={setKm} step={0.5} decimals />
+          <Stepper small label={t('avgHr')} value={hr} onChange={setHr} step={5} />
         </div>
       </div>
       <button className="btn big" onClick={() => save()}>{t('saveNext')}</button>

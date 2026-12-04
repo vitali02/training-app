@@ -137,5 +137,11 @@ h2 { margin: 0; font-size: 18px; font-weight: 800; }
 .flip { display: inline-block; }
 html[dir=rtl] .flip { transform: scaleX(-1); }
 /* English exercise names inside Hebrew UI keep their own order */
-.exname, .li .t, .supertabs .n, .nextcard .wrap, .wtitle, .pill { unicode-bidi: plaintext; }
+.exname, .exn, .supertabs .n, .nextcard .wrap, .wtitle, .pill { unicode-bidi: plaintext; }
 .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+.stepper.small .val { font-size: 34px; }
+.stepper.small .pm { gap: 6px; }
+.stepper.small .pm button { width: 44px; height: 44px; border-radius: 12px; font-size: 22px; }
+.sheet > * { flex-shrink: 0; }
+html[dir=rtl] .exname, html[dir=rtl] .exn, html[dir=rtl] .supertabs .n, html[dir=rtl] .nextcard .wrap { text-align: right; }

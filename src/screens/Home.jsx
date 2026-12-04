@@ -60,9 +60,12 @@ export default function Home() {
 
   return (
     <div className="screen">
-      <div>
-        <div className="lbl">{dateFmt.format(new Date())}</div>
-        <h1 style={{ marginTop: 2 }}>{greet}{name ? `, ${name}` : ''}</h1>
+      <div className="row between" style={{ alignItems: 'flex-start' }}>
+        <div className="grow">
+          <div className="lbl">{dateFmt.format(new Date())}</div>
+          <h1 style={{ marginTop: 2 }}>{greet}{name ? `, ${name}` : ''}</h1>
+        </div>
+        <button className="ib" aria-label={t('settings')} onClick={() => ui.setTab('settings')}><Icon name="gear" /></button>
       </div>
 
       <div className="week">

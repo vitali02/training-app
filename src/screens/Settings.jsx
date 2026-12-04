@@ -1,11 +1,12 @@
 import { useRef } from 'react';
 import { useStore, APP_VERSION } from '../store.jsx';
-import { Icon } from '../components.jsx';
+import { Icon, useUi } from '../components.jsx';
 import { logout } from '../lib/firebase.js';
 
 export default function Settings() {
   const { t, settings, setSettings, user, sessions, feedback, program, importData, showToast } = useStore();
   const file = useRef();
+  const ui = useUi();
 
   const exportJson = () => {
     const data = { exportedAt: new Date().toISOString(), version: APP_VERSION, program, sessions, feedback };
@@ -37,7 +38,7 @@ export default function Settings() {
 
   return (
     <div className="screen">
-      <h1>{t('settings')}</h1>
+      <div className="row" style={{ gap: 12 }}><button className="ib" aria-label={t('close')} onClick={() => ui.setTab('home')}><Icon name="back" className="flip" /></button><h1>{t('settings')}</h1></div>
       <div className="card">
         <span className="lbl">{t('language')}</span>
         <div className="seg2">

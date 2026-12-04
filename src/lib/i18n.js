@@ -1,5 +1,16 @@
 const S = {
   en: {
+    plan: 'Plan', navImprove: 'Improve', setsL: 'Sets', planTitle: 'Workouts', planSub: 'Tap a workout to edit it. Changes apply from the next workout.', newWorkout: 'New workout',
+    resetPlan: 'Reset to the original plan', resetConfirm: 'Replace all your edits with the original plan? History is kept.',
+    editWorkout: 'Edit workout', save: 'Save', discardConfirm: 'Discard your changes?', deleteDayConfirm: 'Delete this workout? History is kept.',
+    workoutName: 'Workout name', estMinutes: 'Estimated minutes', dragHint: 'Drag ⠿ to reorder (also between blocks). Tap an exercise to edit it.', drag: 'Drag',
+    addExercise: 'Add exercise', addBlock: 'Add block', deleteWorkout: 'Delete workout', deleteBlockConfirm: 'The block has exercises. Delete it?',
+    exerciseName: 'Exercise name', kind_weighted: 'Weight', kind_reps: 'Reps', kind_time: 'Hold', kind_plain: 'Simple', kind_cardio: 'Cardio', kind_timer: 'Timer block',
+    fromReps: 'Reps from', toReps: 'Reps to', fromSec: 'Seconds from', toSec: 'Seconds to', durSec: 'Timer (s)', restSec: 'Rest (s)', incKg: 'Increment (kg)',
+    rxText: 'Prescription text', noteText: 'Note', addedLoad: 'Bodyweight + added weight', perSide: 'Per side', supersetPrev: 'Superset with the exercise above',
+    removeExercise: 'Remove exercise', library: 'Library', manualAdd: 'Add manually', search: 'Search', all: 'All',
+    g_legs: 'Legs', g_push: 'Push', g_pull: 'Pull', g_core: 'Core', g_skill: 'Skill', g_mobility: 'Mobility', g_cardio: 'Cardio',
+    blockName: 'Block name', deleteBlock: 'Delete block',
     appName: 'Training', login: 'Sign in with Google', loginSub: 'Your workouts are saved to your account and work offline.',
     goodMorning: 'Good morning', goodAfternoon: 'Good afternoon', goodEvening: 'Good evening',
     nextUp: 'Next in queue', chosen: 'Chosen workout', backToQueue: 'Back to the queue', pickOther: 'Pick another ▾', start: 'Start workout', startDeload: 'Start as deload',
@@ -45,6 +56,17 @@ const S = {
     workoutLabel: 'Workout', deloadBadge: 'Deload', outdoorBadge: 'Outdoor', noEquip: 'No equipment – skip', alt: 'Alternative'
   },
   he: {
+    plan: 'תוכנית', navImprove: 'שיפורים', setsL: 'סטים', planTitle: 'אימונים', planSub: 'לחץ על אימון כדי לערוך אותו. השינויים חלים מהאימון הבא.', newWorkout: 'אימון חדש',
+    resetPlan: 'חזרה לתוכנית המקורית', resetConfirm: 'להחליף את כל השינויים בתוכנית המקורית? ההיסטוריה נשמרת.',
+    editWorkout: 'עריכת אימון', save: 'שמור', discardConfirm: 'לבטל את השינויים?', deleteDayConfirm: 'למחוק את האימון? ההיסטוריה נשמרת.',
+    workoutName: 'שם האימון', estMinutes: 'משך משוער (דק׳)', dragHint: 'גרור את ⠿ כדי לשנות סדר (גם בין בלוקים). לחץ על תרגיל כדי לערוך.', drag: 'גרירה',
+    addExercise: 'הוסף תרגיל', addBlock: 'הוסף בלוק', deleteWorkout: 'מחק אימון', deleteBlockConfirm: 'יש תרגילים בבלוק. למחוק?',
+    exerciseName: 'שם התרגיל', kind_weighted: 'משקל', kind_reps: 'חזרות', kind_time: 'החזקה', kind_plain: 'פשוט', kind_cardio: 'אירובי', kind_timer: 'בלוק טיימר',
+    fromReps: 'חזרות מ־', toReps: 'עד', fromSec: 'שניות מ־', toSec: 'עד', durSec: 'טיימר (שנ׳)', restSec: 'מנוחה (שנ׳)', incKg: 'קפיצה (ק״ג)',
+    rxText: 'טקסט מרשם', noteText: 'הערה', addedLoad: 'משקל גוף + משקל נוסף', perSide: 'לכל צד', supersetPrev: 'סופר-סט עם התרגיל שמעל',
+    removeExercise: 'הסר תרגיל', library: 'ספרייה', manualAdd: 'הוספה ידנית', search: 'חיפוש', all: 'הכל',
+    g_legs: 'רגליים', g_push: 'דחיפה', g_pull: 'משיכה', g_core: 'ליבה', g_skill: 'סקיל', g_mobility: 'ניידות', g_cardio: 'אירובי',
+    blockName: 'שם הבלוק', deleteBlock: 'מחק בלוק',
     appName: 'אימונים', login: 'כניסה עם Google', loginSub: 'האימונים נשמרים בחשבון שלך ועובדים גם בלי אינטרנט.',
     goodMorning: 'בוקר טוב', goodAfternoon: 'צהריים טובים', goodEvening: 'ערב טוב',
     nextUp: 'האימון הבא בתור', chosen: 'האימון שבחרת', backToQueue: 'חזרה לאימון שבתור', pickOther: 'בחר אימון אחר ▾', start: 'התחל אימון', startDeload: 'התחל כ־Deload',
@@ -111,3 +133,6 @@ export const fmtClock = (sec) => {
   const body = h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
   return (neg ? '+' : '') + body;
 };
+
+// "2 × 10" style prescriptions keep left-to-right order inside Hebrew text
+export const isSetsRx = (s) => /^\s*\d+\s*×/.test(s || '');

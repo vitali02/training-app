@@ -1,4 +1,7 @@
 // Pure helpers for the active workout session
+
+// The day as it was when the session started (program edits don't change a running or past workout)
+export const sessionDay = (session, program) => session.day || program.days.find(d => d.id === session.dayId);
 import { ALTERNATIVES } from '../data/plan.js';
 import { computeTarget, itemHistory, doneSets } from './targets.js';
 import { stepsOf, allItems } from './seed.js';
@@ -39,7 +42,8 @@ export function makeTargets(day, session, sessions) {
 export function newSession(day, sessions, { deload = false, equip = null } = {}) {
   const s = {
     id: newId(), dayId: day.id, source: 'app', status: 'active', startedAt: Date.now(),
-    deload, equip, subs: {}, log: {}, cursor: { step: 0, sub: 0 }, rest: null
+    deload, equip, subs: {}, log: {}, cursor: { step: 0, sub: 0 }, rest: null,
+    day: JSON.parse(JSON.stringify(day))
   };
   s.subs = substitutions(day, equip);
   for (const [id, sub] of Object.entries(s.subs)) s.log[id] = sub.none ? { sets: [], skipped: true, noEquip: true } : { sets: [], alt: sub.name };

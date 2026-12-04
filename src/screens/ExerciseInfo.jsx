@@ -21,11 +21,13 @@ function Spark({ values }) {
   );
 }
 
-export default function ExerciseInfo({ itemId, dayId, tab: tab0, onClose }) {
+export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, onClose }) {
   const { t, lang, program, sessions } = useStore();
-  const day = program.days.find(d => d.id === dayId) || program.days.find(d => allItems(d).some(i => i.id === itemId));
-  const item = allItems(day).find(i => i.id === itemId);
+  const day = program.days.find(d => allItems(d).some(i => i.id === itemId) && (!dayId || d.id === dayId))
+    || program.days.find(d => allItems(d).some(i => i.id === itemId)) || program.days.find(d => d.id === dayId) || program.days[0];
+  const item = given || allItems(day).find(i => i.id === itemId);
   const [tab, setTab] = useState(tab0 || 'cues');
+  if (!item) return null;
   const cue = cueFor(item);
   const c = cue && (cue[lang] || cue.en);
   const hist = itemHistory(item.id, sessions);

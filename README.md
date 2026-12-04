@@ -24,6 +24,7 @@ Pushing to `main` builds, tests and deploys.
 | Path | What |
 |---|---|
 | `src/data/plan.js` | The 5-day program (A–E), sheet history (weeks 1–2), outdoor alternatives. Bump `PLAN_VERSION` after editing. |
+| `src/screens/Plan.jsx`, `src/lib/programEdit.js`, `src/data/library.js` | Workout editor (drag & drop, supersets, library, manual add). Edits are stored in `meta/program` with `edited: true`; each session keeps a snapshot of its day. |
 | `src/data/cues.js` | Execution cues (he/en) + YouTube search link |
 | `src/lib/targets.js` | Double progression: top of range → +inc, two sessions below range → −5%, RIR 3+ → double jump, holds +5 s |
 | `src/lib/session.js` | Active workout engine: supersets, rest, as-planned, skip, outdoor substitutions, deload |
