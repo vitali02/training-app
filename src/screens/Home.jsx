@@ -11,32 +11,39 @@ export function relDays(t, ms) {
   return n <= 0 ? t('today') : n === 1 ? t('yesterday') : t('daysAgo', { n });
 }
 
-export function DayCard({ day, onStart, onPick, compact }) {
+export function DayCard({ day, onStart, onPick, compact, picked, queued = true, onReset }) {
   const { t, lang } = useStore();
   const count = allItems(day).length;
   return (
     <div className="card accent">
-      <div className="row between"><span className="lbl" style={{ color: 'var(--ac-soft)' }}>{t('nextUp')}</span>
+      <div className="row between"><span className="lbl" style={{ color: 'var(--ac-soft)' }}>{queued ? t('nextUp') : t('chosen')}</span>
         {onPick && <button className="link" style={{ color: 'var(--ac-soft)' }} onClick={onPick}>{t('pickOther')}</button>}</div>
       <div className="row" style={{ gap: 12 }}>
         <span className="daytag" style={{ background: day.color }}>{day.id}</span>
         <div className="grow"><div className="wrap" style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.15 }}>{tx(day.title, lang)}</div>
           <div style={{ fontSize: 14, color: 'var(--ac-soft)' }}>{tx(day.focus, lang)} · ~{day.est} {t('min')} · {count} {t('exercises')}</div></div>
       </div>
+      {(picked?.equip || picked?.deload) && (
+        <div className="chips">
+          {picked.equip && <span className="tag" style={{ background: 'var(--warn)' }}>{t('outdoorBadge')}</span>}
+          {picked.deload && <span className="tag" style={{ background: '#6BB8FF' }}>{t('deloadBadge')}</span>}
+        </div>
+      )}
       {!compact && <button className="btn" onClick={onStart}>{t('start')}</button>}
+      {onReset && <button className="link" style={{ color: 'var(--ac-soft)', alignSelf: 'center' }} onClick={onReset}>{t('backToQueue')}</button>}
     </div>
   );
 }
 
 export default function Home() {
-  const { t, lang, sessions, program, user, active, feedback } = useStore();
+  const { t, lang, sessions, program, user, active, feedback, picked, setPicked } = useStore();
   const ui = useUi();
   const start = useStart();
   const h =new Date().getHours();
   const greet = h < 12 ? t('goodMorning') : h < 18 ? t('goodAfternoon') : t('goodEvening');
   const name = (user?.displayName || '').split(' ')[0];
   const nextId = nextDayId(sessions, program.days.map(d => d.id));
-  const day = program.days.find(d => d.id === nextId) || program.days[0];
+  const day = program.days.find(d => d.id === (picked?.dayId || nextId)) || program.days[0];
   const last = lastDone(sessions);
   const lastDay = last && program.days.find(d => d.id === last.dayId);
 
@@ -73,7 +80,9 @@ export default function Home() {
       {active ? (
         <button className="btn" onClick={() => ui.open('workout')}>{t('resume')}</button>
       ) : (
-        <DayCard day={day} onStart={() => { if (start(day.id)) ui.open('workout'); }} onPick={() => ui.open('picker')} />
+        <DayCard day={day} picked={picked} queued={!picked}
+          onStart={() => { if (start(day.id, { equip: picked?.equip ?? null, deload: !!picked?.deload })) { setPicked(null); ui.open('workout'); } }}
+          onPick={() => ui.open('picker')} onReset={picked ? () => setPicked(null) : null} />
       )}
       {lastDay && <div className="lbl">{t('last')}: {lastDay.id} · {tx(lastDay.title, lang)} · {relDays(t, last.startedAt)}</div>}
 

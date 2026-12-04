@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore, nextDayId, lastDone } from '../store.jsx';
-import { Icon } from '../components.jsx';
+import { Icon, useUi } from '../components.jsx';
 import { tx } from '../lib/i18n.js';
 import { newSession, anyLogged } from '../lib/session.js';
 import { EQUIPMENT } from '../data/plan.js';
@@ -23,12 +23,19 @@ export function useStart() {
 const OUTDOOR = ['bar', 'dipbars', 'bands'];
 
 export default function Picker({ onClose, onStarted, switching }) {
-  const { t, lang, program, sessions } = useStore();
+  const { t, lang, program, sessions, picked, setPicked } = useStore();
   const start = useStart();
-  const [equip, setEquip] = useState(null); // null = full gym
-  const [deload, setDeload] = useState(false);
+  const ui = useUi();
+  const [equip, setEquip] = useState(picked?.equip ?? null); // null = full gym
+  const [deload, setDeload] = useState(!!picked?.deload);
   const nextId = nextDayId(sessions, program.days.map(d => d.id));
-  const go = (id) => { if (start(id, { equip, deload })) onStarted(); };
+  // Picking only selects the workout (shown on Home); switching during an empty workout starts it right away
+  const go = (id) => {
+    if (switching) { if (start(id, { equip, deload })) { setPicked(null); onStarted(); } return; }
+    setPicked(id === nextId && !equip && !deload ? null : { dayId: id, equip, deload });
+    ui.setTab('home');
+    onClose();
+  };
   const toggle = (e) => setEquip(q => { const s = new Set(q || EQUIPMENT); s.has(e) ? s.delete(e) : s.add(e); return [...s]; });
   const weekAgo = Date.now() - 7 * 864e5;
 
@@ -64,7 +71,7 @@ export default function Picker({ onClose, onStarted, switching }) {
           const last = lastDone(sessions, d.id);
           const skipped = !last || last.startedAt < weekAgo;
           return (
-            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === nextId ? { outline: '2px solid var(--ac)' } : null}>
+            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === (picked?.dayId || nextId) ? { outline: '2px solid var(--ac)' } : null}>
               <span className="daytag" style={{ background: d.color }}>{d.id}</span>
               <span className="grow">
                 <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>

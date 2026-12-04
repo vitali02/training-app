@@ -4,7 +4,7 @@ import { seedProgram, sheetSessions } from './lib/seed.js';
 import { PLAN_VERSION, DAY_ORDER } from './data/plan.js';
 import { makeT } from './lib/i18n.js';
 
-export const APP_VERSION = '0.1.1';
+export const APP_VERSION = '0.1.2';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);
@@ -24,6 +24,8 @@ export function StoreProvider({ children }) {
   const [loaded, setLoaded] = useState(false);
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
   const [toast, setToast] = useState(null);
+  const [picked, setPickedState] = useState(() => { try { return JSON.parse(localStorage.getItem('ta-picked') || 'null'); } catch { return null; } });
+  const setPicked = useCallback((p) => { setPickedState(p); try { p ? localStorage.setItem('ta-picked', JSON.stringify(p)) : localStorage.removeItem('ta-picked'); } catch { /* ignore */ } }, []);
   const fbRef = useRef(feedback);
   fbRef.current = feedback;
   const getFeedback = useCallback(() => fbRef.current, []);
@@ -143,7 +145,7 @@ export function StoreProvider({ children }) {
   const active = sessions.find(s => s.status === 'active') || null;
 
   const value = {
-    user, program, sessions, feedback, settings, loaded, online, t, lang: settings.lang, active, toast,
+    user, program, sessions, feedback, settings, loaded, online, t, lang: settings.lang, active, toast, picked, setPicked,
     setSettings, saveSession, deleteSession, addFeedback, updateFeedback, getFeedback, getSettings, importData, showToast, setToast
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
