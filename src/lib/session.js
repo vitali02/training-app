@@ -1,0 +1,202 @@
+// Pure helpers for the active workout session
+import { ALTERNATIVES } from '../data/plan.js';
+import { computeTarget, itemHistory, doneSets } from './targets.js';
+import { stepsOf, allItems } from './seed.js';
+
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+export function substitutions(day, equip) {
+  if (!equip) return {};
+  const have = new Set(equip);
+  const subs = {};
+  for (const it of allItems(day)) {
+    if (!it.equip || it.equip.every(e => have.has(e))) continue;
+    const alt = ALTERNATIVES[it.id];
+    if (alt && (!alt.needs || alt.needs.every(e => have.has(e)))) subs[it.id] = { ...alt };
+    else subs[it.id] = { none: true };
+  }
+  return subs;
+}
+
+// Item as used in this session (alternative merged in)
+export function effItem(item, session) {
+  const sub = session?.subs?.[item.id];
+  if (!sub) return item;
+  if (sub.none) return { ...item, unavailable: true };
+  return { ...item, name: sub.name, kind: sub.kind, lo: sub.lo, hi: sub.hi, load: undefined, inc: undefined, isAlt: true, equip: undefined };
+}
+
+export function makeTargets(day, session, sessions) {
+  const targets = {};
+  for (const raw of allItems(day)) {
+    const it = effItem(raw, session);
+    const hist = it.isAlt ? [] : itemHistory(it.id, sessions);
+    targets[it.id] = computeTarget(it, hist, { deload: !!session.deload });
+  }
+  return targets;
+}
+
+export function newSession(day, sessions, { deload = false, equip = null } = {}) {
+  const s = {
+    id: newId(), dayId: day.id, source: 'app', status: 'active', startedAt: Date.now(),
+    deload, equip, subs: {}, log: {}, cursor: { step: 0, sub: 0 }, rest: null
+  };
+  s.subs = substitutions(day, equip);
+  for (const [id, sub] of Object.entries(s.subs)) s.log[id] = sub.none ? { sets: [], skipped: true, noEquip: true } : { sets: [], alt: sub.name };
+  s.targets = makeTargets(day, s, sessions);
+  return s;
+}
+
+export const entryOf = (session, id) => session.log?.[id] || { sets: [] };
+export const targetSets = (item, session) => session.targets?.[item.id]?.sets ?? item.sets;
+
+export function itemDone(item, session) {
+  const e = entryOf(session, item.id);
+  if (e.done || e.skipped) return true;
+  if (item.kind === 'cardio' || item.kind === 'timer') return false;
+  return (e.sets || []).filter(x => x.done).length >= targetSets(item, session);
+}
+
+export const stepDone = (step, session) => step.items.every(it => itemDone(it, session));
+export const stepStarted = (step, session) => step.items.some(it => (entryOf(session, it.id).sets || []).some(x => x.done) || entryOf(session, it.id).done);
+export const anyLogged = (session) => Object.values(session.log || {}).some(e => (e.sets || []).some(x => x.done) || (e.done && !e.skipped));
+
+function nextOpenStep(steps, session, from) {
+  for (let i = from + 1; i < steps.length; i++) if (!stepDone(steps[i], session)) return i;
+  for (let i = 0; i <= from && i < steps.length; i++) if (!stepDone(steps[i], session)) return i;
+  return -1;
+}
+
+const withLog = (session, id, fn) => ({ ...session, log: { ...session.log, [id]: fn(entryOf(session, id)) } });
+
+const markDoneIfComplete = (session, item) => {
+  if (itemDone(item, session)) return withLog(session, item.id, e => ({ ...e, done: true }));
+  return session;
+};
+
+// Log one set and work out where to go next (superset alternation, rest timer, next step)
+export function finishSet(session, day, item, set, now = Date.now()) {
+  const steps = stepsOf(day);
+  const ci = session.cursor.step;
+  const step = steps[ci];
+  let s = withLog(session, item.id, e => ({ ...e, sets: [...(e.sets || []), { ...set, done: true, at: now }] }));
+  s = markDoneIfComplete(s, item);
+  return advanceAfter(s, steps, ci, step, item, now);
+}
+
+function advanceAfter(s, steps, ci, step, item, now) {
+  const sub = step.items.findIndex(i => i.id === item.id);
+  const eff = (it) => effItem(it, s);
+  let restSec = item.rest || 0;
+  let cursor = { ...s.cursor };
+
+  if (stepDone(step, s)) {
+    const ni = nextOpenStep(steps, s, ci);
+    if (ni === -1) cursor = { step: ci, sub, finished: true };
+    else cursor = { step: ni, sub: firstOpenSub(steps[ni], s) };
+  } else if (step.items.length > 1) {
+    // superset: go to the next item in the group that still has sets
+    const n = step.items.length;
+    let next = sub;
+    for (let k = 1; k <= n; k++) { const j = (sub + k) % n; if (!itemDone(eff(step.items[j]), s)) { next = j; break; } }
+    cursor = { step: ci, sub: next };
+    if (next > sub) restSec = 0; // 1a → 1b straight away
+  }
+  const rest = restSec > 0 ? { startedAt: now, endsAt: now + restSec * 1000, total: restSec, after: item.id } : null;
+  return { ...s, cursor, rest };
+}
+
+export const firstOpenSub = (step, s) => {
+  const i = step.items.findIndex(it => !itemDone(effItem(it, s), s));
+  return i < 0 ? 0 : i;
+};
+
+// Mark an item complete (cardio / timer / plain "done")
+export function completeItem(session, day, item, data = {}, now = Date.now()) {
+  const steps = stepsOf(day);
+  const ci = session.cursor.step;
+  let s = withLog(session, item.id, e => ({ ...e, ...data, done: true, at: now }));
+  const step = steps[ci];
+  return { ...advanceAfter(s, steps, ci, step, { ...item, rest: 0 }, now), rest: null };
+}
+
+// "As planned": fill the remaining sets of every item in the step with the target values
+export function asPlanned(session, day, now = Date.now()) {
+  const steps = stepsOf(day);
+  const ci = session.cursor.step;
+  const step = steps[ci];
+  let s = session;
+  for (const raw of step.items) {
+    const it = effItem(raw, s);
+    if (it.unavailable) continue;
+    const tg = s.targets?.[it.id] || {};
+    const e = entryOf(s, it.id);
+    if (e.done || e.skipped) continue;
+    if (it.kind === 'cardio' || it.kind === 'timer') { s = withLog(s, it.id, x => ({ ...x, done: true, at: now })); continue; }
+    const have = (e.sets || []).filter(x => x.done).length;
+    const last = (e.sets || []).filter(x => x.done).slice(-1)[0];
+    const add = [];
+    for (let k = have; k < (tg.sets ?? it.sets); k++) {
+      if (it.kind === 'weighted') add.push({ w: last?.w ?? tg.w ?? 0, reps: tg.reps ?? it.hi, done: true, at: now, auto: true });
+      else if (it.kind === 'reps') add.push({ reps: tg.reps ?? it.hi, done: true, at: now, auto: true });
+      else if (it.kind === 'time') add.push({ sec: tg.sec ?? it.hi, done: true, at: now, auto: true });
+      else add.push({ done: true, at: now, auto: true });
+    }
+    s = withLog(s, it.id, x => ({ ...x, sets: [...(x.sets || []), ...add], done: true }));
+  }
+  const ni = nextOpenStep(steps, s, ci);
+  return { ...s, rest: null, cursor: ni === -1 ? { step: ci, sub: 0, finished: true } : { step: ni, sub: firstOpenSub(steps[ni], s) } };
+}
+
+// "Next" without logging: unstarted items are marked skipped
+export function skipStep(session, day) {
+  const steps = stepsOf(day);
+  const ci = session.cursor.step;
+  let s = session;
+  for (const it of steps[ci].items) {
+    const e = entryOf(s, it.id);
+    if (!e.done && !(e.sets || []).some(x => x.done)) s = withLog(s, it.id, x => ({ ...x, skipped: true }));
+    else if (!e.done) s = withLog(s, it.id, x => ({ ...x, done: true, partial: true }));
+  }
+  const ni = nextOpenStep(steps, s, ci);
+  return { ...s, rest: null, cursor: ni === -1 ? { step: ci, sub: 0, finished: true } : { step: ni, sub: firstOpenSub(steps[ni], s) } };
+}
+
+export function goTo(session, day, stepIndex, sub) {
+  const steps = stepsOf(day);
+  const st = steps[stepIndex];
+  // re-open a skipped item when jumping back to it
+  let s = session;
+  for (const it of st.items) {
+    const e = entryOf(s, it.id);
+    if (e.skipped && !e.noEquip) s = withLog(s, it.id, x => ({ ...x, skipped: false }));
+  }
+  return { ...s, cursor: { step: stepIndex, sub: sub ?? firstOpenSub(st, s) } };
+}
+
+export function undoLastSet(session, item) {
+  const e = entryOf(session, item.id);
+  const sets = [...(e.sets || [])];
+  sets.pop();
+  return { ...withLog(session, item.id, x => ({ ...x, sets, done: false, partial: false })), rest: null };
+}
+
+export function editSet(session, item, idx, patch) {
+  return withLog(session, item.id, e => ({ ...e, sets: e.sets.map((x, i) => (i === idx ? { ...x, ...patch } : x)) }));
+}
+
+export function setDeload(session, day, sessions, on) {
+  const s = { ...session, deload: on };
+  s.targets = makeTargets(day, s, sessions);
+  return s;
+}
+
+export function sessionStats(session, day) {
+  let sets = 0, volume = 0;
+  for (const it of allItems(day)) {
+    const ds = doneSets(entryOf(session, it.id));
+    sets += ds.length;
+    volume += ds.reduce((a, x) => a + (x.w || 0) * (x.reps || 0), 0);
+  }
+  return { sets, volume: Math.round(volume) };
+}

@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import { useStore } from '../store.jsx';
+import { Icon } from '../components.jsx';
+import { tx } from '../lib/i18n.js';
+import { cueFor, videoUrl } from '../data/cues.js';
+import { itemHistory, computeTarget, fmtW, e1rm } from '../lib/targets.js';
+import { allItems } from '../lib/seed.js';
+import { targetText, setText } from './Workout.jsx';
+
+function Spark({ values }) {
+  if (values.length < 2) return null;
+  const w = 300, h = 90, pad = 8;
+  const min = Math.min(...values), max = Math.max(...values);
+  const span = max - min || 1;
+  const pts = values.map((v, i) => [pad + (i * (w - 2 * pad)) / (values.length - 1), h - pad - ((v - min) / span) * (h - 2 * pad)]);
+  return (
+    <svg className="spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label="progress">
+      <polyline points={pts.map(p => p.join(',')).join(' ')} fill="none" stroke="var(--ac)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+      {pts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="4" fill="var(--ac)" />)}
+    </svg>
+  );
+}
+
+export default function ExerciseInfo({ itemId, dayId, tab: tab0, onClose }) {
+  const { t, lang, program, sessions } = useStore();
+  const day = program.days.find(d => d.id === dayId) || program.days.find(d => allItems(d).some(i => i.id === itemId));
+  const item = allItems(day).find(i => i.id === itemId);
+  const [tab, setTab] = useState(tab0 || 'cues');
+  const cue = cueFor(item);
+  const c = cue && (cue[lang] || cue.en);
+  const hist = itemHistory(item.id, sessions);
+  const tg = ['weighted', 'reps', 'time'].includes(item.kind) ? computeTarget(item, hist) : null;
+  const chron = [...hist].reverse();
+  const series = item.kind === 'weighted' ? chron.map(h => Math.max(...h.sets.map(s => s.w ?? 0)))
+    : item.kind === 'time' ? chron.map(h => Math.max(...h.sets.map(s => s.sec ?? 0)))
+    : chron.map(h => Math.max(...h.sets.map(s => s.reps ?? 0)));
+  const best = item.kind === 'weighted' ? hist.flatMap(h => h.sets).reduce((a, s) => (e1rm(s.w, s.reps) > e1rm(a?.w, a?.reps) ? s : a), null) : null;
+  const dateOf = (h) => (h.session.source === 'sheet' ? t('sheetWeek', { n: h.session.week }) : new Date(h.at).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB'));
+
+  return (
+    <div className="overlay" style={{ zIndex: 42 }}>
+      <div className="screen full">
+        <div className="row between" style={{ alignItems: 'flex-start' }}>
+          <div className="grow"><div className="lbl">{day.id} · {tx(day.title, lang)}</div><h1 className="exname">{item.name}</h1>
+            {item.note && <div className="lbl">{tx(item.note, lang)}</div>}</div>
+          <button className="ib" aria-label={t('close')} onClick={onClose}><Icon name="x" /></button>
+        </div>
+        <div className="seg2">
+          <button className={tab === 'cues' ? 'on' : ''} onClick={() => setTab('cues')}>{t('cues')}</button>
+          <button className={tab === 'hist' ? 'on' : ''} onClick={() => setTab('hist')}>{t('historyLink')}</button>
+        </div>
+        {tab === 'cues' && (
+          <>
+            {c ? (
+              <div className="card cue">
+                <div><h3 style={{ color: 'var(--ac)' }}>✓ {t('doIt')}</h3><p>{c.do}</p></div>
+                <div><h3 style={{ color: 'var(--warn)' }}>✗ {t('mistakes')}</h3><p>{c.err}</p></div>
+                {c.stop && c.stop !== '—' && <div><h3 style={{ color: 'var(--danger)' }}>■ {t('stopIf')}</h3><p>{c.stop}</p></div>}
+              </div>
+            ) : <div className="lbl">{t('noCues')}</div>}
+            <a className="btn ghost" href={videoUrl(item)} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}><Icon name="video" />{t('video')}</a>
+          </>
+        )}
+        {tab === 'hist' && (
+          <>
+            {tg && tg.dir !== 'none' && <div className="card accent"><span className="lbl" style={{ color: 'var(--ac-soft)' }}>{t('nextTarget')}</span><span className="target num"><bdi dir="ltr">{targetText(item, tg, t)}</bdi></span></div>}
+            {series.length > 1 && <div className="card"><span className="lbl">{t('progress')}</span><Spark values={series} />
+              {best && <span className="lbl num">{t('best')}: <bdi dir="ltr">{fmtW(best.w)} × {best.reps} (e1RM {Math.round(e1rm(best.w, best.reps))})</bdi></span>}</div>}
+            {hist.length === 0 && <div className="empty">{t('noHistory')}</div>}
+            {hist.map((h, i) => (
+              <div key={i} className="li" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 2 }}>
+                <span className="lbl">{dateOf(h)}{h.session.deload ? ` · ${t('deloadBadge')}` : ''}</span>
+                <span className="num" style={{ fontWeight: 700 }}><bdi dir="ltr">{h.sets.map(s => setText(item, s) + (s.rir != null ? ` @${s.rir}` : '')).join(' · ')}</bdi></span>
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

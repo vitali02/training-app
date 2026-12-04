@@ -1,0 +1,164 @@
+import { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
+import { onUser, userDoc, userCol, setDoc, getDoc, deleteDoc, onSnapshot, writeBatch, db } from './lib/firebase.js';
+import { seedProgram, sheetSessions } from './lib/seed.js';
+import { PLAN_VERSION, DAY_ORDER } from './data/plan.js';
+import { makeT } from './lib/i18n.js';
+
+export const APP_VERSION = '0.1.0';
+// Local demo mode for development screenshots only (never in the production build)
+const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
+const Ctx = createContext(null);
+
+const LS_SETTINGS = 'ta-settings';
+const defaultSettings = { lang: 'en', muted: false, vib: true, sheetId: null, sheetUrl: null };
+const localSettings = () => { try { return { ...defaultSettings, ...JSON.parse(localStorage.getItem(LS_SETTINGS) || '{}') }; } catch { return defaultSettings; } };
+
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+export function StoreProvider({ children }) {
+  const [user, setUser] = useState(undefined);
+  const [program, setProgram] = useState(null);
+  const [sessions, setSessions] = useState([]);
+  const [feedback, setFeedback] = useState([]);
+  const [settings, setSettingsState] = useState(localSettings);
+  const [loaded, setLoaded] = useState(false);
+  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  const [toast, setToast] = useState(null);
+  const fbRef = useRef(feedback);
+  fbRef.current = feedback;
+  const getFeedback = useCallback(() => fbRef.current, []);
+  const setRef = useRef(settings);
+  setRef.current = settings;
+  const getSettings = useCallback(() => setRef.current, []);
+
+  useEffect(() => {
+    const on = () => setOnline(true); const off = () => setOnline(false);
+    window.addEventListener('online', on); window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
+
+  useEffect(() => {
+    if (DEMO) {
+      setUser({ uid: 'demo', displayName: 'Vitali Demo', email: 'demo@example.com' });
+      setProgram(seedProgram()); setSessions(sheetSessions()); setLoaded(true);
+      const lang = new URLSearchParams(location.search).get('lang'); if (lang) setSettingsState(p => ({ ...p, lang }));
+      return;
+    }
+    return onUser(u => { setUser(u || null); if (!u) setLoaded(false); });
+  }, []);
+
+  // Language / direction
+  useEffect(() => {
+    const he = settings.lang === 'he';
+    document.documentElement.lang = he ? 'he' : 'en';
+    document.documentElement.dir = he ? 'rtl' : 'ltr';
+    try { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); } catch { /* ignore */ }
+  }, [settings]);
+
+  useEffect(() => {
+    if (!user || DEMO) return;
+    const u = user.uid;
+    const unsubs = [];
+    let cancelled = false;
+    (async () => {
+      // First login: seed program, sheet history and settings
+      try {
+        const s = await getDoc(userDoc(u, 'meta', 'settings'));
+        if (!s.exists()) {
+          const b = writeBatch(db);
+          b.set(userDoc(u, 'meta', 'program'), seedProgram());
+          for (const ses of sheetSessions()) b.set(userDoc(u, 'sessions', ses.id), ses);
+          b.set(userDoc(u, 'meta', 'settings'), { ...localSettings(), seededAt: Date.now() });
+          await b.commit();
+        }
+      } catch (e) { console.warn('seed', e); }
+      if (cancelled) return;
+      unsubs.push(onSnapshot(userDoc(u, 'meta', 'program'), d => {
+        const p = d.data();
+        if (!p || (p.version < PLAN_VERSION && !p.edited)) {
+          const fresh = seedProgram();
+          setProgram(fresh);
+          setDoc(userDoc(u, 'meta', 'program'), fresh).catch(() => {});
+        } else setProgram(p);
+      }));
+      unsubs.push(onSnapshot(userDoc(u, 'meta', 'settings'), d => {
+        if (d.exists()) setSettingsState(prev => ({ ...prev, ...d.data() }));
+      }));
+      unsubs.push(onSnapshot(userCol(u, 'sessions'), snap => {
+        setSessions(snap.docs.map(d => d.data()));
+        setLoaded(true);
+      }, () => setLoaded(true)));
+      unsubs.push(onSnapshot(userCol(u, 'feedback'), snap => {
+        setFeedback(snap.docs.map(d => d.data()).sort((a, b) => b.createdAt - a.createdAt));
+      }));
+    })();
+    return () => { cancelled = true; unsubs.forEach(f => f()); };
+  }, [user]);
+
+  const setSettings = useCallback((patch) => {
+    setSettingsState(prev => ({ ...prev, ...patch }));
+    setRef.current = { ...setRef.current, ...patch };
+    if (user && !DEMO) setDoc(userDoc(user.uid, 'meta', 'settings'), patch, { merge: true }).catch(() => {});
+  }, [user]);
+
+  const saveSession = useCallback((s) => {
+    setSessions(prev => { const i = prev.findIndex(x => x.id === s.id); const n = [...prev]; if (i >= 0) n[i] = s; else n.push(s); return n; });
+    if (user && !DEMO) setDoc(userDoc(user.uid, 'sessions', s.id), s).catch(e => console.warn('save session', e));
+  }, [user]);
+
+  const deleteSession = useCallback((id) => {
+    setSessions(prev => prev.filter(x => x.id !== id));
+    if (user && !DEMO) deleteDoc(userDoc(user.uid, 'sessions', id)).catch(() => {});
+  }, [user]);
+
+  const addFeedback = useCallback((f) => {
+    const item = { id: uid(), createdAt: Date.now(), status: 'open', synced: false, version: APP_VERSION, ...f };
+    setFeedback(prev => [item, ...prev]);
+    fbRef.current = [item, ...fbRef.current];
+    if (user && !DEMO) setDoc(userDoc(user.uid, 'feedback', item.id), item).catch(() => {});
+    return item;
+  }, [user]);
+
+  const updateFeedback = useCallback((id, patch) => {
+    setFeedback(prev => prev.map(f => (f.id === id ? { ...f, ...patch } : f)));
+    if (user && !DEMO) setDoc(userDoc(user.uid, 'feedback', id), patch, { merge: true }).catch(() => {});
+  }, [user]);
+
+  const importData = useCallback(async (data) => {
+    if (!user) return 0;
+    let n = 0;
+    const b = writeBatch(db);
+    for (const s of data.sessions || []) { b.set(userDoc(user.uid, 'sessions', s.id), s); n++; }
+    for (const f of data.feedback || []) { b.set(userDoc(user.uid, 'feedback', f.id), f); n++; }
+    if (data.program) { b.set(userDoc(user.uid, 'meta', 'program'), data.program); n++; }
+    await b.commit();
+    return n;
+  }, [user]);
+
+  const showToast = useCallback((text, action) => {
+    setToast({ text, action, id: uid() });
+  }, []);
+
+  const t = useMemo(() => makeT(settings.lang), [settings.lang]);
+  const active = sessions.find(s => s.status === 'active') || null;
+
+  const value = {
+    user, program, sessions, feedback, settings, loaded, online, t, lang: settings.lang, active, toast,
+    setSettings, saveSession, deleteSession, addFeedback, updateFeedback, getFeedback, getSettings, importData, showToast, setToast
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export const useStore = () => useContext(Ctx);
+
+// Next day in the queue: the one after the last completed workout (app sessions only)
+export function nextDayId(sessions, order = DAY_ORDER) {
+  const last = sessions.filter(s => s.status === 'done' && s.source !== 'sheet').sort((a, b) => b.startedAt - a.startedAt)[0];
+  if (!last) return order[0];
+  const i = order.indexOf(last.dayId);
+  return order[(i + 1) % order.length];
+}
+
+export function lastDone(sessions, dayId) {
+  return sessions.filter(s => s.status === 'done' && s.source !== 'sheet' && (!dayId || s.dayId === dayId)).sort((a, b) => b.startedAt - a.startedAt)[0] || null;
+}

@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import { useStore, nextDayId, lastDone } from '../store.jsx';
+import { Icon } from '../components.jsx';
+import { tx } from '../lib/i18n.js';
+import { newSession, anyLogged } from '../lib/session.js';
+import { EQUIPMENT } from '../data/plan.js';
+import { relDays } from './Home.jsx';
+
+export function useStart() {
+  const { program, sessions, saveSession, deleteSession, active } = useStore();
+  return (dayId, opts = {}) => {
+    const day = program.days.find(d => d.id === dayId);
+    if (active) {
+      if (anyLogged(active)) return false;
+      deleteSession(active.id); // switching before anything was logged leaves no trace
+    }
+    const s = newSession(day, sessions.filter(x => x.id !== active?.id), opts);
+    saveSession(s);
+    return true;
+  };
+}
+
+const OUTDOOR = ['bar', 'dipbars', 'bands'];
+
+export default function Picker({ onClose, onStarted, switching }) {
+  const { t, lang, program, sessions } = useStore();
+  const start = useStart();
+  const [equip, setEquip] = useState(null); // null = full gym
+  const [deload, setDeload] = useState(false);
+  const nextId = nextDayId(sessions, program.days.map(d => d.id));
+  const go = (id) => { if (start(id, { equip, deload })) onStarted(); };
+  const toggle = (e) => setEquip(q => { const s = new Set(q || EQUIPMENT); s.has(e) ? s.delete(e) : s.add(e); return [...s]; });
+  const weekAgo = Date.now() - 7 * 864e5;
+
+  return (
+    <div className="overlay">
+      <div className="screen full">
+        <div className="row between">
+          <h1>{t('pickTitle')}</h1>
+          <button className="ib" aria-label={t('close')} onClick={onClose}><Icon name="x" /></button>
+        </div>
+        <div className="lbl">{t('queueNote')}</div>
+
+        <div className="card">
+          <div className="row"><Icon name="tree" /><span style={{ fontWeight: 800 }}>{t('outdoor')}</span></div>
+          <div className="lbl">{t('outdoorSub')}</div>
+          <div className="chips">
+            <button className={'chip' + (!equip ? ' on' : '')} onClick={() => setEquip(null)}>{t('allGym')}</button>
+            <button className={'chip' + (equip && equip.join() === OUTDOOR.join() ? ' on' : '')} onClick={() => setEquip(OUTDOOR)}>{t('outdoorPreset')}</button>
+          </div>
+          {equip && <div className="chips">
+            {EQUIPMENT.map(e => {
+              const on = !equip || equip.includes(e);
+              return <button key={e} className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => toggle(e)}>{t('eq_' + e)}</button>;
+            })}
+          </div>}
+        </div>
+
+        <button className="li" onClick={() => setDeload(x => !x)} aria-pressed={deload}>
+          <span className={'check' + (deload ? ' on' : '')}>{deload ? '✓' : ''}</span>
+          <span className="grow"><span className="t" style={{ display: 'block' }}>{t('deloadToggle')}</span><span className="lbl">{t('deloadSub')}</span></span>
+        </button>
+        {program.days.map(d => {
+          const last = lastDone(sessions, d.id);
+          const skipped = !last || last.startedAt < weekAgo;
+          return (
+            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === nextId ? { outline: '2px solid var(--ac)' } : null}>
+              <span className="daytag" style={{ background: d.color }}>{d.id}</span>
+              <span className="grow">
+                <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
+                <span className="lbl">~{d.est} {t('min')}{last ? ` · ${relDays(t, last.startedAt)}` : ''}</span>
+              </span>
+              {d.id === nextId ? <span className="tag" style={{ background: 'var(--ac)' }}>{t('recommended')}</span>
+                : skipped && last ? <span className="lbl">⟲</span> : null}
+            </button>
+          );
+        })}
+
+        {switching && <div className="lbl">{t('switchSub')}</div>}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,86 @@
+import { useStore, nextDayId, lastDone } from '../store.jsx';
+import { useUi, Icon } from '../components.jsx';
+import { tx } from '../lib/i18n.js';
+import { allItems } from '../lib/seed.js';
+import { useStart } from './Picker.jsx';
+
+export function relDays(t, ms) {
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const d1 = new Date(ms); d1.setHours(0, 0, 0, 0);
+  const n = Math.round((d0 - d1) / 864e5);
+  return n <= 0 ? t('today') : n === 1 ? t('yesterday') : t('daysAgo', { n });
+}
+
+export function DayCard({ day, onStart, onPick, compact }) {
+  const { t, lang } = useStore();
+  const count = allItems(day).length;
+  return (
+    <div className="card accent">
+      <div className="row between"><span className="lbl" style={{ color: 'var(--ac-soft)' }}>{t('nextUp')}</span>
+        {onPick && <button className="link" style={{ color: 'var(--ac-soft)' }} onClick={onPick}>{t('pickOther')}</button>}</div>
+      <div className="row" style={{ gap: 12 }}>
+        <span className="daytag" style={{ background: day.color }}>{day.id}</span>
+        <div className="grow"><div className="wrap" style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.15 }}>{tx(day.title, lang)}</div>
+          <div style={{ fontSize: 14, color: 'var(--ac-soft)' }}>{tx(day.focus, lang)} · ~{day.est} {t('min')} · {count} {t('exercises')}</div></div>
+      </div>
+      {!compact && <button className="btn" onClick={onStart}>{t('start')}</button>}
+    </div>
+  );
+}
+
+export default function Home() {
+  const { t, lang, sessions, program, user, active, feedback } = useStore();
+  const ui = useUi();
+  const start = useStart();
+  const h =new Date().getHours();
+  const greet = h < 12 ? t('goodMorning') : h < 18 ? t('goodAfternoon') : t('goodEvening');
+  const name = (user?.displayName || '').split(' ')[0];
+  const nextId = nextDayId(sessions, program.days.map(d => d.id));
+  const day = program.days.find(d => d.id === nextId) || program.days[0];
+  const last = lastDone(sessions);
+  const lastDay = last && program.days.find(d => d.id === last.dayId);
+
+  // this week (Sun–Sat)
+  const wk0 = new Date(); wk0.setHours(0, 0, 0, 0); wk0.setDate(wk0.getDate() - wk0.getDay());
+  const week = [...Array(7)].map((_, i) => {
+    const d = new Date(wk0); d.setDate(wk0.getDate() + i);
+    const s = sessions.find(x => x.status === 'done' && x.source !== 'sheet' && new Date(x.startedAt).toDateString() === d.toDateString());
+    return { d, s, today: d.toDateString() === new Date().toDateString() };
+  });
+  const dayFmt = new Intl.DateTimeFormat(lang === 'he' ? 'he-IL' : 'en-GB', { weekday: 'narrow' });
+  const dateFmt = new Intl.DateTimeFormat(lang === 'he' ? 'he-IL' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const open = feedback.filter(f => (f.status || 'open') === 'open').length;
+
+  return (
+    <div className="screen">
+      <div>
+        <div className="lbl">{dateFmt.format(new Date())}</div>
+        <h1 style={{ marginTop: 2 }}>{greet}{name ? `, ${name}` : ''}</h1>
+      </div>
+
+      <div className="week">
+        {week.map(({ d, s, today }) => {
+          const dd = s && program.days.find(x => x.id === s.dayId);
+          return (
+            <div key={d.toISOString()} className={today ? 'today' : ''}>
+              <div className="lbl" style={today ? { color: 'var(--ac)' } : null}>{dayFmt.format(d)}</div>
+              {dd ? <div className="d" style={{ background: dd.color }}>{dd.id}</div> : <div style={{ fontSize: 13, color: 'var(--dim)', marginTop: 4 }}>·</div>}
+            </div>
+          );
+        })}
+      </div>
+
+      {active ? (
+        <button className="btn" onClick={() => ui.open('workout')}>{t('resume')}</button>
+      ) : (
+        <DayCard day={day} onStart={() => { if (start(day.id)) ui.open('workout'); }} onPick={() => ui.open('picker')} />
+      )}
+      {lastDay && <div className="lbl">{t('last')}: {lastDay.id} · {tx(lastDay.title, lang)} · {relDays(t, last.startedAt)}</div>}
+
+      <div className="grid2">
+        <button className="li" onClick={() => ui.open('timer', {})}><Icon name="timer" /><span className="t">{t('timerOnly')}</span></button>
+        <button className="li" onClick={() => ui.setTab('improve')}><Icon name="bulb" /><span className="t">{t('improvements')}</span>{open > 0 && <span className="lbl num" style={{ marginInlineStart: 'auto' }}>{open}</span>}</button>
+      </div>
+    </div>
+  );
+}

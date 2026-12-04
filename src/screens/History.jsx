@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { useStore } from '../store.jsx';
+import { Sheet, useUi, Icon } from '../components.jsx';
+import { tx, fmtClock } from '../lib/i18n.js';
+import { allItems } from '../lib/seed.js';
+import { effItem, entryOf, sessionStats } from '../lib/session.js';
+import { doneSets } from '../lib/targets.js';
+import { setText } from './Workout.jsx';
+
+export default function History() {
+  const { t, lang, sessions, program } = useStore();
+  const ui = useUi();
+  const [tab, setTab] = useState('s');
+  const [open, setOpen] = useState(null);
+  const list = sessions.filter(s => s.status === 'done').sort((a, b) => b.startedAt - a.startedAt);
+  const dayOf = (id) => program.days.find(d => d.id === id);
+  const when = (s) => (s.source === 'sheet' ? t('sheetWeek', { n: s.week }) : new Date(s.startedAt).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }));
+  const tracked = program.days.flatMap(d => allItems(d).filter(i => ['weighted', 'reps', 'time'].includes(i.kind)).map(i => ({ i, d })));
+  const sel = open && sessions.find(s => s.id === open);
+
+  return (
+    <div className="screen">
+      <h1>{t('histTitle')}</h1>
+      <div className="seg2">
+        <button className={tab === 's' ? 'on' : ''} onClick={() => setTab('s')}>{t('sessionsTab')}</button>
+        <button className={tab === 'e' ? 'on' : ''} onClick={() => setTab('e')}>{t('exercisesTab')}</button>
+      </div>
+      {tab === 's' && (list.length === 0 ? <div className="empty">{t('noHistory')}</div> : list.map(s => {
+        const d = dayOf(s.dayId);
+        if (!d) return null;
+        const st = sessionStats(s, d);
+        return (
+          <button key={s.id} className="li" onClick={() => setOpen(s.id)}>
+            <span className="daytag" style={{ background: d.color }}>{d.id}</span>
+            <span className="grow">
+              <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
+              <span className="lbl num">{when(s)}{s.durationSec ? ` · ${t('minutes', { n: Math.round(s.durationSec / 60) })}` : ''} · {st.sets} {t('sets')}{s.deload ? ` · ${t('deloadBadge')}` : ''}{s.rating ? ` · ${s.rating}/5` : ''}</span>
+            </span>
+            <Icon name="next" className="flip" />
+          </button>
+        );
+      }))}
+      {tab === 'e' && tracked.map(({ i, d }) => (
+        <button key={i.id} className="li" onClick={() => ui.open('info', { itemId: i.id, dayId: d.id, tab: 'hist' })}>
+          <span className="tag" style={{ background: d.color }}>{d.id}</span>
+          <span className="grow t wrap">{i.name}</span>
+          <Icon name="next" className="flip" />
+        </button>
+      ))}
+      {sel && (
+        <Sheet onClose={() => setOpen(null)} label={t('history')}>
+          <h2>{sel.dayId} · {tx(dayOf(sel.dayId).title, lang)}</h2>
+          <div className="lbl num">{when(sel)}{sel.durationSec ? ` · ${fmtClock(sel.durationSec)}` : ''}</div>
+          {allItems(dayOf(sel.dayId)).map(raw => {
+            const it = effItem(raw, sel);
+            const e = entryOf(sel, it.id);
+            const sets = doneSets(e);
+            if (!sets.length && !e.cardio && !e.timer) return null;
+            return (
+              <div key={it.id} className="row between" style={{ alignItems: 'flex-start', gap: 12 }}>
+                <span className="wrap" style={{ fontWeight: 700 }}>{it.name}</span>
+                <span className="num lbl wrap" style={{ textAlign: 'end' }}>
+                  {e.cardio ? [e.cardio.min && `${e.cardio.min}′`, e.cardio.km && `${e.cardio.km} km`, e.cardio.hr && `♥${e.cardio.hr}`].filter(Boolean).join(' · ') || '✓'
+                    : e.timer ? fmtClock(e.timer.seconds) : <bdi dir="ltr">{sets.map(s => setText(it, s)).join(', ')}</bdi>}
+                </span>
+              </div>
+            );
+          })}
+          {sel.note && <div className="lbl">“{sel.note}”</div>}
+        </Sheet>
+      )}
+    </div>
+  );
+}

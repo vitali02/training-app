@@ -1,0 +1,122 @@
+import { useEffect, useRef, useState, createContext, useContext } from 'react';
+
+export function useNow(ms = 250, on = true) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!on) return;
+    const id = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(id);
+  }, [ms, on]);
+  return now;
+}
+
+const paths = {
+  home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  history: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  bulb: <><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" /></>,
+  gear: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></>,
+  play: <path d="M8 5v14l11-7z" fill="currentColor" stroke="none" />,
+  down: <path d="M6 9l6 6 6-6" />,
+  dots: <><circle cx="5" cy="12" r="1.6" fill="currentColor" /><circle cx="12" cy="12" r="1.6" fill="currentColor" /><circle cx="19" cy="12" r="1.6" fill="currentColor" /></>,
+  note: <><path d="M4 5h16v11H9l-5 4z" /><path d="M12 8v5M9.5 10.5h5" /></>,
+  clock: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></>,
+  next: <path d="M9 6l6 6-6 6" />,
+  back: <path d="M15 6l-6 6 6 6" />,
+  x: <path d="M6 6l12 12M18 6L6 18" />,
+  mute: <><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M17 9l5 6M22 9l-5 6" /></>,
+  vol: <><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12" /></>,
+  list: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
+  swap: <path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />,
+  check: <path d="M5 12l5 5 9-10" />,
+  timer: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4M10 2h4M18.5 5.5l1.5-1.5" /></>,
+  tree: <path d="M12 3l6 8h-4l5 7H5l5-7H6zM12 18v3" />,
+  video: <><rect x="3" y="6" width="13" height="12" rx="2" /><path d="M16 10l5-3v10l-5-3z" /></>,
+  undo: <path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3" />,
+  trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
+  up: <path d="M12 19V5M5 12l7-7 7 7" />,
+  arrowDown: <path d="M12 5v14M5 12l7 7 7-7" />,
+  equal: <path d="M5 9h14M5 15h14" />
+};
+
+export function Icon({ name, size = 20, stroke = 2.2, className, style }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className} style={style}>
+      {paths[name]}
+    </svg>
+  );
+}
+
+export function Sheet({ onClose, children, label }) {
+  return (
+    <div className="backdrop" onClick={onClose}>
+      <div className="sheet" role="dialog" aria-label={label} onClick={e => e.stopPropagation()}>
+        <div className="grab" />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Big number with − / + below; tap the number to type
+export function Stepper({ label, value, onChange, step = 1, min = 0, decimals = false }) {
+  const [text, setText] = useState(null);
+  const fmt = (v) => (v == null ? '—' : String(Math.round(v * 100) / 100));
+  const commit = () => {
+    if (text != null) {
+      const n = parseFloat(text.replace(',', '.'));
+      if (!Number.isNaN(n)) onChange(Math.max(min, n));
+    }
+    setText(null);
+  };
+  const bump = (d) => onChange(Math.max(min, Math.round(((value ?? 0) + d) * 100) / 100));
+  return (
+    <div className="stepper">
+      <span className="lbl">{label}</span>
+      <input className="val" inputMode={decimals ? 'decimal' : 'numeric'} aria-label={label}
+        value={text ?? fmt(value)} onFocus={e => { setText(value == null ? '' : fmt(value)); setTimeout(() => e.target.select(), 0); }}
+        onChange={e => setText(e.target.value)} onBlur={commit} onKeyDown={e => e.key === 'Enter' && e.target.blur()} />
+      <div className="pm">
+        <button aria-label="−" onClick={() => bump(-step)}>−</button>
+        <button aria-label="+" onClick={() => bump(step)}>+</button>
+      </div>
+    </div>
+  );
+}
+
+export function Ring({ frac, size = 280, stroke = 16, color = 'var(--ac)', children, label }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const f = Math.max(0, Math.min(1, frac));
+  return (
+    <div className="ringwrap">
+      <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--s2)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - f)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      </svg>
+      <div className="ringcenter">{children}</div>
+    </div>
+  );
+}
+
+export function Toast({ toast, onDone }) {
+  const timer = useRef();
+  useEffect(() => {
+    if (!toast) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(onDone, toast.action ? 5000 : 2500);
+    return () => clearTimeout(timer.current);
+  }, [toast, onDone]);
+  if (!toast) return null;
+  return (
+    <div className="toast" role="status">
+      <span className="grow">{toast.text}</span>
+      {toast.action && <button onClick={() => { toast.action.fn(); onDone(); }}>{toast.action.label}</button>}
+    </div>
+  );
+}
+
+// UI navigation context (overlays)
+export const UiCtx = createContext(null);
+export const useUi = () => useContext(UiCtx);

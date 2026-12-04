@@ -1,0 +1,135 @@
+// Progression logic — same rules as the Google Sheet formulas:
+//  • target = top of the range at the same weight
+//  • all sets reached the top of the range → +inc, back to the bottom of the range
+//  • two sessions in a row below the bottom of the range → −5% (rounded to inc)
+//  • RIR 3+ on every set while reaching the top → double jump (+2×inc)
+//  • time holds: target = top of range, +5 s once the top was held on every set
+//  • deload sessions are ignored for progression
+
+export const mround = (x, inc) => Math.round(x / inc) * inc;
+export const fmtW = (w) => (w == null ? '—' : String(Math.round(w * 100) / 100));
+
+export function parseSheetLog(str, kind) {
+  const nums = String(str).trim().split(/\s+/).map(Number).filter(n => !Number.isNaN(n));
+  if (!nums.length) return [];
+  if (kind === 'weighted') {
+    const [w, ...reps] = nums;
+    if (!reps.length) return [{ w, reps: null, done: true }];
+    return reps.map(r => ({ w, reps: r, done: true }));
+  }
+  if (kind === 'time') return nums.map(s => ({ sec: s, done: true }));
+  return nums.map(r => ({ reps: r, done: true }));
+}
+
+const doneSets = (entry) => (entry?.sets || []).filter(s => s.done && !s.warmup);
+
+// History of one item, newest first. Skips deload sessions, cancelled ones and alternatives.
+export function itemHistory(itemId, sessions) {
+  return sessions
+    .filter(s => (s.status === 'done' || s.source === 'sheet') && !s.deload)
+    .map(s => ({ at: s.startedAt, session: s, entry: s.log?.[itemId] }))
+    .filter(h => h.entry && !h.entry.alt && doneSets(h.entry).length)
+    .sort((a, b) => b.at - a.at)
+    .map(h => ({ ...h, sets: doneSets(h.entry) }));
+}
+
+const workWeight = (sets) => {
+  const ws = sets.map(s => s.w).filter(w => w != null);
+  return ws.length ? Math.max(...ws) : null;
+};
+const minOf = (arr) => (arr.length ? Math.min(...arr) : null);
+
+export function computeTarget(item, history, opts = {}) {
+  const { deload = false } = opts;
+  const sets = deload ? Math.max(1, item.sets - 1) : item.sets;
+  const base = { sets, lo: item.lo, hi: item.hi };
+
+  if (item.kind === 'weighted') {
+    if (!history.length) return { ...base, w: null, reps: item.lo, dir: 'first' };
+    const cur = history[0].sets;
+    const w = workWeight(cur) ?? 0;
+    const reps = cur.map(s => s.reps).filter(r => r != null);
+    let t;
+    if (!reps.length) t = { w, reps: item.lo, dir: 'hold' };
+    else if (item.hold) t = { w, reps: item.hi, dir: 'hold' };
+    else {
+      const mn = minOf(reps);
+      const prev = history[1] ? minOf(history[1].sets.map(s => s.reps).filter(r => r != null)) : null;
+      const allRir3 = cur.length > 0 && cur.every(s => s.rir != null && s.rir >= 3);
+      if (mn >= item.hi) t = { w: w + item.inc * (allRir3 ? 2 : 1), reps: item.lo, dir: 'up', double: allRir3 };
+      else if (mn < item.lo && prev != null && prev < item.lo) t = { w: Math.max(0, mround(w * 0.95, item.inc)), reps: item.lo, dir: 'down' };
+      else t = { w, reps: item.hi, dir: 'hold' };
+    }
+    if (deload) t = { ...t, w: Math.max(0, mround(t.w * 0.9, item.inc)), reps: item.lo, dir: 'deload' };
+    return { ...base, ...t, last: { w, reps } };
+  }
+
+  if (item.kind === 'reps') {
+    if (!history.length) return { ...base, reps: item.hi, dir: 'first' };
+    const reps = history[0].sets.map(s => s.reps).filter(r => r != null);
+    const mn = minOf(reps);
+    return { ...base, reps: item.hi, dir: mn != null && mn >= item.hi ? 'ready' : 'hold', last: { reps } };
+  }
+
+  if (item.kind === 'time') {
+    if (!history.length) return { ...base, sec: item.hi, dir: 'first' };
+    const secs = history[0].sets.map(s => s.sec).filter(x => x != null);
+    const mn = minOf(secs);
+    // weakest set held the top of the range → +5 s over the weakest set
+    if (mn != null && mn >= item.hi) return { ...base, sec: mn + 5, dir: 'up', last: { secs } };
+    return { ...base, sec: item.hi, dir: 'hold', last: { secs } };
+  }
+
+  return { ...base, dir: 'none' };
+}
+
+// Did the logged sets meet the target?
+export function hitTarget(item, target, entry) {
+  const sets = doneSets(entry);
+  if (!target || !sets.length || entry?.alt) return null;
+  if (item.kind === 'weighted') {
+    if (target.w == null) return null;
+    return sets.length >= target.sets && sets.every(s => (s.w ?? 0) >= target.w && (s.reps ?? 0) >= target.reps);
+  }
+  if (item.kind === 'reps') return sets.length >= target.sets && sets.every(s => (s.reps ?? 0) >= target.reps);
+  if (item.kind === 'time') return sets.length >= target.sets && sets.every(s => (s.sec ?? 0) >= target.sec);
+  return null;
+}
+
+export const e1rm = (w, reps) => (w > 0 && reps > 0 ? w * (1 + reps / 30) : 0);
+
+// Personal record: best estimated 1RM (or best reps / seconds) beating all history
+export function findPR(item, entry, history) {
+  const sets = doneSets(entry);
+  if (!sets.length || entry?.alt) return null;
+  if (item.kind === 'weighted') {
+    const score = (s) => (item.load === 'added' ? e1rm((s.w || 0) + 70, s.reps) : e1rm(s.w, s.reps));
+    const best = sets.reduce((a, s) => (score(s) > score(a) ? s : a), sets[0]);
+    const prevBest = Math.max(0, ...history.flatMap(h => h.sets.map(score)));
+    if (history.length && score(best) > prevBest + 0.01) return best;
+    return null;
+  }
+  const key = item.kind === 'time' ? 'sec' : 'reps';
+  const best = sets.reduce((a, s) => ((s[key] || 0) > (a[key] || 0) ? s : a), sets[0]);
+  const prevBest = Math.max(0, ...history.flatMap(h => h.sets.map(s => s[key] || 0)));
+  if (history.length && (best[key] || 0) > prevBest) return best;
+  return null;
+}
+
+// Warm-up ladder for the main heavy lifts
+export function warmupLadder(item, w) {
+  if (item.kind !== 'weighted' || item.rest < 150 || w == null) return [];
+  if (item.load === 'added') return [{ w: 0, reps: 3 }];
+  if (w < 30) return [];
+  const bar = 20;
+  const steps = [[0.5, 5], [0.7, 3], [0.85, 1]];
+  const out = [{ w: bar, reps: 8 }];
+  for (const [p, r] of steps) {
+    const x = Math.max(bar, mround(w * p, 2.5));
+    if (x > out[out.length - 1].w && x < w) out.push({ w: x, reps: r });
+  }
+  return out;
+}
+
+export const volumeOf = (entry) => doneSets(entry).reduce((a, s) => a + (s.w || 0) * (s.reps || 0), 0);
+export { doneSets };
