@@ -43,3 +43,12 @@ test('moving 1a out of a superset unlinks 1b', () => {
   assert.equal(d.blocks[1].items.find(i => i.id === 'sideplank').link, false);
   assert.ok(normalizeDay(d).blocks[1].items.every(i => !i.tag));
 });
+
+test('equipment to bring + merge into an edited program', async () => {
+  const { bringOf, mergeSeedFields } = await import('../src/lib/seed.js');
+  assert.deepEqual(bringOf(DAYS.find(d => d.id === 'A')).sort(), ['band', 'foamroller']);
+  assert.deepEqual(bringOf(DAYS.find(d => d.id === 'E')).sort(), ['abwheel', 'band', 'jumprope']);
+  const edited = { version: 1, edited: true, days: JSON.parse(JSON.stringify(DAYS)).map(d => ({ ...d, blocks: d.blocks.map(b => ({ ...b, items: b.items.map(({ bring, ...i }) => i) })) })) };
+  const m = mergeSeedFields(edited);
+  assert.deepEqual(bringOf(m.days[0]).sort(), ['band', 'foamroller']);
+});

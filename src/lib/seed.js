@@ -42,3 +42,17 @@ export function stepsOf(day) {
   }
   return steps;
 }
+
+// Add fields introduced in newer plan versions to an edited program, matching exercises by id
+export function mergeSeedFields(p, days = DAYS) {
+  const byId = new Map(days.flatMap(d => d.blocks.flatMap(b => b.items)).map(i => [i.id, i]));
+  const out = JSON.parse(JSON.stringify(p));
+  for (const d of out.days) for (const b of d.blocks) for (const it of b.items) {
+    const src = byId.get(it.id);
+    if (src?.bring && !it.bring) it.bring = src.bring;
+  }
+  out.version = PLAN_VERSION;
+  return out;
+}
+
+export const bringOf = (day) => [...new Set(allItems(day).flatMap(i => i.bring || []))];

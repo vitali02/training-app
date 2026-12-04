@@ -1,6 +1,6 @@
 const S = {
   en: {
-    plan: 'Plan', navImprove: 'Improve', setsL: 'Sets', planTitle: 'Workouts', planSub: 'Tap a workout to edit it. Changes apply from the next workout.', newWorkout: 'New workout',
+    plan: 'Plan', bringTitle: 'Bring', bring_band: 'Resistance band', bring_jumprope: 'Jump rope', bring_foamroller: 'Foam roller', bring_abwheel: 'Ab wheel', moreEx: '+{n} more', bringEdit: 'Equipment to bring', navImprove: 'Improve', setsL: 'Sets', planTitle: 'Workouts', planSub: 'Tap a workout to edit it. Changes apply from the next workout.', newWorkout: 'New workout',
     resetPlan: 'Reset to the original plan', resetConfirm: 'Replace all your edits with the original plan? History is kept.',
     editWorkout: 'Edit workout', save: 'Save', discardConfirm: 'Discard your changes?', deleteDayConfirm: 'Delete this workout? History is kept.',
     workoutName: 'Workout name', estMinutes: 'Estimated minutes', dragHint: 'Drag ⠿ to reorder (also between blocks). Tap an exercise to edit it.', drag: 'Drag',
@@ -56,7 +56,7 @@ const S = {
     workoutLabel: 'Workout', deloadBadge: 'Deload', outdoorBadge: 'Outdoor', noEquip: 'No equipment – skip', alt: 'Alternative'
   },
   he: {
-    plan: 'תוכנית', navImprove: 'שיפורים', setsL: 'סטים', planTitle: 'אימונים', planSub: 'לחץ על אימון כדי לערוך אותו. השינויים חלים מהאימון הבא.', newWorkout: 'אימון חדש',
+    plan: 'תוכנית', bringTitle: 'ציוד לקחת', bring_band: 'גומייה', bring_jumprope: 'דלגית', bring_foamroller: 'פום רולר', bring_abwheel: 'גלגל בטן', moreEx: '+{n} נוספים', bringEdit: 'ציוד שצריך להביא', navImprove: 'שיפורים', setsL: 'סטים', planTitle: 'אימונים', planSub: 'לחץ על אימון כדי לערוך אותו. השינויים חלים מהאימון הבא.', newWorkout: 'אימון חדש',
     resetPlan: 'חזרה לתוכנית המקורית', resetConfirm: 'להחליף את כל השינויים בתוכנית המקורית? ההיסטוריה נשמרת.',
     editWorkout: 'עריכת אימון', save: 'שמור', discardConfirm: 'לבטל את השינויים?', deleteDayConfirm: 'למחוק את האימון? ההיסטוריה נשמרת.',
     workoutName: 'שם האימון', estMinutes: 'משך משוער (דק׳)', dragHint: 'גרור את ⠿ כדי לשנות סדר (גם בין בלוקים). לחץ על תרגיל כדי לערוך.', drag: 'גרירה',

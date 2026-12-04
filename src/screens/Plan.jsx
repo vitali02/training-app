@@ -4,6 +4,7 @@ import { Icon, Sheet, Stepper } from '../components.jsx';
 import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
 import { allItems } from '../lib/seed.js';
 import { buildLibrary, GROUPS } from '../data/library.js';
+import { BRING } from '../data/plan.js';
 import { toEditable, normalizeDay, moveItem, uniqueItemId, slug, nextDayId, colorFor } from '../lib/programEdit.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -241,6 +242,14 @@ function ItemSheet({ item, first, onClose, onChange, onDelete }) {
         <input value={tx(item.note, lang)} onChange={e => onChange({ note: e.target.value ? { he: e.target.value, en: e.target.value } : undefined })} /></label>
       {item.kind === 'weighted' && <Toggle on={item.load === 'added'} label={t('addedLoad')} onClick={() => onChange({ load: item.load === 'added' ? undefined : 'added' })} />}
       <Toggle on={!!item.side} label={t('perSide')} onClick={() => onChange({ side: !item.side })} />
+      <span className="lbl">{t('bringEdit')}</span>
+      <div className="chips">
+        {BRING.map(b => {
+          const on = (item.bring || []).includes(b);
+          return <button key={b} className={'chip' + (on ? ' on' : '')} aria-pressed={on}
+            onClick={() => onChange({ bring: on ? item.bring.filter(x => x !== b) : [...(item.bring || []), b] })}>{t('bring_' + b)}</button>;
+        })}
+      </div>
       {!first && <Toggle on={!!item.link} label={t('supersetPrev')} onClick={() => onChange({ link: !item.link })} />}
       <button className="btn" onClick={onClose}>✓</button>
       <button className="btn danger" onClick={onDelete}><Icon name="trash" />{t('removeExercise')}</button>

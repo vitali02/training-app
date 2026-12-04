@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { onUser, userDoc, userCol, setDoc, getDoc, deleteDoc, onSnapshot, writeBatch, db } from './lib/firebase.js';
-import { seedProgram, sheetSessions } from './lib/seed.js';
+import { seedProgram, sheetSessions, mergeSeedFields } from './lib/seed.js';
 import { PLAN_VERSION, DAY_ORDER } from './data/plan.js';
 import { makeT } from './lib/i18n.js';
 
-export const APP_VERSION = '0.2.1';
+export const APP_VERSION = '0.2.2';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);
@@ -81,6 +81,11 @@ export function StoreProvider({ children }) {
           const fresh = seedProgram();
           setProgram(fresh);
           setDoc(userDoc(u, 'meta', 'program'), fresh).catch(() => {});
+        } else if (p.version < PLAN_VERSION) {
+          // edited program: keep the edits, only add new fields (equipment reminders) by exercise id
+          const merged = mergeSeedFields(p);
+          setProgram(merged);
+          setDoc(userDoc(u, 'meta', 'program'), merged).catch(() => {});
         } else setProgram(p);
       }));
       unsubs.push(onSnapshot(userDoc(u, 'meta', 'settings'), d => {

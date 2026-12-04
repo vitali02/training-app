@@ -66,7 +66,7 @@ const EXTRA = [
   P('jefferson', 'Jefferson Curl (light)', '2 × 8', { g: 'mobility', sets: 2 }),
   P('run_easy', 'Easy run', '20 min', { g: 'cardio', dur: 1200 }),
   P('row_easy', 'Row', '10 min', { g: 'cardio', dur: 600 }),
-  P('rope', 'Jump Rope', '5 × 1 min', { g: 'cardio', sets: 5, dur: 60, rest: 30 })
+  P('rope', 'Jump Rope', '5 × 1 min', { g: 'cardio', sets: 5, dur: 60, rest: 30, bring: ['jumprope'] })
 ];
 
 const strip = ({ group, tag, warm, ...it }) => it;

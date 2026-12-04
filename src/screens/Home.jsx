@@ -1,7 +1,7 @@
 import { useStore, nextDayId, lastDone } from '../store.jsx';
 import { useUi, Icon } from '../components.jsx';
 import { tx } from '../lib/i18n.js';
-import { allItems } from '../lib/seed.js';
+import { allItems, bringOf } from '../lib/seed.js';
 import { computeTarget, itemHistory } from '../lib/targets.js';
 import { targetText } from './Workout.jsx';
 import { useStart } from './Picker.jsx';
@@ -16,7 +16,9 @@ export function relDays(t, ms) {
 export function DayCard({ day, onStart, onPick, compact, picked, queued = true, onReset }) {
   const { t, lang, sessions } = useStore();
   const items = allItems(day);
-  const main = items.filter(i => !i.warm && ['weighted', 'reps', 'time'].includes(i.kind)).slice(0, 5);
+  const mainAll = items.filter(i => !i.warm && ['weighted', 'reps', 'time', 'cardio', 'timer'].includes(i.kind));
+  const main = mainAll.slice(0, 6);
+  const bring = bringOf(day);
   return (
     <div className="card accent" style={{ gap: 14, padding: 18 }}>
       <div className="row between"><span className="lbl" style={{ color: 'var(--ac-soft)' }}>{queued ? t('nextUp') : t('chosen')}</span>
@@ -35,14 +37,22 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
       {main.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid #33452A', paddingTop: 12 }}>
           {main.map(it => {
-            const tg = computeTarget(it, itemHistory(it.id, sessions));
+            const tg = ['weighted', 'reps', 'time'].includes(it.kind) ? computeTarget(it, itemHistory(it.id, sessions)) : null;
+            const right = tg ? targetText(it, tg, t).replace(' kg', '') : it.kind === 'cardio' ? '' : tx(it.rx, lang);
             return (
               <div key={it.id} className="row between" style={{ gap: 12, alignItems: 'baseline' }}>
-                <span className="wrap exn" style={{ fontSize: 15, fontWeight: 600 }}>{it.name}</span>
-                <span className="num nw" style={{ fontSize: 15, fontWeight: 800, color: 'var(--ac)' }}><bdi dir="ltr">{targetText(it, tg, t).replace(' kg', '')}</bdi></span>
+                <span className="wrap exn" style={{ fontSize: 15, fontWeight: 600 }}>{it.tag ? `${it.tag} · ` : ''}{it.name}</span>
+                {right && <span className="num" style={{ fontSize: 15, fontWeight: 800, color: 'var(--ac)', textAlign: 'end', maxWidth: '45%' }}><bdi dir="ltr">{right}</bdi></span>}
               </div>
             );
           })}
+          {mainAll.length > main.length && <span className="lbl" style={{ color: 'var(--ac-soft)' }}>{t('moreEx', { n: mainAll.length - main.length })}</span>}
+        </div>
+      )}
+      {bring.length > 0 && (
+        <div className="row" style={{ flexWrap: 'wrap', gap: 6, background: '#2A2416', border: '1px solid var(--warn-line)', borderRadius: 14, padding: '10px 12px' }}>
+          <span style={{ fontWeight: 800, color: 'var(--warn)', fontSize: 14 }}>🎒 {t('bringTitle')}:</span>
+          {bring.map(b => <span key={b} className="tag" style={{ background: 'var(--warn)', fontSize: 13 }}>{t('bring_' + b)}</span>)}
         </div>
       )}
       {!compact && <button className="btn big" onClick={onStart}>{t('start')}</button>}

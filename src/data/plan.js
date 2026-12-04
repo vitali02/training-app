@@ -1,7 +1,10 @@
 // Seed program, taken from the Google Sheet "תוכנית אימונים – כוח · שליטה · כושר".
 // Bump PLAN_VERSION when this file changes so the stored program is refreshed
 // (only if the user has not edited the program in the app).
-export const PLAN_VERSION = 1;
+export const PLAN_VERSION = 2;
+
+// Things to bring from home (shown as a reminder on the Home screen)
+export const BRING = ['band', 'jumprope', 'foamroller', 'abwheel'];
 
 // kind:
 //   weighted – weight + reps, auto target (double progression)
@@ -27,7 +30,7 @@ export const DAYS = [
       B('חימום', 'Warm-up', 10, [
         P('a_bike', 'Bike / Row', '3 דק׳ קל', '3 min easy', { dur: 180, warm: true }),
         P('a_cars', 'Shoulder CARs', '1 × 5 לכל צד', '1 × 5 / side', { warm: true }),
-        P('a_dislocates', 'Band Dislocates', '2 × 10', '2 × 10', { sets: 2, warm: true, cue: 'dislocates' }),
+        P('a_dislocates', 'Band Dislocates', '2 × 10', '2 × 10', { sets: 2, warm: true, cue: 'dislocates', bring: ['band'] }),
         P('a_wallslide', 'Wall Slide', '2 × 10', '2 × 10', { sets: 2, rest: 20, warm: true, cue: 'wallslide' }),
         P('a_wrist', 'Wrist Prep', '90 שנ׳', '90 s', { dur: 90, warm: true })
       ]),
@@ -43,9 +46,9 @@ export const DAYS = [
         W('lateral', 'Cable Lateral Raise', 3, 12, 15, 1, 90, { group: 'A2', tag: '2b', equip: ['cable'] })
       ]),
       B('בריאות כתף + ניידות', 'Shoulder health + mobility', 5, [
-        P('a_ext_rot', 'Band External Rotation', '2 × 15 לכל צד', '2 × 15 / side', { sets: 2, rest: 20, cue: 'ext_rot' }),
+        P('a_ext_rot', 'Band External Rotation', '2 × 15 לכל צד', '2 × 15 / side', { sets: 2, rest: 20, cue: 'ext_rot', bring: ['band'] }),
         P('a_pec', 'Doorway Pec Stretch', '30 שנ׳ לכל צד', '30 s / side', { dur: 30, side: true }),
-        P('a_thoracic', 'Thoracic Extension (foam roller)', '60 שנ׳', '60 s', { dur: 60 })
+        P('a_thoracic', 'Thoracic Extension (foam roller)', '60 שנ׳', '60 s', { dur: 60, bring: ['foamroller'] })
       ])
     ]
   },
@@ -57,7 +60,7 @@ export const DAYS = [
         P('b_bike', 'Bike', '3 דק׳ קל', '3 min easy', { dur: 180, warm: true }),
         P('b_9090', '90/90 Hip Switch', '1 × 8 לכל צד', '1 × 8 / side', { warm: true }),
         P('b_wgs', "World's Greatest Stretch", '1 × 5 לכל צד', '1 × 5 / side', { warm: true }),
-        P('b_spanish', 'Spanish Squat Hold', '2 × 30 שנ׳', '2 × 30 s', { sets: 2, dur: 30, rest: 20, warm: true, cue: 'spanish', note: { he: 'גומייה מאחורי הברכיים', en: 'band behind the knees' } }),
+        P('b_spanish', 'Spanish Squat Hold', '2 × 30 שנ׳', '2 × 30 s', { sets: 2, dur: 30, rest: 20, warm: true, cue: 'spanish', note: { he: 'גומייה מאחורי הברכיים', en: 'band behind the knees' }, bring: ['band'] }),
         P('b_bridge', 'Glute Bridge', '2 × 10', '2 × 10', { sets: 2, rest: 20, warm: true }),
         P('b_swings', 'Leg Swings', '10 קדימה-אחורה + 10 לצדדים', '10 front-back + 10 sideways', { warm: true })
       ]),
@@ -98,7 +101,7 @@ export const DAYS = [
         P('thread', 'Thread the Needle', '1 × 8 לכל צד', '1 × 8 / side'),
         P('lean9090', '90/90 Lean', '60 שנ׳ לכל צד', '60 s / side', { dur: 60, side: true }),
         P('pancake', 'Pancake Stretch', '2 × 45 שנ׳', '2 × 45 s', { sets: 2, dur: 45 }),
-        P('ham_band', 'Hamstring Stretch (band)', '60 שנ׳ לכל צד', '60 s / side', { dur: 60, side: true }),
+        P('ham_band', 'Hamstring Stretch (band)', '60 שנ׳ לכל צד', '60 s / side', { dur: 60, side: true, bring: ['band'] }),
         P('dead_hang', 'Dead Hang', '2 × 30 שנ׳', '2 × 30 s', { sets: 2, dur: 30, rest: 30 }),
         P('bridge', 'Bridge (full)', '3 × 10 שנ׳', '3 × 10 s', { sets: 3, dur: 10, rest: 30 })
       ])
@@ -111,13 +114,13 @@ export const DAYS = [
       B('חימום', 'Warm-up', 10, [
         P('d_row', 'Row', '3 דק׳ קל', '3 min easy', { dur: 180, warm: true }),
         P('scap_pullups', 'Scapular Pull-ups', '2 × 8', '2 × 8', { sets: 2, rest: 20, warm: true }),
-        P('pull_apart', 'Band Pull-Apart', '2 × 15', '2 × 15', { sets: 2, rest: 20, warm: true }),
+        P('pull_apart', 'Band Pull-Apart', '2 × 15', '2 × 15', { sets: 2, rest: 20, warm: true, bring: ['band'] }),
         P('active_hang', 'Active Hang', '2 × 20 שנ׳', '2 × 20 s', { sets: 2, dur: 20, rest: 30, warm: true })
       ]),
       B('כוח + סופר-סטים', 'Strength + supersets', 28, [
         W('pullups', 'Weighted Pull-ups', 3, 4, 6, 2.5, 180, { load: 'added', equip: ['bar'] }),
         W('csr', 'Chest Supported Row', 3, 8, 10, 2.5, 0, { group: 'D1', tag: '1a', equip: ['bench', 'dumbbells'] }),
-        P('d_ext_rot', 'Band External Rotation', '3 × 15 לכל צד', '3 × 15 / side', { sets: 3, rest: 90, group: 'D1', tag: '1b', cue: 'ext_rot' }),
+        P('d_ext_rot', 'Band External Rotation', '3 × 15 לכל צד', '3 × 15 / side', { sets: 3, rest: 90, group: 'D1', tag: '1b', cue: 'ext_rot', bring: ['band'] }),
         W('pullover', 'DB Pullover', 2, 10, 12, 2, 0, { group: 'D2', tag: '2a', equip: ['dumbbells', 'bench'] }),
         W('hammer', 'Hammer Curl', 2, 10, 12, 2, 60, { group: 'D2', tag: '2b', equip: ['dumbbells'] })
       ]),
@@ -137,9 +140,9 @@ export const DAYS = [
     focus: { he: 'עמידת ידיים · קונדישנינג · ליבה', en: 'Handstand · conditioning · core' },
     blocks: [
       B('חימום', 'Warm-up', 8, [
-        P('rope_easy', 'Jump Rope', '2 דק׳ קל', '2 min easy', { dur: 120, warm: true }),
+        P('rope_easy', 'Jump Rope', '2 דק׳ קל', '2 min easy', { dur: 120, warm: true, bring: ['jumprope'] }),
         P('wrist_full', 'Wrist Prep (full)', '90 שנ׳', '90 s', { dur: 90, warm: true }),
-        P('e_cars', 'Shoulder CARs + Band ER', '5 לכל צד + 15', '5 / side + 15', { warm: true }),
+        P('e_cars', 'Shoulder CARs + Band ER', '5 לכל צד + 15', '5 / side + 15', { warm: true, bring: ['band'] }),
         P('wall_walk', 'Wall Walk', '2 עליות', '2 climbs', { sets: 2, rest: 30, warm: true, cue: 'wall_walk' })
       ]),
       B('עמידת ידיים', 'Handstand', 20, [
@@ -158,7 +161,7 @@ export const DAYS = [
       B('ליבה', 'Core', 10, [
         P('dead_bug', 'Dead Bug', '3 × 8 לכל צד', '3 × 8 / side', { sets: 3, rest: 45, cue: 'dead_bug' }),
         P('pallof', 'Pallof Press', '2 × 10 לכל צד', '2 × 10 / side', { sets: 2, rest: 45, cue: 'pallof' }),
-        R('ab_wheel', 'Ab Wheel Rollout', 3, 8, 8, 60, { cue: 'ab_wheel' })
+        R('ab_wheel', 'Ab Wheel Rollout', 3, 8, 8, 60, { cue: 'ab_wheel', bring: ['abwheel'] })
       ])
     ]
   }
