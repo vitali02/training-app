@@ -1,6 +1,6 @@
 import { useStore, nextDayId, lastDone, queueOrder } from '../store.jsx';
 import { estimateMinutes } from '../lib/estimate.js';
-import { useUi, Icon, useNow } from '../components.jsx';
+import { useUi, Icon, useNow, useSwipe } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { allItems, bringOf, stepsOf } from '../lib/seed.js';
 import { sessionDay, substitutions, effItem } from '../lib/session.js';
@@ -18,7 +18,7 @@ export function relDays(t, ms) {
   return n <= 0 ? t('today') : n === 1 ? t('yesterday') : t('daysAgo', { n });
 }
 
-export function DayCard({ day, onStart, onPick, compact, picked, queued = true, onReset, deloadAuto, onToggleOutdoor }) {
+export function DayCard({ day, onStart, onPick, compact, picked, queued = true, onReset, deloadAuto, onToggleOutdoor, swipe, dots }) {
   const { t, lang, sessions } = useStore();
   const items = allItems(day);
   // Preview: every block except the warm-up, with its exercises (cardio shows its options); max 8 lines
@@ -39,7 +39,9 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
   const outdoorBand = Object.values(subs).some(x => x.needs?.includes('bands') || /^Band /.test(x.name || ''));
   const bring = [...new Set([...bringOf(day), ...(outdoorBand ? ['band'] : [])])];
   return (
-    <div className="card accent" style={{ gap: 14, padding: 18 }}>
+    <div className="card accent" {...(swipe?.props || {})}
+      style={{ gap: 14, padding: 18, transform: swipe?.dx ? `translateX(${swipe.dx * 0.5}px)` : undefined, transition: swipe?.dx ? 'none' : 'transform .2s', touchAction: 'pan-y' }}>
+      {dots}
       <div className="row between"><span className="lbl" style={{ color: 'var(--ac-soft)' }}>{queued ? t('nextUp') : t('chosen')}</span>
         {onPick && <button className="link" style={{ color: 'var(--ac-soft)' }} onClick={onPick}>{t('pickOther')}</button>}</div>
       <div className="row" style={{ gap: 14 }}>
@@ -104,6 +106,21 @@ export default function Home() {
   const name = (user?.displayName || '').split(' ')[0];
   const nextId = nextDayId(sessions, queueOrder(program));
   const day = program.days.find(d => d.id === (picked?.dayId || nextId)) || null;
+  // Swipe the workout card to browse the program (the queue workout first, then the next ones)
+  const order = queueOrder(program).length ? queueOrder(program) : program.days.map(d => d.id);
+  const showDay = (id) => setPicked(id === nextId && !picked?.equip && picked?.deload == null ? null : { dayId: id, equip: picked?.equip ?? null, deload: picked?.deload ?? null });
+  const step = (k) => {
+    if (!day) return;
+    const i = order.indexOf(day.id);
+    const j = i < 0 ? 0 : (i + k + order.length) % order.length;
+    showDay(order[j]);
+  };
+  const swipe = useSwipe({ onNext: () => step(1), onPrev: () => step(-1) });
+  const dots = day && order.includes(day.id) && order.length > 1 ? (
+    <div className="row" style={{ justifyContent: 'center', gap: 6 }} aria-hidden="true">
+      {order.map(id => <span key={id} style={{ width: id === day.id ? 18 : 6, height: 6, borderRadius: 3, background: id === day.id ? 'var(--ac)' : '#3B5226', transition: 'width .2s' }} />)}
+    </div>
+  ) : null;
   const last = lastDone(sessions);
   const lastDay = last && program.days.find(d => d.id === last.dayId);
 
@@ -170,7 +187,7 @@ export default function Home() {
             <button className="btn big" onClick={() => ui.open('picker')}>{t('pickTitle')}</button>
           </div>
         ) :
-        <DayCard day={day} picked={picked} queued={!picked}
+        <DayCard day={day} picked={picked} queued={!picked} swipe={swipe} dots={dots}
           onStart={() => { if (start(day.id, { equip: picked?.equip ?? null, deload: picked?.deload ?? undefined })) { setPicked(null); ui.open('workout'); } }}
           deloadAuto={picked?.deload ?? autoDeload(deloadWeek, day.id)}
           onPick={() => ui.open('picker')} onReset={picked ? () => setPicked(null) : null}

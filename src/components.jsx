@@ -145,3 +145,33 @@ export function Toast({ toast, onDone }) {
 // UI navigation context (overlays)
 export const UiCtx = createContext(null);
 export const useUi = () => useContext(UiCtx);
+
+// Horizontal swipe. onNext / onPrev follow the reading direction (RTL: swiping right = next).
+// Returns props to spread on the element and the current drag offset for a follow-the-finger effect.
+export function useSwipe({ onNext, onPrev, threshold = 60 }) {
+  const st = useRef(null);
+  const [dx, setDx] = useState(0);
+  const end = () => {
+    const rtl = document.documentElement.dir === 'rtl';
+    const s = st.current; st.current = null;
+    if (!s || !s.h) { setDx(0); return; }
+    const d = s.dx;
+    setDx(0);
+    if (Math.abs(d) < threshold) return;
+    const forward = rtl ? d > 0 : d < 0;
+    (forward ? onNext : onPrev)?.();
+  };
+  return {
+    dx,
+    props: {
+      onTouchStart: (e) => { const t0 = e.touches[0]; st.current = { x: t0.clientX, y: t0.clientY, dx: 0, h: null }; },
+      onTouchMove: (e) => {
+        const s = st.current; if (!s) return;
+        const t0 = e.touches[0]; const ddx = t0.clientX - s.x; const ddy = t0.clientY - s.y;
+        if (s.h == null && (Math.abs(ddx) > 10 || Math.abs(ddy) > 10)) s.h = Math.abs(ddx) > Math.abs(ddy) * 1.3;
+        if (s.h) { s.dx = ddx; setDx(ddx); }
+      },
+      onTouchEnd: end, onTouchCancel: end
+    }
+  };
+}
