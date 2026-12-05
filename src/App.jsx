@@ -4,7 +4,8 @@ import { Icon, Toast, UiCtx, useNow, runBack } from './components.jsx';
 import { login } from './lib/firebase.js';
 import { fmtClock } from './lib/i18n.js';
 import { signal } from './lib/sound.js';
-import Home from './screens/Home.jsx';
+import Home, { homeDayId } from './screens/Home.jsx';
+import { useStart } from './screens/Picker.jsx';
 import Picker from './screens/Picker.jsx';
 import Workout from './screens/Workout.jsx';
 import Summary from './screens/Summary.jsx';
@@ -48,20 +49,46 @@ function RestWatcher() {
 }
 
 function Fab({ onStart, onResume }) {
-  const { active, t } = useStore();
+  const { active, t, deleteSession, saveSession, showToast } = useStore();
   const now = useNow(500, !!active);
+  const [holdStart, setHoldStart] = useState(null);
+  const holdNow = useNow(50, holdStart != null);
+  const timer = useRef(null);
+  const fired = useRef(false);
   if (!active) {
-    return <button className="fab" aria-label={t('pickTitle')} onClick={onStart}><Icon name="play" size={26} /><span className="s">{t('workoutLabel')}</span></button>;
+    return <button className="fab" aria-label={t('start')} onClick={onStart}><Icon name="play" size={26} /><span className="s">{t('workoutLabel')}</span></button>;
   }
+  const cancelHold = () => { clearTimeout(timer.current); setHoldStart(null); };
+  const down = (e) => {
+    e.preventDefault();
+    fired.current = false;
+    setHoldStart(Date.now());
+    timer.current = setTimeout(() => {
+      fired.current = true;
+      setHoldStart(null);
+      const backup = active;
+      deleteSession(active.id);
+      try { navigator.vibrate?.([80, 60, 160]); } catch { /* ignore */ }
+      showToast(t('cancelled'), { label: t('undo'), fn: () => saveSession(backup) });
+    }, 3000);
+  };
+  const up = () => {
+    const held = holdStart != null ? Date.now() - holdStart : 0;
+    cancelHold();
+    if (!fired.current && held < 600) onResume();
+  };
+  const holding = holdStart != null && holdNow - holdStart > 250;
   const r = active.rest;
   const restLeft = r ? (r.endsAt - now) / 1000 : null;
-  const frac = r && restLeft > 0 ? restLeft / r.total : 1;
+  const frac = holding ? Math.min(1, (holdNow - holdStart) / 3000) : r && restLeft > 0 ? restLeft / r.total : 1;
   const c = 2 * Math.PI * 34;
   return (
-    <button className="fab live" aria-label={t('resume')} onClick={onResume}>
-      <svg className="ring" viewBox="0 0 74 74"><circle cx="37" cy="37" r="34" fill="none" stroke="var(--ac)" strokeWidth="4" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 37 37)" strokeLinecap="round" /></svg>
-      <span className="t num">{r && restLeft > 0 ? fmtClock(restLeft) : fmtClock((now - active.startedAt) / 1000)}</span>
-      <span className="s">{active.dayId}</span>
+    <button className="fab live" aria-label={`${t('resume')} · ${t('fabHoldCancel')}`} onPointerDown={down} onPointerUp={up} onPointerLeave={cancelHold} onPointerCancel={cancelHold}
+      onContextMenu={e => e.preventDefault()} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onResume(); }}
+      style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', ...(holding ? { color: 'var(--danger)' } : null) }}>
+      <svg className="ring" viewBox="0 0 74 74"><circle cx="37" cy="37" r="34" fill="none" stroke={holding ? 'var(--danger)' : 'var(--ac)'} strokeWidth="4" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 37 37)" strokeLinecap="round" /></svg>
+      <span className="t num">{holding ? Math.ceil(3 - (holdNow - holdStart) / 1000) : r && restLeft > 0 ? fmtClock(restLeft) : fmtClock((now - active.startedAt) / 1000)}</span>
+      <span className="s">{holding ? t('cancelling') : active.dayId}</span>
     </button>
   );
 }
@@ -75,6 +102,12 @@ export default function App() {
   const open = useCallback((name, payload = true) => setOv(o => ({ ...o, [name]: payload })), []);
   const close = useCallback((name) => setOv(o => { const n = { ...o }; delete n[name]; return n; }), []);
   const ui = useMemo(() => ({ open, close, setTab }), [open, close]);
+  const start = useStart();
+  const startHome = () => {
+    const id = homeDayId(program, store.sessions, store.picked);
+    if (!id) { open('picker'); return; }
+    if (start(id, { equip: store.picked?.equip ?? null, deload: store.picked?.deload ?? undefined })) { store.setPicked(null); setTab('home'); open('workout'); }
+  };
 
   // Phone back button / gesture: close the top sheet or screen, then go back to Home, then leave the app.
   const tabRef = useRef(tab);
@@ -125,7 +158,7 @@ export default function App() {
               <Icon name={x[1]} size={22} />{x[2]}
               {x[0] === 'improve' && openCount > 0 && <span className="badge">{openCount}</span>}
             </button>
-          ) : <Fab key="fab" onStart={() => open('picker')} onResume={() => open('workout')} />)}
+          ) : <Fab key="fab" onStart={startHome} onResume={() => open('workout')} />)}
         </nav>
 
         {ov.picker && <Picker onClose={() => close('picker')} onStarted={() => { close('picker'); open('workout'); }} switching={ov.picker === 'switch'} />}

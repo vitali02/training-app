@@ -149,3 +149,5 @@ html[dir=rtl] .exname, html[dir=rtl] .exn, html[dir=rtl] .supertabs .n, html[dir
 @keyframes prpop { 0% { transform: scale(.85); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
 .pr-pop { animation: prpop .6s ease-out both; }
 .minichip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 15px; border: 1px solid #3B5226; font-size: 13px; font-weight: 700; color: var(--ac-soft); background: transparent; white-space: nowrap; }
+.prevset { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mu); white-space: nowrap; overflow: hidden; }
+.prevset span { opacity: .8; }

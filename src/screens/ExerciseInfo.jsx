@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Icon, useBack, BackButton } from '../components.jsx';
+import { Icon, useBack, BackButton, ExerciseAnim } from '../components.jsx';
+import { exerciseImages } from '../data/images.js';
 import { tx } from '../lib/i18n.js';
 import { cueFor, videoUrl } from '../data/cues.js';
 import { itemHistory, computeTarget, fmtW, e1rm } from '../lib/targets.js';
@@ -54,6 +55,12 @@ export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, on
         </div>
         {tab === 'cues' && (
           <>
+            {exerciseImages(item) && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <ExerciseAnim srcs={exerciseImages(item)} size="full" label={item.name} radius={18} />
+                <span className="lbl" style={{ fontSize: 11 }}>{t('imgCredit')}</span>
+              </div>
+            )}
             {c ? (
               <div className="card cue">
                 <div><h3 style={{ color: 'var(--ac)' }}>✓ {t('doIt')}</h3><p>{c.do}</p></div>

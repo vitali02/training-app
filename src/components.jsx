@@ -206,3 +206,21 @@ export function useSwipe({ onNext, onPrev, onUp, onDown, threshold = 60 }) {
     }
   };
 }
+
+// Two-frame exercise picture shown as a slow loop (like a GIF). Hidden if the picture can't load.
+export function ExerciseAnim({ srcs, size = 64, onClick, label, radius = 14 }) {
+  const [f, setF] = useState(0);
+  const [ok, setOk] = useState(true);
+  useEffect(() => {
+    if (!srcs) return;
+    const id = setInterval(() => setF(x => 1 - x), 900);
+    return () => clearInterval(id);
+  }, [srcs]);
+  if (!srcs || !ok) return null;
+  const box = { width: size === 'full' ? '100%' : size, aspectRatio: size === 'full' ? '4 / 3' : '1', minWidth: size === 'full' ? undefined : size, borderRadius: radius, overflow: 'hidden', background: '#fff', position: 'relative', display: 'block' };
+  const img = (i) => <img key={i} src={srcs[i]} alt={i === 0 ? label : ''} onError={() => setOk(false)} loading="lazy"
+    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', opacity: f === i ? 1 : 0, transition: 'opacity .25s' }} />;
+  return onClick
+    ? <button style={box} onClick={onClick} aria-label={label}>{img(0)}{img(1)}</button>
+    : <div style={box} role="img" aria-label={label}>{img(0)}{img(1)}</div>;
+}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Icon, Sheet, Stepper, Ring, useNow, useUi, useBack, useSwipe } from '../components.jsx';
+import { Icon, Sheet, Stepper, Ring, useNow, useUi, useBack, useSwipe, ExerciseAnim } from '../components.jsx';
+import { exerciseImages } from '../data/images.js';
 import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
 import { stepsOf } from '../lib/seed.js';
 import { fmtW, warmupLadder, itemHistory } from '../lib/targets.js';
@@ -174,14 +175,17 @@ function Header({ item, step, tg, t, lang, onInfo, session }) {
           </span>
         )}
       </div>
-      <h1 className="exname">{item.name}</h1>
+      <div className="row" style={{ gap: 12, alignItems: 'center' }}>
+        <h1 className="exname grow">{item.name}</h1>
+        <ExerciseAnim srcs={exerciseImages(item)} size={68} onClick={onInfo} label={t('howTo')} />
+      </div>
       {item.note && <div className="lbl" style={{ fontSize: 14 }}>{tx(item.note, lang)}</div>}
       {rx && <div className="target wrap" style={{ fontSize: 20 }}>{isSetsRx(rx) ? <bdi dir="ltr">{rx}</bdi> : rx}</div>}
     </div>
   );
 }
 
-function SetChips({ item, session, onEdit, t }) {
+function SetChips({ item, session, onEdit, t, prevSets }) {
   const e = entryOf(session, item.id);
   const sets = (e.sets || []).filter(x => x.done);
   const n = Math.max(targetSets(item, session), sets.length + (itemDone(item, session) ? 0 : 1));
@@ -196,6 +200,9 @@ function SetChips({ item, session, onEdit, t }) {
           <button key={i} className={'setchip' + (cur ? ' cur' : s ? '' : ' future')} onClick={() => s && onEdit(e.sets.indexOf(s))} aria-disabled={!s}>
             <div className="lbl">{t('set')} {i + 1}{s ? ' ✓' : cur ? ` · ${t('now')}` : ''}</div>
             <div className="v num"><bdi dir="ltr">{s ? setText(item, s) : item.kind === 'plain' ? '—' : (cur ? '—' : targetText(item, tg, t).replace(' kg', '') || '—')}</bdi></div>
+            {prevSets?.[i] && (
+              <div className="prevset num"><span>{t('prevShort')}</span> <bdi dir="ltr">{setText(item, prevSets[i])}</bdi></div>
+            )}
           </button>
         );
       })}
@@ -233,7 +240,19 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
   const [sec, setSec] = useState(tg?.sec ?? item.hi ?? 30);
   const [rir, setRir] = useState(null);
   const [hold, setHold] = useState(null); // hold timer start (time items)
+  const [review, setReview] = useState(false); // after stopping a hold: correct the seconds, then finish
   const now = useNow(200, hold != null);
+  const store = useStore();
+  const beeped = useRef({});
+  useEffect(() => {
+    if (hold == null || item.kind !== 'time') return;
+    const el = (now - hold) / 1000;
+    const target = tg?.sec ?? item.hi;
+    const left = Math.ceil(target - el);
+    const m = { muted: store.settings.muted, vib: store.settings.vib !== false };
+    if (left <= 3 && left > 0 && beeped.current.t !== left) { beeped.current.t = left; signal('tick', m); }
+    if (el >= target && !beeped.current.done) { beeped.current.done = true; signal('end', m); }
+  }, [now]);
   const done = itemDone(item, session);
   const n = doneSets.length + 1;
 
@@ -243,8 +262,15 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
     let set;
     if (item.kind === 'weighted') set = { w, reps, ...(rir != null ? { rir } : {}) };
     else if (item.kind === 'reps') set = { reps };
-    else set = { sec: hold != null ? Math.round((Date.now() - hold) / 1000) : sec };
-    setHold(null);
+    else {
+      if (hold != null) { // stop the hold first, let me fix the seconds (reaction delay), then finish
+        setSec(Math.floor((Date.now() - hold) / 1000));
+        setHold(null); setReview(true);
+        return;
+      }
+      set = { sec };
+    }
+    setReview(false);
     update(s => finishSet(s, day, item, set));
   };
 
@@ -257,7 +283,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
   return (
     <>
       <Header item={item} step={step} tg={tg} t={t} lang={lang} onInfo={onInfo} session={session} />
-      <SetChips item={item} session={session} onEdit={onEdit} t={t} />
+      <SetChips item={item} session={session} onEdit={onEdit} t={t} prevSets={prev?.sets} />
 
       {!done && (
         <div className="bigcard">
@@ -272,13 +298,15 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
             hold != null ? (
               <div style={{ textAlign: 'center' }}>
                 <div className="lbl">{t('seconds')}</div>
-                <div className="num" style={{ fontSize: 72, fontWeight: 900, color: holdSec >= (tg?.sec ?? 0) ? 'var(--ac)' : 'var(--tx)' }}>{holdSec}</div>
-                <div className="lbl num">{t('target')} {tg?.sec} s</div>
+                <div className="num" style={{ fontSize: 80, fontWeight: 900, lineHeight: 1.05, color: holdSec >= (tg?.sec ?? 0) ? 'var(--ac)' : 'var(--tx)' }}>{holdSec}</div>
+                <div className="lbl num" style={holdSec >= (tg?.sec ?? 0) ? { color: 'var(--ac)', fontWeight: 800 } : null}>
+                  {holdSec >= (tg?.sec ?? 0) ? `✓ ${t('targetReached')} · ` : ''}{t('target')} {tg?.sec} s</div>
               </div>
             ) : (
               <>
-                <Stepper label={t('seconds') + (item.side ? ` · ${t('sideNote')}` : '')} value={sec} onChange={setSec} step={5} />
-                <button className="btn dark" onClick={() => setHold(Date.now())}><Icon name="timer" />{t('holdTimer')}</button>
+                <Stepper label={t('seconds') + (item.side ? ` · ${t('sideNote')}` : '')} value={sec} onChange={setSec} step={review ? 1 : 5} />
+                {review ? <div className="lbl" style={{ textAlign: 'center', color: 'var(--warn)' }}>{t('holdFix')}</div>
+                  : <button className="btn dark" onClick={() => { beeped.current = {}; setHold(Date.now()); }}><Icon name="timer" />{t('holdTimer')}</button>}
               </>
             )
           )}
@@ -290,8 +318,8 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
             </div>
           )}
           <button className="btn big" onClick={finish}>
-            <span>{hold != null ? t('stop') + ' · ' : ''}{t('finishSet', { n })}</span>
-            {restAfter && <span className="sub nw">{restAfter}</span>}
+            <span>{hold != null ? t('stopHold') : t('finishSet', { n })}</span>
+            {hold == null && restAfter && <span className="sub nw">{restAfter}</span>}
           </button>
         </div>
       )}
@@ -301,11 +329,10 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
         <button className="btn ghost" onClick={() => update(s => skipStep(s, day))}>{t('nextEx')}</button>
       </div>
 
-      {(ladder.length > 0 || prev) && (
+      {(ladder.length > 0 || (tg?.dir === 'first' && item.kind === 'weighted')) && (
         <div className="lbl num" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {prev && <span>{t('lastTime')}{prev.session.source === 'sheet' ? ` (${t('sheetWeek', { n: prev.session.week })})` : ''}: <bdi dir="ltr">{prev.sets.map(s => setText(item, s)).join(', ')}</bdi></span>}
           {ladder.length > 0 && <span>{t('warmupSets')}: <bdi dir="ltr">{ladder.map(x => `${item.load === 'added' && !x.w ? 'BW' : fmtW(x.w)} × ${x.reps}`).join(' · ')}</bdi></span>}
-          {tg?.dir === 'first' && <span>{t('firstTime')}</span>}
+          {tg?.dir === 'first' && item.kind === 'weighted' && <span>{t('firstTime')}</span>}
         </div>
       )}
     </>
