@@ -486,8 +486,7 @@ function ExitSheet({ session, day, t, onClose, onMinimize, onFinish }) {
   return (
     <Sheet onClose={onClose} label={t('workoutOptions')}>
       <h2>{t('workoutOptions')}</h2>
-      <button className="opt" onClick={() => { onClose(); onMinimize(); }}><Icon name="down" /><span className="grow"><span className="t" style={{ display: 'block' }}>{t('minimize')}</span><span className="lbl">{t('minimizeSub')}</span></span></button>
-      <button className="opt" disabled={logged} onClick={() => { onClose(); ui.open('picker', 'switch'); }}><Icon name="swap" /><span className="grow"><span className="t" style={{ display: 'block' }}>{t('switchWorkout')}</span><span className="lbl">{logged ? t('switchBlocked') : t('switchSub')}</span></span></button>
+      <button className="opt" disabled={logged} onClick={() => { onClose(); onMinimize(); ui.open('picker', 'switch'); }}><Icon name="swap" /><span className="grow"><span className="t" style={{ display: 'block' }}>{t('switchWorkout')}</span><span className="lbl">{logged ? t('switchBlocked') : t('switchSub')}</span></span></button>
       <button className="opt" disabled={!logged} onClick={() => { onClose(); saveSession({ ...session, cursor: { ...session.cursor, finished: true }, rest: null }); onFinish(session.id); }}><Icon name="check" /><span className="grow"><span className="t" style={{ display: 'block' }}>{t('finishEarly')}</span><span className="lbl">{t('finishEarlySub')}</span></span></button>
       <button className="opt" onClick={() => saveSession(setDeload(session, day, sessions.filter(s => s.id !== session.id), !session.deload))}>
         <span className={'check' + (session.deload ? ' on' : '')}>{session.deload ? '✓' : ''}</span><span className="grow"><span className="t" style={{ display: 'block' }}>{t('deloadToggle')}</span><span className="lbl">{t('deloadSub')}</span></span></button>

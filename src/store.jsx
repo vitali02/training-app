@@ -6,7 +6,7 @@ import { PLAN_VERSION } from './data/plan.js';
 import { makeT } from './lib/i18n.js';
 import { deloadWeekState, deloadSuggestion } from './lib/deload.js';
 
-export const APP_VERSION = '0.3.2';
+export const APP_VERSION = '0.3.3';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);

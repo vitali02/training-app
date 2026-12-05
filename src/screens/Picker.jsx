@@ -49,13 +49,13 @@ export default function Picker({ onClose, onStarted, switching }) {
   const weekAgo = Date.now() - 7 * 864e5;
 
   return (
-    <div className="overlay">
+    <div className="overlay" style={{ zIndex: 38 }}>
       <div className="screen full">
         <div className="row between">
-          <h1>{t('pickTitle')}</h1>
+          <h1>{switching ? t('switchWorkout') : t('pickTitle')}</h1>
           <button className="ib" aria-label={t('close')} onClick={onClose}><Icon name="x" /></button>
         </div>
-        <div className="lbl">{t('queueNote')}</div>
+        <div className="lbl">{switching ? t('switchSub') : t('queueNote')}</div>
 
         <div className="card">
           <div className="row"><Icon name="tree" /><span style={{ fontWeight: 800 }}>{t('outdoor')}</span></div>
@@ -128,7 +128,6 @@ export default function Picker({ onClose, onStarted, switching }) {
         })}
           </div>
         ))}
-        {switching && <div className="lbl">{t('switchSub')}</div>}
       </div>
     </div>
   );
