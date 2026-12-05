@@ -47,12 +47,18 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
         <div className="grow"><div className="wrap" style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.15 }}>{tx(day.title, lang)}</div>
           <div style={{ fontSize: 14, color: 'var(--ac-soft)', marginTop: 2 }}>{estimateMinutes(day)} {t('min')} · {items.length} {t('exercises')}</div></div>
       </div>
-      {(picked?.equip || deloadAuto) && (
-        <div className="chips">
-          {picked?.equip && <span className="tag" style={{ background: 'var(--warn)' }}>{t('outdoorBadge')}</span>}
-          {deloadAuto && <span className="tag" style={{ background: '#6BB8FF' }}>{t('deloadBadge')} · −10%</span>}
-        </div>
-      )}
+      {/* compact row: outdoor switch chip · equipment to bring · deload */}
+      <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+        {onToggleOutdoor && (
+          <button className="minichip" onClick={onToggleOutdoor} aria-pressed={!!picked?.equip}
+            style={picked?.equip ? { background: 'var(--warn)', color: '#0F1114', borderColor: 'var(--warn)' } : null}>
+            <Icon name="tree" size={14} stroke={2.6} />{t('outdoorBadge')}{picked?.equip ? ' ✓' : ''}
+          </button>
+        )}
+        {!onToggleOutdoor && picked?.equip && <span className="minichip" style={{ background: 'var(--warn)', color: '#0F1114', borderColor: 'var(--warn)' }}>{t('outdoorBadge')}</span>}
+        {deloadAuto && <span className="minichip" style={{ background: '#6BB8FF', color: '#0F1114', borderColor: '#6BB8FF' }}>{t('deloadBadge')} −10%</span>}
+        {bring.length > 0 && <span className="minichip" style={{ color: 'var(--warn)', borderColor: 'var(--warn-line)' }} title={t('bringTitle')}>🎒 {bring.map(b => t('bring_' + b)).join(' · ')}</span>}
+      </div>
       {blocks.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid #33452A', paddingTop: 12 }}>
           {blocks.map((b, bi) => (
@@ -82,22 +88,6 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
           ))}
           {hidden > 0 && <span className="lbl" style={{ color: 'var(--ac-soft)' }}>{t('moreEx', { n: hidden })}</span>}
         </div>
-      )}
-      {bring.length > 0 && (
-        <div className="row" style={{ flexWrap: 'wrap', gap: 6, background: '#2A2416', border: '1px solid var(--warn-line)', borderRadius: 14, padding: '10px 12px' }}>
-          <span style={{ fontWeight: 800, color: 'var(--warn)', fontSize: 14 }}>🎒 {t('bringTitle')}:</span>
-          {bring.map(b => <span key={b} className="tag" style={{ background: 'var(--warn)', fontSize: 13 }}>{t('bring_' + b)}</span>)}
-        </div>
-      )}
-      {onToggleOutdoor && (
-        <button className="li" style={{ background: picked?.equip ? '#2A2416' : 'rgba(0,0,0,.18)', border: `1px solid ${picked?.equip ? 'var(--warn-line)' : '#33452A'}`, padding: '10px 12px' }}
-          onClick={onToggleOutdoor} aria-pressed={!!picked?.equip}>
-          <Icon name="tree" style={{ color: picked?.equip ? 'var(--warn)' : 'var(--ac-soft)' }} />
-          <span className="grow t" style={{ fontSize: 15 }}>{t('outdoorShort')}</span>
-          <span style={{ width: 46, height: 28, borderRadius: 14, background: picked?.equip ? 'var(--warn)' : 'var(--s3)', position: 'relative' }}>
-            <span style={{ position: 'absolute', top: 3, insetInlineStart: picked?.equip ? 21 : 3, width: 22, height: 22, borderRadius: 11, background: picked?.equip ? '#0F1114' : 'var(--mu)', transition: '.2s' }} />
-          </span>
-        </button>
       )}
       {!compact && <button className="btn big" onClick={onStart}>{t('start')}</button>}
       {onReset && <button className="link" style={{ color: 'var(--ac-soft)', alignSelf: 'center' }} onClick={onReset}>{t('backToQueue')}</button>}
