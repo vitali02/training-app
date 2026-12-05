@@ -12,7 +12,7 @@ import { toEditable, normalizeDay, moveItem, uniqueItemId, slug, nextDayId, colo
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 export default function Plan() {
-  const { t, lang, program, saveProgram, resetProgram } = useStore();
+  const { t, lang, program, saveProgram, resetProgram, deloadWeek, startDeloadWeek, endDeloadWeek } = useStore();
   const [editing, setEditing] = useState(null); // day id
   const [progSheet, setProgSheet] = useState(null); // program id
 
@@ -63,6 +63,9 @@ export default function Plan() {
             </div>
             {programDays(program, pr).map(d => <DayRow key={d.id} d={d} />)}
             <button className="btn ghost" style={{ minHeight: 44, borderStyle: 'dashed' }} onClick={() => addDay(pr.id)}>+ {t('addToProgram')}</button>
+            {isActive && pr.dayIds.length > 0 && (deloadWeek?.programId === pr.id
+              ? <button className="btn ghost" style={{ minHeight: 44, color: '#6BB8FF', borderColor: '#2B4A66' }} onClick={endDeloadWeek}>{t('deloadWeekOn')} <bdi dir="ltr">{deloadWeek.done}/{deloadWeek.total}</bdi> · {t('deloadWeekEnd')}</button>
+              : <button className="btn ghost" style={{ minHeight: 44, color: '#6BB8FF', borderColor: '#2B4A66' }} onClick={() => { if (confirm(t('deloadWeekConfirm'))) startDeloadWeek(pr.id); }}>{t('deloadWeekStart')}</button>)}
           </div>
         );
       })}

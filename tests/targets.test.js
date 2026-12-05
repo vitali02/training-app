@@ -69,3 +69,8 @@ test('warm-up ladder', () => {
   assert.ok(l.every(x => x.w < 57.5));
   assert.deepEqual(warmupLadder(items.lateral, 10), []);
 });
+
+test('deload keeps warm-up sets', () => {
+  assert.equal(computeTarget(items.a_wallslide, [], { deload: true }).sets, 2);
+  assert.equal(computeTarget(items.pike_hold, [], { deload: true }).sets, 2);
+});

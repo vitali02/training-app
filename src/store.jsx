@@ -4,8 +4,9 @@ import { seedProgram, sheetSessions, mergeSeedFields } from './lib/seed.js';
 import { normalizeProgram, activeProgramOf } from './lib/programs.js';
 import { PLAN_VERSION } from './data/plan.js';
 import { makeT } from './lib/i18n.js';
+import { deloadWeekState, deloadSuggestion } from './lib/deload.js';
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.3.1';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);
@@ -161,9 +162,13 @@ export function StoreProvider({ children }) {
 
   const t = useMemo(() => makeT(settings.lang), [settings.lang]);
   const active = sessions.find(s => s.status === 'active') || null;
+  const deloadWeek = useMemo(() => (program ? deloadWeekState(settings, program, sessions) : null), [settings, program, sessions]);
+  const deloadSuggest = useMemo(() => (program ? deloadSuggestion(settings, program, sessions) : null), [settings, program, sessions]);
+  const startDeloadWeek = useCallback((programId) => setSettings({ deloadWeek: { programId, startedAt: Date.now() }, deloadSnoozeUntil: 0 }), [setSettings]);
+  const endDeloadWeek = useCallback(() => setSettings({ deloadWeek: null }), [setSettings]);
 
   const value = {
-    user, program, sessions, feedback, settings, loaded, online, t, lang: settings.lang, active, toast, picked, setPicked,
+    user, program, sessions, feedback, settings, loaded, online, t, lang: settings.lang, active, toast, picked, setPicked, deloadWeek, deloadSuggest, startDeloadWeek, endDeloadWeek,
     setSettings, saveSession, deleteSession, saveProgram, resetProgram, addFeedback, updateFeedback, getFeedback, getSettings, importData, showToast, setToast
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

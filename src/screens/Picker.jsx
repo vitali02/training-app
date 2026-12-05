@@ -6,11 +6,14 @@ import { Icon, useUi } from '../components.jsx';
 import { tx } from '../lib/i18n.js';
 import { newSession, anyLogged } from '../lib/session.js';
 import { EQUIPMENT } from '../data/plan.js';
+import { autoDeload } from '../lib/deload.js';
 import { relDays } from './Home.jsx';
 
 export function useStart() {
-  const { program, sessions, saveSession, deleteSession, active } = useStore();
+  const { program, sessions, saveSession, deleteSession, active, deloadWeek } = useStore();
   return (dayId, opts = {}) => {
+    // deload: explicit choice, otherwise automatic during a deload week
+    opts = { ...opts, deload: opts.deload ?? autoDeload(deloadWeek, dayId) };
     const day = program.days.find(d => d.id === dayId);
     if (active) {
       if (anyLogged(active)) return false;
@@ -25,11 +28,12 @@ export function useStart() {
 const OUTDOOR = ['bar', 'dipbars', 'bands'];
 
 export default function Picker({ onClose, onStarted, switching }) {
-  const { t, lang, program, sessions, picked, setPicked } = useStore();
+  const { t, lang, program, sessions, picked, setPicked, deloadWeek } = useStore();
   const start = useStart();
   const ui = useUi();
   const [equip, setEquip] = useState(picked?.equip ?? null); // null = full gym
-  const [deload, setDeload] = useState(!!picked?.deload);
+  const [deload, setDeload] = useState(picked?.deload ?? null); // null = automatic (deload week)
+  const deloadOn = deload ?? !!deloadWeek;
   const nextId = nextDayId(sessions, queueOrder(program));
   const active = activeProgramOf(program);
   const others = program.programs.filter(pr => pr.id !== active?.id);
@@ -37,7 +41,7 @@ export default function Picker({ onClose, onStarted, switching }) {
   // Picking only selects the workout (shown on Home); switching during an empty workout starts it right away
   const go = (id) => {
     if (switching) { if (start(id, { equip, deload })) { setPicked(null); onStarted(); } return; }
-    setPicked(id === nextId && !equip && !deload ? null : { dayId: id, equip, deload });
+    setPicked(id === nextId && !equip && deload == null ? null : { dayId: id, equip, deload });
     ui.setTab('home');
     onClose();
   };
@@ -68,9 +72,9 @@ export default function Picker({ onClose, onStarted, switching }) {
           </div>}
         </div>
 
-        <button className="li" onClick={() => setDeload(x => !x)} aria-pressed={deload}>
-          <span className={'check' + (deload ? ' on' : '')}>{deload ? '✓' : ''}</span>
-          <span className="grow"><span className="t" style={{ display: 'block' }}>{t('deloadToggle')}</span><span className="lbl">{t('deloadSub')}</span></span>
+        <button className="li" onClick={() => setDeload(!deloadOn)} aria-pressed={deloadOn}>
+          <span className={'check' + (deloadOn ? ' on' : '')}>{deloadOn ? '✓' : ''}</span>
+          <span className="grow"><span className="t" style={{ display: 'block' }}>{t('deloadToggle')}</span><span className="lbl">{deloadWeek && deload == null ? t('deloadWeekAuto') : t('deloadSub')}</span></span>
         </button>
         {active && <div className="lbl" style={{ fontWeight: 800, color: 'var(--tx)', fontSize: 15 }}>{tx(active.name, lang)}</div>}
         {programDays(program, active).map(d => {

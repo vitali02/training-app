@@ -6,6 +6,7 @@ import { allItems, bringOf } from '../lib/seed.js';
 import { computeTarget, itemHistory } from '../lib/targets.js';
 import { targetText } from './Workout.jsx';
 import { useStart } from './Picker.jsx';
+import { autoDeload } from '../lib/deload.js';
 
 export function relDays(t, ms) {
   const d0 = new Date(); d0.setHours(0, 0, 0, 0);
@@ -14,7 +15,7 @@ export function relDays(t, ms) {
   return n <= 0 ? t('today') : n === 1 ? t('yesterday') : t('daysAgo', { n });
 }
 
-export function DayCard({ day, onStart, onPick, compact, picked, queued = true, onReset }) {
+export function DayCard({ day, onStart, onPick, compact, picked, queued = true, onReset, deloadAuto }) {
   const { t, lang, sessions } = useStore();
   const items = allItems(day);
   const mainAll = items.filter(i => !i.warm && ['weighted', 'reps', 'time', 'cardio', 'timer'].includes(i.kind));
@@ -29,16 +30,16 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
         <div className="grow"><div className="wrap" style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.15 }}>{tx(day.title, lang)}</div>
           <div style={{ fontSize: 14, color: 'var(--ac-soft)', marginTop: 2 }}>{estimateMinutes(day)} {t('min')} · {items.length} {t('exercises')}</div></div>
       </div>
-      {(picked?.equip || picked?.deload) && (
+      {(picked?.equip || deloadAuto) && (
         <div className="chips">
-          {picked.equip && <span className="tag" style={{ background: 'var(--warn)' }}>{t('outdoorBadge')}</span>}
-          {picked.deload && <span className="tag" style={{ background: '#6BB8FF' }}>{t('deloadBadge')}</span>}
+          {picked?.equip && <span className="tag" style={{ background: 'var(--warn)' }}>{t('outdoorBadge')}</span>}
+          {deloadAuto && <span className="tag" style={{ background: '#6BB8FF' }}>{t('deloadBadge')} · −10%</span>}
         </div>
       )}
       {main.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid #33452A', paddingTop: 12 }}>
           {main.map(it => {
-            const tg = ['weighted', 'reps', 'time'].includes(it.kind) ? computeTarget(it, itemHistory(it.id, sessions)) : null;
+            const tg = ['weighted', 'reps', 'time'].includes(it.kind) ? computeTarget(it, itemHistory(it.id, sessions), { deload: !!deloadAuto }) : null;
             const right = tg ? targetText(it, tg, t).replace(' kg', '') : it.kind === 'cardio' ? '' : tx(it.rx, lang);
             return (
               <div key={it.id} className="row between" style={{ gap: 12, alignItems: 'baseline' }}>
@@ -63,7 +64,7 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
 }
 
 export default function Home() {
-  const { t, lang, sessions, program, user, active, feedback, picked, setPicked } = useStore();
+  const { t, lang, sessions, program, user, active, feedback, picked, setPicked, deloadWeek, deloadSuggest, startDeloadWeek, endDeloadWeek, setSettings } = useStore();
   const ui = useUi();
   const start = useStart();
   const h =new Date().getHours();
@@ -107,6 +108,25 @@ export default function Home() {
         })}
       </div>
 
+      {deloadWeek && !active && (
+        <div className="card" style={{ background: '#16222E', border: '1px solid #2B4A66', gap: 8 }}>
+          <div className="row between"><span style={{ fontWeight: 800, color: '#6BB8FF' }}>{t('deloadWeekOn')}</span>
+            <span className="num" style={{ fontWeight: 800, color: '#6BB8FF' }}><bdi dir="ltr">{deloadWeek.done}/{deloadWeek.total}</bdi></span></div>
+          <div className="segs">{deloadWeek.program.dayIds.map(id => <div key={id} className={deloadWeek.remaining.includes(id) ? '' : 'd'} style={deloadWeek.remaining.includes(id) ? null : { background: '#6BB8FF' }} />)}</div>
+          <span className="lbl">{t('deloadWeekSub')}</span>
+          <button className="link" style={{ alignSelf: 'flex-start', color: 'var(--mu)' }} onClick={endDeloadWeek}>{t('deloadWeekEnd')}</button>
+        </div>
+      )}
+      {deloadSuggest && !active && (
+        <div className="card" style={{ background: '#16222E', border: '1px solid #2B4A66', gap: 10 }}>
+          <span style={{ fontWeight: 800, color: '#6BB8FF' }}>{t('deloadSuggestTitle')}</span>
+          <span style={{ fontSize: 14 }}>{deloadSuggest.reason === 'weeks' ? t('deloadSuggestWeeks', { n: deloadSuggest.weeks }) : t('deloadSuggestStall', { x: deloadSuggest.items.join(', ') })}</span>
+          <div className="grid2">
+            <button className="btn" style={{ background: '#6BB8FF', height: 46, fontSize: 15 }} onClick={() => startDeloadWeek(program.activeProgram)}>{t('deloadWeekStart')}</button>
+            <button className="btn ghost" style={{ minHeight: 46 }} onClick={() => setSettings({ deloadSnoozeUntil: Date.now() + 7 * 864e5 })}>{t('notNow')}</button>
+          </div>
+        </div>
+      )}
       <div style={{ flex: 1, minHeight: 4 }} />
       {active ? (
         <button className="btn big" onClick={() => ui.open('workout')}>{t('resume')}</button>
@@ -118,7 +138,8 @@ export default function Home() {
           </div>
         ) :
         <DayCard day={day} picked={picked} queued={!picked}
-          onStart={() => { if (start(day.id, { equip: picked?.equip ?? null, deload: !!picked?.deload })) { setPicked(null); ui.open('workout'); } }}
+          onStart={() => { if (start(day.id, { equip: picked?.equip ?? null, deload: picked?.deload ?? undefined })) { setPicked(null); ui.open('workout'); } }}
+          deloadAuto={picked?.deload ?? autoDeload(deloadWeek, day.id)}
           onPick={() => ui.open('picker')} onReset={picked ? () => setPicked(null) : null} />
       )}
       <div style={{ flex: 1, minHeight: 4 }} />

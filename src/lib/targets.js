@@ -41,7 +41,9 @@ const minOf = (arr) => (arr.length ? Math.min(...arr) : null);
 
 export function computeTarget(item, history, opts = {}) {
   const { deload = false } = opts;
-  const sets = deload ? Math.max(1, item.sets - 1) : item.sets;
+  // deload: one set less on the working exercises (warm-up / mobility stay as they are)
+  const working = ['weighted', 'reps', 'time'].includes(item.kind) && !item.warm;
+  const sets = deload && working ? Math.max(1, item.sets - 1) : item.sets;
   const base = { sets, lo: item.lo, hi: item.hi };
 
   if (item.kind === 'weighted') {
@@ -60,7 +62,7 @@ export function computeTarget(item, history, opts = {}) {
       else if (mn < item.lo && prev != null && prev < item.lo) t = { w: Math.max(0, mround(w * 0.95, item.inc)), reps: item.lo, dir: 'down' };
       else t = { w, reps: item.hi, dir: 'hold' };
     }
-    if (deload) t = { ...t, w: Math.max(0, mround(t.w * 0.9, item.inc)), reps: item.lo, dir: 'deload' };
+    if (deload && t.w != null) t = { ...t, w: Math.max(0, mround(t.w * 0.9, item.inc)), reps: item.lo, dir: 'deload' };
     return { ...base, ...t, last: { w, reps } };
   }
 
