@@ -18,8 +18,18 @@ export function relDays(t, ms) {
 export function DayCard({ day, onStart, onPick, compact, picked, queued = true, onReset, deloadAuto }) {
   const { t, lang, sessions } = useStore();
   const items = allItems(day);
-  const mainAll = items.filter(i => !i.warm && ['weighted', 'reps', 'time', 'cardio', 'timer'].includes(i.kind));
-  const main = mainAll.slice(0, 6);
+  // Preview: every block except the warm-up, with its exercises (cardio shows its options); max 8 lines
+  const MAX = 8;
+  let used = 0, hidden = 0;
+  const blocks = day.blocks.filter(b => b.items.length && !b.items.every(i => i.warm)).map(b => {
+    const lines = b.items.flatMap(it => (it.kind === 'cardio'
+      ? it.options.map(o => ({ key: it.id + o.id, name: tx(o, lang), he: true }))
+      : [{ key: it.id, it }]));
+    const room = Math.max(0, MAX - used);
+    const shown = lines.slice(0, Math.max(room, used === 0 ? 1 : 0));
+    used += shown.length; hidden += lines.length - shown.length;
+    return { title: b.title, shown };
+  }).filter(b => b.shown.length);
   const bring = bringOf(day);
   return (
     <div className="card accent" style={{ gap: 14, padding: 18 }}>
@@ -36,19 +46,29 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
           {deloadAuto && <span className="tag" style={{ background: '#6BB8FF' }}>{t('deloadBadge')} · −10%</span>}
         </div>
       )}
-      {main.length > 0 && (
+      {blocks.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid #33452A', paddingTop: 12 }}>
-          {main.map(it => {
-            const tg = ['weighted', 'reps', 'time'].includes(it.kind) ? computeTarget(it, itemHistory(it.id, sessions), { deload: !!deloadAuto }) : null;
-            const right = tg ? targetText(it, tg, t).replace(' kg', '') : it.kind === 'cardio' ? '' : tx(it.rx, lang);
-            return (
-              <div key={it.id} className="row between" style={{ gap: 12, alignItems: 'baseline' }}>
-                <span className="wrap exn" style={{ fontSize: 15, fontWeight: 600 }}>{it.tag ? `${it.tag} · ` : ''}{it.name}</span>
-                {right && <span className="num" style={{ fontSize: 15, fontWeight: 800, color: 'var(--ac)', textAlign: 'end', maxWidth: '45%' }}><bdi dir="ltr">{right}</bdi></span>}
-              </div>
-            );
-          })}
-          {mainAll.length > main.length && <span className="lbl" style={{ color: 'var(--ac-soft)' }}>{t('moreEx', { n: mainAll.length - main.length })}</span>}
+          {blocks.map((b, bi) => (
+            <div key={bi} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span className="lbl" style={{ color: 'var(--ac-soft)', fontSize: 12, fontWeight: 700 }}>{tx(b.title, lang)}</span>
+              {b.shown.map(line => {
+                const it = line.it;
+                let name = line.name, right = line.right;
+                if (it) {
+                  const tg = ['weighted', 'reps', 'time'].includes(it.kind) ? computeTarget(it, itemHistory(it.id, sessions), { deload: !!deloadAuto }) : null;
+                  name = (it.tag ? `${it.tag} · ` : '') + it.name;
+                  right = tg ? targetText(it, tg, t).replace(' kg', '') : null; // only clean targets on the right
+                }
+                return (
+                  <div key={line.key} className="row between" style={{ gap: 12, alignItems: 'baseline' }}>
+                    <span className={'wrap' + (line.he ? '' : ' exn')} style={{ fontSize: 15, fontWeight: 600 }}>{name}</span>
+                    {right && <span className="num" style={{ fontSize: 14, fontWeight: 800, color: 'var(--ac)', textAlign: 'end', maxWidth: '45%' }}><bdi dir="ltr">{right}</bdi></span>}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+          {hidden > 0 && <span className="lbl" style={{ color: 'var(--ac-soft)' }}>{t('moreEx', { n: hidden })}</span>}
         </div>
       )}
       {bring.length > 0 && (
