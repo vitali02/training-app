@@ -8,7 +8,7 @@ import { vibrate } from '../lib/sound.js';
 import { stepsOf } from '../lib/seed.js';
 import { fmtW, warmupLadder, itemHistory } from '../lib/targets.js';
 import {
-  effItem, entryOf, finishSet, completeItem, asPlanned, skipStep, goTo, itemDone, stepDone, targetSets,
+  effItem, entryOf, finishSet, finishRamp, skipRamp, completeItem, asPlanned, skipStep, goTo, itemDone, stepDone, targetSets,
   anyLogged, setDeload, editSet
 } from '../lib/session.js';
 import { sessionDay } from '../lib/session.js';
@@ -196,7 +196,7 @@ function Header({ item, step, tg, t, lang, onInfo, session }) {
   );
 }
 
-function SetChips({ item, session, onEdit, t, prevSets }) {
+function SetChips({ item, session, onEdit, t, prevSets, warming }) {
   const e = entryOf(session, item.id);
   const sets = (e.sets || []).filter(x => x.done);
   const n = Math.max(targetSets(item, session), sets.length + (itemDone(item, session) ? 0 : 1));
@@ -206,7 +206,7 @@ function SetChips({ item, session, onEdit, t, prevSets }) {
     <div className="setchips" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
       {[...Array(n)].map((_, i) => {
         const s = sets[i];
-        const cur = !s && i === sets.length;
+        const cur = !s && i === sets.length && !warming;
         return (
           <button key={i + (s ? 'd' : '')} className={'setchip' + (cur ? ' cur' : s ? ' done' + (Date.now() - (s.at || 0) < 1500 ? ' fresh' : '') : ' future')} onClick={() => s && onEdit(e.sets.indexOf(s))} aria-disabled={!s}>
             <div className="lbl">{t('set')} {i + 1}{s ? ' ✓' : cur ? ` · ${t('now')}` : ''}</div>
@@ -286,7 +286,13 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
     update(s => finishSet(s, day, item, set));
   };
 
-  const ladder = item.kind === 'weighted' && doneSets.length === 0 ? warmupLadder(item, tg?.w) : [];
+  // warm-up ladder before the first working set
+  const ladder = item.kind === 'weighted' && doneSets.length === 0 && !e.rampSkip ? warmupLadder(item, tg?.w) : [];
+  const ramp = e.ramp || [];
+  const warmIdx = ladder.length && ramp.length < ladder.length ? ramp.length : -1;
+  const warming = warmIdx >= 0;
+  const wtxt = (x) => `${item.load === 'added' && !x.w ? 'BW' : (item.load === 'added' ? '+' : '') + fmtW(x.w)} × ${x.reps}`;
+  const doWarm = () => { vibrate(30); update(s => finishRamp(s, item, ladder[warmIdx], ladder.length)); };
   const restAfter = step.items.length > 1 && step.items.findIndex(i => i.id === item.id) < step.items.length - 1
     ? t('noRest', { x: step.items[step.items.findIndex(i => i.id === item.id) + 1].tag })
     : item.rest ? t('restFor', { t: fmtClock(item.rest) }) : '';
@@ -295,9 +301,32 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
   return (
     <>
       <Header item={item} step={step} tg={tg} t={t} lang={lang} onInfo={onInfo} session={session} />
-      <SetChips item={item} session={session} onEdit={onEdit} t={t} prevSets={prev?.sets} />
+      {ladder.length > 0 && (
+        <div className="warmrow">
+          <span className="lbl nw">{t('warmupSets')}</span>
+          {ladder.map((x, i) => (
+            <span key={i + (i < ramp.length ? 'd' : '')} className={'warmchip' + (i < ramp.length ? ' done' : '') + (i === warmIdx ? ' cur' : '')}>
+              <bdi dir="ltr">{wtxt(x).replace(' × ', '×')}</bdi>
+            </span>
+          ))}
+        </div>
+      )}
+      <SetChips item={item} session={session} onEdit={onEdit} t={t} prevSets={prev?.sets} warming={warming} />
 
-      {!done && (
+      {!done && warming && (
+        <div className="bigcard" style={{ alignItems: 'stretch' }}>
+          <div className="lbl" style={{ textAlign: 'center' }}>{t('warmStep', { i: warmIdx + 1, n: ladder.length })}</div>
+          <div className="dig" style={{ fontSize: 'var(--fs-xl)', fontWeight: 800, lineHeight: 1, textAlign: 'center' }}><bdi dir="ltr">{wtxt(ladder[warmIdx])}</bdi></div>
+          <div className="lbl" style={{ textAlign: 'center' }}>{t('warmNote')}</div>
+          <button className="btn big" onClick={doWarm}>
+            <span>{t('warmDone')}</span>
+            <span className="sub nw">{t('restFor', { t: fmtClock(warmIdx === ladder.length - 1 ? 75 : 45) })}</span>
+          </button>
+          <button className="link" style={{ alignSelf: 'center', minHeight: 40 }} onClick={() => update(s => skipRamp(s, item))}>{t('skipWarm')}</button>
+        </div>
+      )}
+
+      {!done && !warming && (
         <div className="bigcard">
           {item.kind === 'weighted' && (
             <div className="grid2" style={{ gap: 12 }}>
@@ -341,12 +370,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
         <button className="btn ghost" onClick={() => update(s => skipStep(s, day))}>{t('nextEx')}</button>
       </div>
 
-      {(ladder.length > 0 || (tg?.dir === 'first' && item.kind === 'weighted')) && (
-        <div className="lbl num" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {ladder.length > 0 && <span>{t('warmupSets')}: <bdi dir="ltr">{ladder.map(x => `${item.load === 'added' && !x.w ? 'BW' : fmtW(x.w)} × ${x.reps}`).join(' · ')}</bdi></span>}
-          {tg?.dir === 'first' && item.kind === 'weighted' && <span>{t('firstTime')}</span>}
-        </div>
-      )}
+      {tg?.dir === 'first' && item.kind === 'weighted' && <div className="lbl">{t('firstTime')}</div>}
     </>
   );
 }
@@ -481,6 +505,9 @@ function RestView({ session, item, tg, t, now, elapsed, settings, setSettings, o
   const doneN = (e.sets || []).filter(x => x.done).length;
   const lastSet = (e.sets || []).filter(x => x.done).slice(-1)[0];
   const itemFinished = itemDone(item, session);
+  const ladder = doneN === 0 && !e.rampSkip ? warmupLadder(item, tg?.w) : [];
+  const ramp = e.ramp || [];
+  const nextWarm = ladder[ramp.length] || null;
   const [closing, setClosing] = useState(null);
   const close = (fn, dir = 'down') => () => { if (closing) return; setClosing(dir); setTimeout(fn, 240); };
   onHide = close(onHide); onNextExercise = close(onNextExercise);
@@ -513,8 +540,8 @@ function RestView({ session, item, tg, t, now, elapsed, settings, setSettings, o
         {!itemFinished && (
           <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <MuscleMap muscles={musclesOf(item)} height={64} maxWidth={96} label={item.name} />
-            <div className="grow"><div className="lbl">{t('nextSet')}</div><div style={{ fontSize: 20, fontWeight: 800 }}>{t('set')} {doneN + 1}</div></div>
-            <span className="dig nw" style={{ fontSize: 30, fontWeight: 800 }}><bdi dir="ltr">{(item.kind === 'weighted' && lastSet ? `${fmtW(lastSet.w)} × ${tg?.reps ?? ''}` : targetText(item, tg, t)).replace(' kg', '')}</bdi></span>
+            <div className="grow"><div className="lbl">{t('nextSet')}</div><div style={{ fontSize: 20, fontWeight: 800 }}>{nextWarm ? t('warmStep', { i: ramp.length + 1, n: ladder.length }) : `${t('set')} ${doneN + 1}`}</div></div>
+            <span className="dig nw" style={{ fontSize: 30, fontWeight: 800 }}><bdi dir="ltr">{nextWarm ? `${item.load === 'added' && !nextWarm.w ? 'BW' : fmtW(nextWarm.w)} × ${nextWarm.reps}` : (item.kind === 'weighted' && lastSet ? `${fmtW(lastSet.w)} × ${tg?.reps ?? ''}` : targetText(item, tg, t)).replace(' kg', '')}</bdi></span>
           </div>
         )}
         {over ? <button className="btn big" onClick={onDone}>{t('goNow')}</button>

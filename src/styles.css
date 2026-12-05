@@ -193,3 +193,11 @@ html[dir=rtl] .exname, html[dir=rtl] .exn, html[dir=rtl] .supertabs .n, html[dir
 @media (prefers-reduced-motion: reduce) {
   .restin, .restin .ringwrap, .restout, .exin, .ovin, .backdrop, .sheet, .setchip.done.fresh { animation: none !important; }
 }
+
+/* warm-up ladder: small dashed chips above the working sets */
+.warmrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.warmchip { display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 10px; border: 1.5px dashed var(--line); color: var(--mu);
+  font-family: 'Barlow Condensed', Heebo, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: .3px; transition: background .3s, color .3s; }
+.warmchip.cur { border: 2px solid var(--tx); color: var(--tx); }
+.warmchip.done { border: 1.5px solid var(--day-line); background: var(--day-deep); color: var(--day-soft); }
+.warmchip.done::before { content: '✓'; margin-inline-end: 4px; font-size: 13px; }

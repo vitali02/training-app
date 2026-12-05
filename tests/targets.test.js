@@ -74,3 +74,14 @@ test('deload keeps warm-up sets', () => {
   assert.equal(computeTarget(items.a_wallslide, [], { deload: true }).sets, 2);
   assert.equal(computeTarget(items.pike_hold, [], { deload: true }).sets, 2);
 });
+
+test('warm-up ladder: bench 57.5 → bar, then ~50/70/85 %', () => {
+  const it = { kind: 'weighted', rest: 180 };
+  assert.deepEqual(warmupLadder(it, 57.5), [{ w: 20, reps: 10 }, { w: 30, reps: 6 }, { w: 40, reps: 4 }, { w: 50, reps: 2 }]);
+  assert.deepEqual(warmupLadder({ ...it, group: 'X' }, 60), []);
+  assert.deepEqual(warmupLadder({ ...it, ramp: false }, 60), []);
+  assert.deepEqual(warmupLadder({ kind: 'weighted', rest: 0, group: 'B1', ramp: true }, 30), [{ w: 20, reps: 8 }, { w: 22.5, reps: 4 }]);
+  assert.deepEqual(warmupLadder({ ...it, load: 'added' }, 10), [{ w: 0, reps: 5 }, { w: 5, reps: 3 }]);
+  const heavy = warmupLadder(it, 100);
+  assert.equal(heavy.length, 5); assert.ok(heavy.every((x, i) => i === 0 || x.w > heavy[i - 1].w)); assert.ok(heavy.at(-1).w < 100);
+});

@@ -5,7 +5,7 @@ import { useUi, Icon, useNow, useSwipe, DayTag } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { allItems, bringOf, stepsOf } from '../lib/seed.js';
 import { sessionDay, substitutions, effItem } from '../lib/session.js';
-import { computeTarget, itemHistory } from '../lib/targets.js';
+import { computeTarget, itemHistory, warmupLadder } from '../lib/targets.js';
 import { targetText } from './Workout.jsx';
 import { useStart, OUTDOOR } from './Picker.jsx';
 import { autoDeload } from '../lib/deload.js';
@@ -77,7 +77,7 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
               <span className="lbl" style={{ color: 'var(--day-soft)', fontSize: 12, fontWeight: 700 }}>{tx(b.title, lang)}</span>
               {b.shown.map(line => {
                 const it = line.it;
-                let name = line.name, right = line.right;
+                let name = line.name, right = line.right, warm = false;
                 if (it) {
                   if (it.unavailable || it.isAlt) {
                     name = (it.tag ? `${it.tag} · ` : '') + it.name;
@@ -86,11 +86,15 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
                     const tg = ['weighted', 'reps', 'time'].includes(it.kind) ? computeTarget(it, itemHistory(it.id, sessions), { deload: !!deloadAuto }) : null;
                     name = (it.tag ? `${it.tag} · ` : '') + it.name;
                     right = tg ? targetText(it, tg, t).replace(' kg', '') : null; // only clean targets on the right
+                    warm = warmupLadder(it, tg?.w).length > 0;
                   }
                 }
                 return (
                   <div key={line.key} className="row between" style={{ gap: 12, alignItems: 'baseline' }}>
-                    <span className={'wrap' + (line.he ? '' : ' exn')} style={{ fontSize: 15, fontWeight: 600 }}>{name}</span>
+                    <span className="row" style={{ gap: 6, alignItems: 'baseline', minWidth: 0, flexWrap: 'wrap' }}>
+                      <span className={'wrap' + (line.he ? '' : ' exn')} style={{ fontSize: 15, fontWeight: 600 }}>{name}</span>
+                      {warm && <span className="nw" style={{ fontSize: 12, fontWeight: 700, color: 'var(--day-soft)', border: '1px dashed var(--day-line)', borderRadius: 8, padding: '1px 6px' }}>{t('warmTag')}</span>}
+                    </span>
                     {right && <span className="dig" style={{ fontSize: 17, fontWeight: 700, color: 'var(--day-soft)', textAlign: 'end', maxWidth: '45%' }}><bdi dir="ltr">{right}</bdi></span>}
                   </div>
                 );

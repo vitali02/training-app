@@ -1,3 +1,4 @@
+import { rampOn } from '../lib/targets.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { estimateMinutes } from '../lib/estimate.js';
 import { useStore } from '../store.jsx';
@@ -310,6 +311,7 @@ function ItemSheet({ item, first, onClose, onChange, onDelete }) {
       <label className="field"><span className="lbl">{t('noteText')}</span>
         <input value={tx(item.note, lang)} onChange={e => onChange({ note: e.target.value ? { he: e.target.value, en: e.target.value } : undefined })} /></label>
       {item.kind === 'weighted' && <Toggle on={item.load === 'added'} label={t('addedLoad')} onClick={() => onChange({ load: item.load === 'added' ? undefined : 'added' })} />}
+      {item.kind === 'weighted' && <Toggle on={rampOn(item)} label={t('rampLabel')} onClick={() => onChange({ ramp: !rampOn(item) })} />}
       <Toggle on={!!item.side} label={t('perSide')} onClick={() => onChange({ side: !item.side })} />
       <span className="lbl">{t('bringEdit')}</span>
       <div className="chips">

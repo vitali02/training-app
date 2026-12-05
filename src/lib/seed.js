@@ -56,6 +56,7 @@ export function mergeSeedFields(p, days = DAYS) {
     const src = byId.get(it.id);
     if (src?.bring && !it.bring) it.bring = src.bring;
     if (src?.equip && !it.equip) it.equip = src.equip;
+    if (src?.ramp != null && it.ramp == null) it.ramp = src.ramp;
   }
   out.version = PLAN_VERSION;
   return out;

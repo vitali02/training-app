@@ -1,7 +1,7 @@
 // Seed program, taken from the Google Sheet "תוכנית אימונים – כוח · שליטה · כושר".
 // Bump PLAN_VERSION when this file changes so the stored program is refreshed
 // (only if the user has not edited the program in the app).
-export const PLAN_VERSION = 5;
+export const PLAN_VERSION = 6;
 
 // Things to bring from home (shown as a reminder on the Home screen)
 export const BRING = ['band', 'jumprope', 'foamroller', 'abwheel'];
@@ -67,7 +67,7 @@ export const DAYS = [
       B('כוח + סופר-סט', 'Strength + superset', 32, [
         W('rdl', 'Romanian Deadlift', 3, 8, 10, 5, 150, { equip: ['barbell'], note: { he: 'מוט', en: 'barbell' } }),
         W('lunge', 'Reverse Lunge', 3, 8, 10, 2, 120, { side: true, equip: ['dumbbells'], note: { he: 'משקולות יד', en: 'dumbbells' } }),
-        W('hipthrust', 'Hip Thrust', 3, 8, 10, 5, 0, { group: 'B1', tag: '1a', equip: ['barbell', 'bench'] }),
+        W('hipthrust', 'Hip Thrust', 3, 8, 10, 5, 0, { ramp: true, group: 'B1', tag: '1a', equip: ['barbell', 'bench'] }),
         T('sideplank', 'Side Plank', 3, 25, 30, 60, { side: true, group: 'B1', tag: '1b' }),
         R('nordic', 'Nordic Curl (negative)', 2, 3, 5, 90)
       ]),

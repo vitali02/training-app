@@ -118,18 +118,19 @@ export function findPR(item, entry, history) {
   return null;
 }
 
-// Warm-up ladder for the main heavy lifts
+// Warm-up ladder before the working sets of the main heavy lifts: light → close to the target, fewer reps each step.
+// On by default for heavy barbell lifts (long rest, not in a superset); item.ramp = true / false overrides.
+export const rampOn = (item) => item.kind === 'weighted' && (item.ramp ?? (item.rest >= 150 && !item.group));
 export function warmupLadder(item, w) {
-  if (item.kind !== 'weighted' || item.rest < 150 || w == null) return [];
-  if (item.load === 'added') return [{ w: 0, reps: 3 }];
-  if (w < 30) return [];
+  if (!rampOn(item) || w == null || w <= 0) return [];
+  if (item.load === 'added') return w >= 5 ? [{ w: 0, reps: 5 }, { w: mround(w * 0.5, 2.5), reps: 3 }] : [{ w: 0, reps: 5 }];
   const bar = 20;
-  const steps = [[0.5, 5], [0.7, 3], [0.85, 1]];
-  const out = [{ w: bar, reps: 8 }];
-  for (const [p, r] of steps) {
-    const x = Math.max(bar, mround(w * p, 2.5));
-    if (x > out[out.length - 1].w && x < w) out.push({ w: x, reps: r });
-  }
+  const out = [];
+  const push = (x, reps) => { if (x < w && (!out.length || x > out[out.length - 1].w)) out.push({ w: x, reps }); };
+  if (w < 40) { push(Math.max(bar, mround(w * 0.5, 2.5)), 8); push(mround(w * 0.75, 2.5), 4); return out; }
+  push(bar, 10);
+  const steps = w >= 80 ? [[0.4, 6], [0.6, 4], [0.75, 3], [0.9, 1]] : [[0.5, 6], [0.7, 4], [0.85, 2]];
+  for (const [p, r] of steps) push(mround(w * p, 2.5), r);
   return out;
 }
 

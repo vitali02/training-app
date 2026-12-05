@@ -111,6 +111,14 @@ function advanceAfter(s, steps, ci, step, item, now) {
   return { ...s, cursor, rest };
 }
 
+// Warm-up sets: logged apart from the working sets (no history / targets / score), short rest after each
+export function finishRamp(session, item, set, total, now = Date.now()) {
+  const s = withLog(session, item.id, e => ({ ...e, ramp: [...(e.ramp || []), { ...set, at: now }] }));
+  const restSec = s.log[item.id].ramp.length >= total ? 75 : 45;
+  return { ...s, rest: { startedAt: now, endsAt: now + restSec * 1000, total: restSec, after: item.id, warm: true } };
+}
+export const skipRamp = (session, item) => withLog(session, item.id, e => ({ ...e, rampSkip: true }));
+
 export const firstOpenSub = (step, s) => {
   const i = step.items.findIndex(it => !itemDone(effItem(it, s), s));
   return i < 0 ? 0 : i;
