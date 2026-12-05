@@ -167,5 +167,29 @@ html[dir=rtl] .exname, html[dir=rtl] .exn, html[dir=rtl] .supertabs .n, html[dir
 .wtint { background: var(--day-deep); }
 .btn:active, .btn.big:active { transform: scale(.97); }
 .btn { transition: transform .12s; }
-.restin { animation: restup .25s ease-out both; }
-@keyframes restup { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.musc { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 14px; font-size: 13px; font-weight: 700; }
+/* --- motion: soft, quick, never in the way --- */
+:root { --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-in: cubic-bezier(.5, 0, .75, 0); }
+/* rest screen rises like a sheet (after a short beat so the set chip can fill), and sinks/lifts away */
+.restin { animation: restup .42s var(--ease-out) .22s both; }
+.restin .ringwrap { animation: ringin .5s var(--ease-out) .3s both; }
+.restout { animation: restdown .26s var(--ease-in) both; pointer-events: none; }
+.restout.up { animation-name: restaway; }
+@keyframes restup { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes restdown { to { transform: translateY(100%); } }
+@keyframes restaway { to { transform: translateY(-30%); opacity: 0; } }
+@keyframes ringin { from { transform: scale(.86); opacity: 0; } to { transform: none; opacity: 1; } }
+/* exercise change: the new one slides in from the side you swiped toward */
+.exin { animation: exin .32s var(--ease-out) backwards; }
+@keyframes exin { from { transform: translateX(var(--fx, 0)); opacity: 0; } }
+/* full screens and sheets */
+.ovin { animation: ovin .3s var(--ease-out) both; }
+@keyframes ovin { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.backdrop { animation: fadein .2s ease-out both; }
+.sheet { animation: sheetup .32s var(--ease-out) both; }
+@keyframes fadein { from { opacity: 0; } }
+@keyframes sheetup { from { transform: translateY(100%); } }
+.segs div { transition: background .35s; }
+@media (prefers-reduced-motion: reduce) {
+  .restin, .restin .ringwrap, .restout, .exin, .ovin, .backdrop, .sheet, .setchip.done.fresh { animation: none !important; }
+}

@@ -216,25 +216,59 @@ export function useSwipe({ onNext, onPrev, onUp, onDown, threshold = 60 }) {
 }
 
 // Two-frame exercise picture shown as a slow loop (like a GIF). Hidden if the picture can't load.
-export function ExerciseAnim({ srcs, size = 64, onClick, label, radius = 14 }) {
-  const [f, setF] = useState(0);
-  const [ok, setOk] = useState(true);
-  useEffect(() => {
-    if (!srcs) return;
-    const id = setInterval(() => setF(x => 1 - x), 900);
-    return () => clearInterval(id);
-  }, [srcs]);
-  if (!srcs || !ok) return null;
-  const full = size === 'full';
-  // dark frame so the white photo background doesn't glare on the dark screen
-  const box = { width: full ? '100%' : size, aspectRatio: full ? '3 / 2' : '1', minWidth: full ? undefined : size, borderRadius: radius, overflow: 'hidden', background: 'var(--s3)', padding: full ? 6 : 4, position: 'relative', display: 'block' };
-  const inner = { position: 'relative', width: '100%', height: '100%', borderRadius: Math.max(6, radius - 4), overflow: 'hidden' };
-  const img = (i) => <img key={i} src={srcs[i]} alt={i === 0 ? label : ''} onError={() => setOk(false)} loading="lazy"
-    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(.84) saturate(.85)', opacity: f === i ? 1 : 0, transition: 'opacity .25s' }} />;
-  const content = <span style={inner}>{img(0)}{img(1)}</span>;
+// Body map (front + back): the exercise's main muscles in the day color, helpers dimmer
+const BODY = {
+  front: [
+    ['base', 'e', 50, 14, 9, 11], ['base', 'p', 'M45 23h10l1 8H44z'], ['traps', 'p', 'M44 28Q36 31 31 34L44 33zM56 28Q64 31 69 34L56 33z'],
+    ['delts', 'e', 27, 42, 7, 9], ['delts', 'e', 73, 42, 7, 9],
+    ['chest', 'p', 'M49 34L36 36Q30 41 31 50Q38 56 49 52zM51 34L64 36Q70 41 69 50Q62 56 51 52z'],
+    ['biceps', 'e', 24, 59, 5, 10], ['biceps', 'e', 76, 59, 5, 10], ['forearms', 'e', 21, 81, 4.5, 12], ['forearms', 'e', 79, 81, 4.5, 12],
+    ['base', 'e', 20, 97, 4, 4], ['base', 'e', 80, 97, 4, 4],
+    ['obliques', 'p', 'M43 55L35 54Q33 72 37 90L43 90zM57 55L65 54Q67 72 63 90L57 90z'], ['abs', 'r', 42.5, 55, 15, 35, 4],
+    ['base', 'p', 'M36 91h28l-4 13-10 4-10-4z'],
+    ['quads', 'e', 40, 124, 7.5, 19], ['quads', 'e', 60, 124, 7.5, 19], ['adductors', 'e', 47.6, 117, 2.6, 10], ['adductors', 'e', 52.4, 117, 2.6, 10],
+    ['base', 'e', 40, 146, 4.5, 4.5], ['base', 'e', 60, 146, 4.5, 4.5],
+    ['calves', 'e', 40, 167, 5, 15], ['calves', 'e', 60, 167, 5, 15], ['base', 'e', 40, 188, 5, 3], ['base', 'e', 60, 188, 5, 3]
+  ],
+  back: [
+    ['base', 'e', 50, 14, 9, 11], ['base', 'p', 'M45 23h10l1 8H44z'],
+    ['delts', 'e', 27, 42, 7, 9], ['delts', 'e', 73, 42, 7, 9],
+    ['lats', 'p', 'M34 46Q30 62 37 82L46 80L47 56zM66 46Q70 62 63 82L54 80L53 56z'],
+    ['upper', 'p', 'M47 37Q37 36 33 42Q35 51 47 56zM53 37Q63 36 67 42Q65 51 53 56z'],
+    ['traps', 'p', 'M50 24L38 33Q44 41 50 54Q56 41 62 33z'], ['lower', 'r', 44, 72, 12, 19, 4],
+    ['triceps', 'e', 24, 59, 5, 10], ['triceps', 'e', 76, 59, 5, 10], ['forearms', 'e', 21, 81, 4.5, 12], ['forearms', 'e', 79, 81, 4.5, 12],
+    ['base', 'e', 20, 97, 4, 4], ['base', 'e', 80, 97, 4, 4],
+    ['glutes', 'e', 43, 101, 8, 9], ['glutes', 'e', 57, 101, 8, 9],
+    ['hams', 'e', 41, 128, 7, 17], ['hams', 'e', 59, 128, 7, 17], ['base', 'e', 40.5, 148, 4.5, 4], ['base', 'e', 59.5, 148, 4.5, 4],
+    ['calves', 'e', 40.5, 164, 6, 13], ['calves', 'e', 59.5, 164, 6, 13], ['base', 'e', 40.5, 182, 3.5, 5], ['base', 'e', 59.5, 182, 3.5, 5],
+    ['base', 'e', 40.5, 189, 5, 3], ['base', 'e', 59.5, 189, 5, 3]
+  ]
+};
+const LOWER = ['glutes', 'quads', 'hams', 'calves', 'adductors'];
+export function MuscleMap({ muscles, height = 80, maxWidth = 130, onClick, label, primary = 'var(--day)', secondary = 'var(--day-dim)' }) {
+  if (!muscles) return null;
+  const fill = (k) => (muscles.primary.includes(k) ? primary : muscles.secondary.includes(k) ? secondary : 'var(--s3)');
+  const shape = ([k, type, ...a], i) => {
+    const props = { key: i, fill: k === 'base' ? 'var(--s3)' : fill(k), stroke: 'var(--bg)', strokeWidth: 1.2, style: { transition: 'fill .4s' } };
+    if (type === 'e') return <ellipse {...props} cx={a[0]} cy={a[1]} rx={a[2]} ry={a[3]} />;
+    if (type === 'r') return <rect {...props} x={a[0]} y={a[1]} width={a[2]} height={a[3]} rx={a[4]} />;
+    return <path {...props} d={a[0]} />;
+  };
+  // zoom in on the half of the body that works (upper / lower), full body when both do
+  const on = [...muscles.primary, ...muscles.secondary];
+  const low = on.some(k => LOWER.includes(k)), up = on.some(k => !LOWER.includes(k));
+  const [y0, y1] = up && low ? [1, 194] : low ? [86, 194] : [1, 110];
+  const vw = 170, vh = y1 - y0;
+  const w = Math.min(maxWidth, height * vw / vh), h = w * vh / vw;
+  const svg = (
+    <svg viewBox={`12 ${y0} ${vw} ${vh}`} style={{ height: h, width: w, display: 'block' }} aria-hidden="true">
+      <g>{BODY.front.map(shape)}</g>
+      <g transform="translate(96 0)">{BODY.back.map(shape)}</g>
+    </svg>
+  );
   return onClick
-    ? <button style={box} onClick={onClick} aria-label={label}>{content}</button>
-    : <div style={box} role="img" aria-label={label}>{content}</div>;
+    ? <button onClick={onClick} aria-label={label} style={{ flexShrink: 0 }}>{svg}</button>
+    : <div role="img" aria-label={label} style={{ flexShrink: 0 }}>{svg}</div>;
 }
 
 // A workout's badge: its icon (when set) on its color, else its letter

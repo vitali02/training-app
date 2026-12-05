@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Icon, useBack, BackButton, ExerciseAnim } from '../components.jsx';
-import { exerciseImages } from '../data/images.js';
+import { Icon, useBack, BackButton, MuscleMap } from '../components.jsx';
+import { musclesOf, MUSCLE_NAMES } from '../data/muscles.js';
+import { dayVars } from '../lib/color.js';
 import { tx } from '../lib/i18n.js';
 import { cueFor, videoUrl } from '../data/cues.js';
 import { itemHistory, computeTarget, fmtW, e1rm } from '../lib/targets.js';
@@ -34,6 +35,7 @@ export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, on
   const c = cue && (cue[lang] || cue.en);
   const hist = itemHistory(item.id, sessions);
   const tg = ['weighted', 'reps', 'time'].includes(item.kind) ? computeTarget(item, hist) : null;
+  const mus = musclesOf(item);
   const chron = [...hist].reverse();
   const series = item.kind === 'weighted' ? chron.map(h => Math.max(...h.sets.map(s => s.w ?? 0)))
     : item.kind === 'time' ? chron.map(h => Math.max(...h.sets.map(s => s.sec ?? 0)))
@@ -42,7 +44,7 @@ export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, on
   const dateOf = (h) => (h.session.source === 'sheet' ? t('sheetWeek', { n: h.session.week }) : new Date(h.at).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB'));
 
   return (
-    <div className="overlay" style={{ zIndex: 42 }}>
+    <div className="overlay ovin" style={{ zIndex: 42, ...dayVars(day.color) }}>
       <div className="screen full">
         <div className="row" style={{ alignItems: 'flex-start', gap: 12 }}>
           <BackButton label={t('back')} onClick={onClose} />
@@ -55,10 +57,14 @@ export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, on
         </div>
         {tab === 'cues' && (
           <>
-            {exerciseImages(item) && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <ExerciseAnim srcs={exerciseImages(item)} size="full" label={item.name} radius={18} />
-                <span className="lbl" style={{ fontSize: 11 }}>{t('imgCredit')}</span>
+            {mus && (
+              <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <MuscleMap muscles={mus} height={150} label={t('musclesTitle')} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+                  <span className="lbl">{t('musclesTitle')}</span>
+                  <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{mus.primary.map(k => <span key={k} className="musc" style={{ background: 'var(--day)', color: '#0F1114' }}>{MUSCLE_NAMES[lang][k]}</span>)}</div>
+                  {mus.secondary.length > 0 && <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{mus.secondary.map(k => <span key={k} className="musc" style={{ border: '1px solid var(--day-dim)', color: 'var(--day-soft)' }}>{MUSCLE_NAMES[lang][k]}</span>)}</div>}
+                </div>
               </div>
             )}
             {c ? (

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Icon, Sheet, Stepper, Ring, useNow, useUi, useBack, useSwipe, ExerciseAnim } from '../components.jsx';
-import { exerciseImages } from '../data/images.js';
+import { Icon, Sheet, Stepper, Ring, useNow, useUi, useBack, useSwipe, MuscleMap } from '../components.jsx';
+import { musclesOf } from '../data/muscles.js';
 import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
 import { dayVars } from '../lib/color.js';
 import { vibrate } from '../lib/sound.js';
@@ -66,6 +66,12 @@ export default function Workout({ onMinimize, onFinish }) {
     onNext: () => { if (ci < steps.length - 1) update(s => goTo(s, day, ci + 1)); },
     onPrev: () => { if (ci > 0) update(s => goTo(s, day, ci - 1)); }
   });
+  const prevPos = useRef(ci * 10 + sub);
+  const pos = ci * 10 + sub;
+  const dirRef = useRef(0);
+  if (pos !== prevPos.current) { dirRef.current = pos > prevPos.current ? 1 : -1; prevPos.current = pos; }
+  const rtl = document.documentElement.dir === 'rtl';
+  const fx = `${dirRef.current * (rtl ? -1 : 1) * 56}px`;
   const elapsed = (now - session.startedAt) / 1000;
   const restOn = session.rest && !restHidden;
 
@@ -74,7 +80,7 @@ export default function Workout({ onMinimize, onFinish }) {
   const nextStep = steps.slice(ci + 1).find(s => !stepDone(s, session)) || null;
 
   return (
-    <div className="overlay" style={dayVars(day.color)}>
+    <div className="overlay ovin" style={dayVars(day.color)}>
       <div className="wtint" style={{ paddingBottom: 10 }}>
         <div className="wtop" style={{ paddingBottom: 6 }}>
           <button className="ib" aria-label={t('minimize')} onClick={onMinimize}><Icon name="down" /></button>
@@ -95,7 +101,7 @@ export default function Workout({ onMinimize, onFinish }) {
         </div>
       </div>
 
-      <div className="screen full" {...swipe.props} style={{ paddingTop: 14, gap: 14, paddingBottom: session.rest && restHidden ? 100 : undefined, touchAction: 'pan-y',
+      <div key={pos} className={'screen full' + (dirRef.current ? ' exin' : '')} {...swipe.props} style={{ '--fx': fx, paddingTop: 14, gap: 14, paddingBottom: session.rest && restHidden ? 100 : undefined, touchAction: 'pan-y',
         transform: swipe.dx ? `translateX(${swipe.dx * 0.35}px)` : undefined, transition: swipe.dx ? 'none' : 'transform .2s' }}>
         {step.items.length > 1 && (
           <div className="supertabs">
@@ -182,7 +188,7 @@ function Header({ item, step, tg, t, lang, onInfo, session }) {
       </div>
       <div className="row" style={{ gap: 12, alignItems: 'center' }}>
         <h1 className="exname grow">{item.name}</h1>
-        <ExerciseAnim srcs={exerciseImages(item)} size={68} onClick={onInfo} label={t('howTo')} />
+        <MuscleMap muscles={musclesOf(item)} height={96} maxWidth={124} onClick={onInfo} label={t('howTo')} />
       </div>
       {item.note && <div className="lbl" style={{ fontSize: 14 }}>{tx(item.note, lang)}</div>}
       {rx && <div className="target wrap" style={{ fontSize: 20 }}>{isSetsRx(rx) ? <bdi dir="ltr">{rx}</bdi> : rx}</div>}
@@ -475,9 +481,14 @@ function RestView({ session, item, tg, t, now, elapsed, settings, setSettings, o
   const doneN = (e.sets || []).filter(x => x.done).length;
   const lastSet = (e.sets || []).filter(x => x.done).slice(-1)[0];
   const itemFinished = itemDone(item, session);
-  const swipe = useSwipe({ onUp: onDone, onDown: onHide });
+  const [closing, setClosing] = useState(null);
+  const close = (fn, dir = 'down') => () => { if (closing) return; setClosing(dir); setTimeout(fn, 240); };
+  onHide = close(onHide); onNextExercise = close(onNextExercise);
+  const skip = close(onDone, 'up');
+  onDone = skip;
+  const swipe = useSwipe({ onUp: skip, onDown: onHide });
   return (
-    <div className="overlay restin" style={{ zIndex: 35, ...dayVars(dayColor) }} {...swipe.props}>
+    <div className={'overlay ' + (closing ? 'restout' + (closing === 'up' ? ' up' : '') : 'restin')} style={{ zIndex: 35, ...dayVars(dayColor) }} {...swipe.props}>
       <div className="wtop wtint">
         <button className="ib" aria-label={t('minimize')} onClick={onHide}><Icon name="down" /></button>
         <button className="ib" aria-label={settings.muted ? t('muted') : t('sound')} onClick={() => setSettings({ muted: !settings.muted })}
@@ -501,7 +512,7 @@ function RestView({ session, item, tg, t, now, elapsed, settings, setSettings, o
         </div>
         {!itemFinished && (
           <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <ExerciseAnim srcs={exerciseImages(item)} size={56} label={item.name} />
+            <MuscleMap muscles={musclesOf(item)} height={64} maxWidth={96} label={item.name} />
             <div className="grow"><div className="lbl">{t('nextSet')}</div><div style={{ fontSize: 20, fontWeight: 800 }}>{t('set')} {doneN + 1}</div></div>
             <span className="dig nw" style={{ fontSize: 30, fontWeight: 800 }}><bdi dir="ltr">{(item.kind === 'weighted' && lastSet ? `${fmtW(lastSet.w)} × ${tg?.reps ?? ''}` : targetText(item, tg, t)).replace(' kg', '')}</bdi></span>
           </div>
