@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Icon, Sheet, Stepper, Ring, useNow, useUi, useBack } from '../components.jsx';
+import { Icon, Sheet, Stepper, Ring, useNow, useUi, useBack, useSwipe } from '../components.jsx';
 import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
 import { stepsOf } from '../lib/seed.js';
 import { fmtW, warmupLadder, itemHistory } from '../lib/targets.js';
@@ -58,6 +58,11 @@ export default function Workout({ onMinimize, onFinish }) {
   useEffect(() => { if (session.rest) setRestHidden(false); }, [session.rest?.startedAt]);
   useEffect(() => { if (session.cursor.finished) onFinish(session.id); }, [session.cursor.finished]);
 
+  // swipe sideways: previous / next exercise (nothing is marked as skipped)
+  const swipe = useSwipe({
+    onNext: () => { if (ci < steps.length - 1) update(s => goTo(s, day, ci + 1)); },
+    onPrev: () => { if (ci > 0) update(s => goTo(s, day, ci - 1)); }
+  });
   const elapsed = (now - session.startedAt) / 1000;
   const restOn = session.rest && !restHidden;
 
@@ -83,7 +88,8 @@ export default function Workout({ onMinimize, onFinish }) {
         <Icon name="list" size={18} style={{ color: 'var(--mu)' }} />
       </button>
 
-      <div className="screen full" style={{ paddingTop: 0, gap: 14, paddingBottom: session.rest && restHidden ? 100 : undefined }}>
+      <div className="screen full" {...swipe.props} style={{ paddingTop: 0, gap: 14, paddingBottom: session.rest && restHidden ? 100 : undefined, touchAction: 'pan-y',
+        transform: swipe.dx ? `translateX(${swipe.dx * 0.35}px)` : undefined, transition: swipe.dx ? 'none' : 'transform .2s' }}>
         {step.items.length > 1 && (
           <div className="supertabs">
             {step.items.map((raw, j) => {
@@ -103,6 +109,7 @@ export default function Workout({ onMinimize, onFinish }) {
           onEdit={(idx) => setSheet({ edit: idx, item })} onInfo={() => ui.open('info', { itemId: step.items[sub].id, dayId: day.id, item: step.items[sub] })} sessions={sessions} />
 
         {nextStep && <NextCard step={nextStep} session={session} t={t} onNext={() => update(s => skipStep(s, day))} />}
+        {sessions.filter(x => x.status === 'done' && x.source !== 'sheet').length < 3 && <div className="lbl" style={{ textAlign: 'center', fontSize: 12 }}>↔ {t('exSwipeHint')}</div>}
         {!nextStep && (
           <button className="btn ghost" onClick={() => update(s => ({ ...skipStep(s, day), cursor: { ...s.cursor, finished: true } }))}>{t('finish')} ›</button>
         )}
@@ -435,8 +442,9 @@ function RestView({ session, item, tg, t, now, elapsed, settings, setSettings, o
   const doneN = (e.sets || []).filter(x => x.done).length;
   const lastSet = (e.sets || []).filter(x => x.done).slice(-1)[0];
   const itemFinished = itemDone(item, session);
+  const swipe = useSwipe({ onUp: onDone, onDown: onHide });
   return (
-    <div className="overlay" style={{ zIndex: 35 }}>
+    <div className="overlay" style={{ zIndex: 35 }} {...swipe.props}>
       <div className="wtop">
         <button className="ib" aria-label={t('minimize')} onClick={onHide}><Icon name="down" /></button>
         <button className="ib" aria-label={settings.muted ? t('muted') : t('sound')} onClick={() => setSettings({ muted: !settings.muted })}
@@ -468,6 +476,7 @@ function RestView({ session, item, tg, t, now, elapsed, settings, setSettings, o
         {over ? <button className="btn big" onClick={onDone}>{t('goNow')}</button>
           : <button className="link" style={{ alignSelf: 'center' }} onClick={onNextExercise}>{t('finishedExercise')}</button>}
         {settings.muted && <div className="lbl" style={{ textAlign: 'center' }}>{t('muted')} · {t('vibrateNote')}</div>}
+        <div className="lbl" style={{ textAlign: 'center', fontSize: 12 }}>{t('restSwipeHint')}</div>
       </div>
     </div>
   );
