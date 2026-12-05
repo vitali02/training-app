@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useStore, APP_VERSION } from '../store.jsx';
-import { Icon, useUi } from '../components.jsx';
+import { Icon, useUi, BackButton } from '../components.jsx';
 import { logout } from '../lib/firebase.js';
 
 export default function Settings() {
@@ -38,7 +38,7 @@ export default function Settings() {
 
   return (
     <div className="screen">
-      <div className="row" style={{ gap: 12 }}><button className="ib" aria-label={t('close')} onClick={() => ui.setTab('home')}><Icon name="back" className="flip" /></button><h1>{t('settings')}</h1></div>
+      <div className="row" style={{ gap: 12 }}><BackButton label={t('back')} onClick={() => ui.setTab('home')} /><h1>{t('settings')}</h1></div>
       <div className="card">
         <span className="lbl">{t('language')}</span>
         <div className="seg2">

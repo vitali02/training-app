@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { estimateMinutes } from '../lib/estimate.js';
 import { useStore, nextDayId, lastDone, queueOrder } from '../store.jsx';
 import { activeProgramOf, programDays, singleDays } from '../lib/programs.js';
-import { Icon, useUi } from '../components.jsx';
+import { Icon, useUi, useBack, BackButton } from '../components.jsx';
 import { tx } from '../lib/i18n.js';
 import { newSession, anyLogged } from '../lib/session.js';
 import { EQUIPMENT } from '../data/plan.js';
@@ -31,6 +31,7 @@ export default function Picker({ onClose, onStarted, switching }) {
   const { t, lang, program, sessions, picked, setPicked, deloadWeek } = useStore();
   const start = useStart();
   const ui = useUi();
+  useBack(onClose);
   const [equip, setEquip] = useState(picked?.equip ?? null); // null = full gym
   const [deload, setDeload] = useState(picked?.deload ?? null); // null = automatic (deload week)
   const deloadOn = deload ?? !!deloadWeek;
@@ -51,9 +52,9 @@ export default function Picker({ onClose, onStarted, switching }) {
   return (
     <div className="overlay" style={{ zIndex: 38 }}>
       <div className="screen full">
-        <div className="row between">
+        <div className="row" style={{ gap: 12 }}>
+          <BackButton label={t('back')} onClick={onClose} />
           <h1>{switching ? t('switchWorkout') : t('pickTitle')}</h1>
-          <button className="ib" aria-label={t('close')} onClick={onClose}><Icon name="x" /></button>
         </div>
         <div className="lbl">{switching ? t('switchSub') : t('queueNote')}</div>
 

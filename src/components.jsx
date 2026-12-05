@@ -47,7 +47,32 @@ export function Icon({ name, size = 20, stroke = 2.2, className, style }) {
   );
 }
 
+// ---- Back navigation (phone back button / gesture + on-screen back buttons) ----
+// Screens and sheets register what "back" should do while they are open; the newest one wins.
+const backStack = [];
+export function useBack(fn, active = true) {
+  const ref = useRef(fn);
+  ref.current = fn;
+  useEffect(() => {
+    if (!active) return;
+    const h = { ref };
+    backStack.push(h);
+    return () => { const i = backStack.indexOf(h); if (i >= 0) backStack.splice(i, 1); };
+  }, [active]);
+}
+export function runBack() {
+  const h = backStack[backStack.length - 1];
+  if (!h) return false;
+  h.ref.current();
+  return true;
+}
+
+export function BackButton({ onClick, label }) {
+  return <button className="ib" aria-label={label} onClick={onClick}><Icon name="back" className="flip" /></button>;
+}
+
 export function Sheet({ onClose, children, label }) {
+  useBack(onClose);
   return (
     <div className="backdrop" onClick={onClose}>
       <div className="sheet" role="dialog" aria-label={label} onClick={e => e.stopPropagation()}>

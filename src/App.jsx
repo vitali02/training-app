@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useStore } from './store.jsx';
-import { Icon, Toast, UiCtx, useNow } from './components.jsx';
+import { Icon, Toast, UiCtx, useNow, runBack } from './components.jsx';
 import { login } from './lib/firebase.js';
 import { fmtClock } from './lib/i18n.js';
 import { signal } from './lib/sound.js';
@@ -51,7 +51,7 @@ function Fab({ onStart, onResume }) {
   const { active, t } = useStore();
   const now = useNow(500, !!active);
   if (!active) {
-    return <button className="fab" aria-label={t('start')} onClick={onStart}><Icon name="play" size={30} /></button>;
+    return <button className="fab" aria-label={t('pickTitle')} onClick={onStart}><Icon name="play" size={26} /><span className="s">{t('workoutLabel')}</span></button>;
   }
   const r = active.rest;
   const restLeft = r ? (r.endsAt - now) / 1000 : null;
@@ -75,6 +75,21 @@ export default function App() {
   const open = useCallback((name, payload = true) => setOv(o => ({ ...o, [name]: payload })), []);
   const close = useCallback((name) => setOv(o => { const n = { ...o }; delete n[name]; return n; }), []);
   const ui = useMemo(() => ({ open, close, setTab }), [open, close]);
+
+  // Phone back button / gesture: close the top sheet or screen, then go back to Home, then leave the app.
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  useEffect(() => {
+    const arm = () => { try { history.pushState({ guard: Date.now() }, ''); } catch { /* ignore */ } };
+    arm();
+    const onPop = () => {
+      if (runBack()) return arm();
+      if (tabRef.current !== 'home') { setTab('home'); return arm(); }
+      history.back(); // nothing left to close: leave the app
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   // Workout finished → summary; cancelled → close
   useEffect(() => {
@@ -102,7 +117,7 @@ export default function App() {
         {tab === 'settings' && <Settings />}
         {tab === 'plan' && <Plan />}
 
-        {active && !ov.workout && <MiniBar onOpen={() => open('workout')} />}
+        {active && !ov.workout && tab !== 'home' && <MiniBar onOpen={() => open('workout')} />}
 
         <nav className="nav">
           {tabs.map((x, i) => x ? (

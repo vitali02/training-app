@@ -1,8 +1,9 @@
 import { useStore, nextDayId, lastDone, queueOrder } from '../store.jsx';
 import { estimateMinutes } from '../lib/estimate.js';
-import { useUi, Icon } from '../components.jsx';
-import { tx } from '../lib/i18n.js';
-import { allItems, bringOf } from '../lib/seed.js';
+import { useUi, Icon, useNow } from '../components.jsx';
+import { tx, fmtClock } from '../lib/i18n.js';
+import { allItems, bringOf, stepsOf } from '../lib/seed.js';
+import { sessionDay } from '../lib/session.js';
 import { computeTarget, itemHistory } from '../lib/targets.js';
 import { targetText } from './Workout.jsx';
 import { useStart } from './Picker.jsx';
@@ -104,7 +105,6 @@ export default function Home() {
   });
   const dayFmt = new Intl.DateTimeFormat(lang === 'he' ? 'he-IL' : 'en-GB', { weekday: 'narrow' });
   const dateFmt = new Intl.DateTimeFormat(lang === 'he' ? 'he-IL' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  const open = feedback.filter(f => (f.status || 'open') === 'open').length;
 
   return (
     <div className="screen">
@@ -149,7 +149,7 @@ export default function Home() {
       )}
       <div style={{ flex: 1, minHeight: 4 }} />
       {active ? (
-        <button className="btn big" onClick={() => ui.open('workout')}>{t('resume')}</button>
+        <ActiveCard onOpen={() => ui.open('workout')} />
       ) : (
         !day ? (
           <div className="card accent" style={{ alignItems: 'stretch' }}>
@@ -165,10 +165,30 @@ export default function Home() {
       <div style={{ flex: 1, minHeight: 4 }} />
       {lastDay && <div className="lbl">{t('last')}: {lastDay.id} · {tx(lastDay.title, lang)} · {relDays(t, last.startedAt)}</div>}
 
-      <div className="grid2">
-        <button className="li" onClick={() => ui.open('timer', {})}><Icon name="timer" /><span className="t">{t('timerOnly')}</span></button>
-        <button className="li" onClick={() => ui.setTab('improve')}><Icon name="bulb" /><span className="t">{t('improvements')}</span>{open > 0 && <span className="lbl num" style={{ marginInlineStart: 'auto' }}>{open}</span>}</button>
+      <button className="li" onClick={() => ui.open('timer', {})}><Icon name="timer" /><span className="t grow">{t('timerOnly')}</span><span className="lbl">EMOM · AMRAP · Tabata</span></button>
+    </div>
+  );
+}
+
+function ActiveCard({ onOpen }) {
+  const { t, lang, active, program } = useStore();
+  const now = useNow(500);
+  const day = sessionDay(active, program);
+  const steps = stepsOf(day);
+  const step = steps[Math.min(active.cursor.step, steps.length - 1)];
+  const cur = step?.items[Math.min(active.cursor.sub || 0, step.items.length - 1)];
+  const rest = active.rest ? (active.rest.endsAt - now) / 1000 : null;
+  return (
+    <div className="card accent" style={{ gap: 14, padding: 18 }}>
+      <div className="row between"><span className="lbl" style={{ color: 'var(--ac-soft)' }}>{t('inProgress')}</span>
+        <span className="num" style={{ fontWeight: 800, color: 'var(--ac)' }}><bdi dir="ltr">{fmtClock((now - active.startedAt) / 1000)}</bdi></span></div>
+      <div className="row" style={{ gap: 14 }}>
+        <span className="daytag" style={{ background: day.color, width: 56, height: 56, minWidth: 56, fontSize: 26, borderRadius: 16 }}>{day.id}</span>
+        <div className="grow"><div className="wrap" style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.15 }}>{tx(day.title, lang)}</div>
+          {cur && <div className="wrap exn" style={{ fontSize: 15, color: 'var(--ac-soft)', marginTop: 2 }}>{cur.name}</div>}</div>
       </div>
+      {rest != null && rest > 0 && <div className="row between" style={{ fontWeight: 800 }}><span>{t('restTitle')}</span><span className="num" style={{ color: 'var(--ac)', fontSize: 22 }}><bdi dir="ltr">{fmtClock(rest)}</bdi></span></div>}
+      <button className="btn big" onClick={onOpen}>{t('resume')}</button>
     </div>
   );
 }

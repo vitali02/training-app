@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { estimateMinutes } from '../lib/estimate.js';
 import { useStore } from '../store.jsx';
-import { Icon, Sheet, Stepper } from '../components.jsx';
+import { Icon, Sheet, Stepper, useBack, BackButton } from '../components.jsx';
 import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
 import { allItems } from '../lib/seed.js';
 import { buildLibrary, GROUPS } from '../data/library.js';
@@ -132,6 +132,7 @@ function DayEditor({ dayId, onClose }) {
     onClose();
   };
   const close = () => { if (!dirty || confirm(t('discardConfirm'))) onClose(); };
+  useBack(close);
   const removeDay = () => {
     if (!confirm(t('deleteDayConfirm'))) return;
     saveProgram({ ...program, days: program.days.filter(d => d.id !== dayId) });
@@ -191,7 +192,7 @@ function DayEditor({ dayId, onClose }) {
   return (
     <div className="overlay" onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
       <div className="wtop">
-        <button className="ib" aria-label={t('close')} onClick={close}><Icon name="x" /></button>
+        <BackButton label={t('back')} onClick={close} />
         <div className="wtitle">{t('editWorkout')}</div>
         <button className="btn" style={{ width: 'auto', height: 44, fontSize: 16, padding: '0 18px' }} disabled={!dirty} onClick={save}>{t('save')}</button>
       </div>

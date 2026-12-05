@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Icon, Ring, Stepper, useNow } from '../components.jsx';
+import { Icon, Ring, Stepper, useNow, useBack, BackButton } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { PRESETS, phasesOf, elapsedOf, stateAt, describe } from '../lib/timerEngine.js';
 import { signal } from '../lib/sound.js';
@@ -19,6 +19,8 @@ export default function TimerScreen({ cfg: preset, title, onDone, onClose }) {
   const el = elapsedOf(run, now);
   const st = run ? stateAt(phases, el) : null;
   const last = useRef({});
+  // back: closes the setup screen; a running timer is stopped with "Finish" or ✕ only
+  useBack(() => { if (!run) onClose(); });
 
   useEffect(() => {
     try { run ? localStorage.setItem(LS, JSON.stringify({ cfg, run, rounds })) : localStorage.removeItem(LS); } catch { /* ignore */ }
@@ -49,7 +51,7 @@ export default function TimerScreen({ cfg: preset, title, onDone, onClose }) {
     return (
       <div className="overlay" style={{ zIndex: 45 }}>
         <div className="screen full">
-          <div className="row between"><h1 className="wrap">{title || t('timer')}</h1><button className="ib" aria-label={t('close')} onClick={onClose}><Icon name="x" /></button></div>
+          <div className="row" style={{ gap: 12 }}><BackButton label={t('back')} onClick={onClose} /><h1 className="wrap">{title || t('timer')}</h1></div>
           {!preset && (
             <div className="chips">{MODES.map(m => <button key={m} className={'chip' + (cfg.mode === m ? ' on' : '')} onClick={() => setCfg(PRESETS[m])}>{t(m)}</button>)}</div>
           )}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Icon } from '../components.jsx';
+import { Icon, useBack, BackButton } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { allItems } from '../lib/seed.js';
 import { effItem, entryOf, sessionStats } from '../lib/session.js';
@@ -34,6 +34,8 @@ export default function Summary({ sessionId, onClose }) {
     }).filter(Boolean);
   }, [session, sessions, day]);
 
+  const backRef = { fn: null };
+  useBack(() => backRef.fn && backRef.fn());
   if (!session) return null;
   const stats = sessionStats(session, day);
   const judged = rows.filter(r => r.hit != null);
@@ -46,6 +48,7 @@ export default function Summary({ sessionId, onClose }) {
     onClose();
   };
   const back = () => { saveSession({ ...session, cursor: { ...session.cursor, finished: false } }); onClose(); };
+  backRef.fn = isActive ? back : onClose;
 
   return (
     <div className="overlay">
@@ -53,7 +56,7 @@ export default function Summary({ sessionId, onClose }) {
         <div className="row between">
           <div className="grow"><div className="lbl num">{new Date(session.startedAt).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB')} · {fmtClock(dur)}</div>
             <h1 className="wrap">{t('summaryDone', { x: `${day.id} · ${tx(day.title, lang)}` })}</h1></div>
-          {!isActive && <button className="ib" aria-label={t('close')} onClick={onClose}><Icon name="x" /></button>}
+          {!isActive && <BackButton label={t('back')} onClick={onClose} />}
         </div>
         <div className="grid3">
           {[

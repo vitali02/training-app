@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Icon } from '../components.jsx';
+import { Icon, useBack, BackButton } from '../components.jsx';
 import { tx } from '../lib/i18n.js';
 import { cueFor, videoUrl } from '../data/cues.js';
 import { itemHistory, computeTarget, fmtW, e1rm } from '../lib/targets.js';
@@ -27,6 +27,7 @@ export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, on
     || program.days.find(d => allItems(d).some(i => i.id === itemId)) || program.days.find(d => d.id === dayId) || program.days[0];
   const item = given || allItems(day).find(i => i.id === itemId);
   const [tab, setTab] = useState(tab0 || 'cues');
+  useBack(onClose);
   if (!item) return null;
   const cue = cueFor(item);
   const c = cue && (cue[lang] || cue.en);
@@ -42,10 +43,10 @@ export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, on
   return (
     <div className="overlay" style={{ zIndex: 42 }}>
       <div className="screen full">
-        <div className="row between" style={{ alignItems: 'flex-start' }}>
+        <div className="row" style={{ alignItems: 'flex-start', gap: 12 }}>
+          <BackButton label={t('back')} onClick={onClose} />
           <div className="grow"><div className="lbl">{day.id} · {tx(day.title, lang)}</div><h1 className="exname">{item.name}</h1>
             {item.note && <div className="lbl">{tx(item.note, lang)}</div>}</div>
-          <button className="ib" aria-label={t('close')} onClick={onClose}><Icon name="x" /></button>
         </div>
         <div className="seg2">
           <button className={tab === 'cues' ? 'on' : ''} onClick={() => setTab('cues')}>{t('cues')}</button>

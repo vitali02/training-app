@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Icon, Sheet, Stepper, Ring, useNow, useUi } from '../components.jsx';
+import { Icon, Sheet, Stepper, Ring, useNow, useUi, useBack } from '../components.jsx';
 import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
 import { stepsOf } from '../lib/seed.js';
 import { fmtW, warmupLadder, itemHistory } from '../lib/targets.js';
@@ -47,6 +47,7 @@ export default function Workout({ onMinimize, onFinish }) {
   const [sheet, setSheet] = useState(null); // 'exit' | 'overview' | {edit}
   const [restHidden, setRestHidden] = useState(false);
   const update = (fn) => saveSession(fn(session));
+  useBack(() => { if (session.rest && !restHidden) setRestHidden(true); else onMinimize(); });
 
   const ci = Math.min(session.cursor.step, steps.length - 1);
   const step = steps[ci];
