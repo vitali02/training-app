@@ -35,7 +35,15 @@ const paths = {
   trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
   up: <path d="M12 19V5M5 12l7-7 7 7" />,
   arrowDown: <path d="M12 5v14M5 12l7 7 7-7" />,
-  equal: <path d="M5 9h14M5 15h14" />
+  equal: <path d="M5 9h14M5 15h14" />,
+  barbell: <path d="M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8" />,
+  legs: <path d="M9 3l1 7-3 5 2 6M15 3l-1 7 3 5-2 6" />,
+  pulse: <path d="M3 12h4l2-4 3 8 2-4h7" />,
+  pullbar: <path d="M3 4h18M7 4v5l5 3 5-3V4M12 12v8M9 20h6" />,
+  handstand: <><circle cx="12" cy="17" r="2" /><path d="M12 15V6M8 21l4-4 4 4M9 3l3 3 3-3" /></>,
+  bolt: <path d="M13 2L4 14h7l-1 8 9-12h-7z" />,
+  trophy: <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 20h8" />,
+  trend: <path d="M3 17l6-6 4 4 7-7M15 8h5v5" />
 };
 
 export function Icon({ name, size = 20, stroke = 2.2, className, style }) {
@@ -139,14 +147,14 @@ export function Stepper({ label, value, onChange, step = 1, min = 0, decimals = 
   );
 }
 
-export function Ring({ frac, size = 280, stroke = 16, color = 'var(--ac)', children, label }) {
+export function Ring({ frac, size = 280, stroke = 16, color = 'var(--day)', track = 'var(--s2)', children, label }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const f = Math.max(0, Math.min(1, frac));
   return (
     <div className="ringwrap">
       <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--s2)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - f)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>
@@ -217,10 +225,24 @@ export function ExerciseAnim({ srcs, size = 64, onClick, label, radius = 14 }) {
     return () => clearInterval(id);
   }, [srcs]);
   if (!srcs || !ok) return null;
-  const box = { width: size === 'full' ? '100%' : size, aspectRatio: size === 'full' ? '4 / 3' : '1', minWidth: size === 'full' ? undefined : size, borderRadius: radius, overflow: 'hidden', background: '#fff', position: 'relative', display: 'block' };
+  const full = size === 'full';
+  // dark frame so the white photo background doesn't glare on the dark screen
+  const box = { width: full ? '100%' : size, aspectRatio: full ? '3 / 2' : '1', minWidth: full ? undefined : size, borderRadius: radius, overflow: 'hidden', background: 'var(--s3)', padding: full ? 6 : 4, position: 'relative', display: 'block' };
+  const inner = { position: 'relative', width: '100%', height: '100%', borderRadius: Math.max(6, radius - 4), overflow: 'hidden' };
   const img = (i) => <img key={i} src={srcs[i]} alt={i === 0 ? label : ''} onError={() => setOk(false)} loading="lazy"
-    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', opacity: f === i ? 1 : 0, transition: 'opacity .25s' }} />;
+    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(.84) saturate(.85)', opacity: f === i ? 1 : 0, transition: 'opacity .25s' }} />;
+  const content = <span style={inner}>{img(0)}{img(1)}</span>;
   return onClick
-    ? <button style={box} onClick={onClick} aria-label={label}>{img(0)}{img(1)}</button>
-    : <div style={box} role="img" aria-label={label}>{img(0)}{img(1)}</div>;
+    ? <button style={box} onClick={onClick} aria-label={label}>{content}</button>
+    : <div style={box} role="img" aria-label={label}>{content}</div>;
+}
+
+// A workout's badge: its icon (when set) on its color, else its letter
+export function DayTag({ day, size = 44, radius }) {
+  const r = radius ?? Math.round(size * 0.28);
+  return (
+    <span className="daytag" style={{ background: day.color, width: size, height: size, minWidth: size, borderRadius: r, fontSize: Math.round(size * 0.45) }} aria-label={day.id}>
+      {day.icon ? <Icon name={day.icon} size={Math.round(size * 0.55)} stroke={2.4} /> : day.id}
+    </span>
+  );
 }

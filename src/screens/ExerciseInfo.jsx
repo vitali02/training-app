@@ -16,8 +16,8 @@ function Spark({ values }) {
   const pts = values.map((v, i) => [pad + (i * (w - 2 * pad)) / (values.length - 1), h - pad - ((v - min) / span) * (h - 2 * pad)]);
   return (
     <svg className="spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label="progress">
-      <polyline points={pts.map(p => p.join(',')).join(' ')} fill="none" stroke="var(--ac)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-      {pts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="4" fill="var(--ac)" />)}
+      <polyline points={pts.map(p => p.join(',')).join(' ')} fill="none" stroke="var(--day)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+      {pts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="4" fill="var(--day)" />)}
     </svg>
   );
 }
@@ -63,7 +63,7 @@ export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, on
             )}
             {c ? (
               <div className="card cue">
-                <div><h3 style={{ color: 'var(--ac)' }}>✓ {t('doIt')}</h3><p>{c.do}</p></div>
+                <div><h3 style={{ color: 'var(--day)' }}>✓ {t('doIt')}</h3><p>{c.do}</p></div>
                 <div><h3 style={{ color: 'var(--warn)' }}>✗ {t('mistakes')}</h3><p>{c.err}</p></div>
                 {c.stop && c.stop !== '—' && <div><h3 style={{ color: 'var(--danger)' }}>■ {t('stopIf')}</h3><p>{c.stop}</p></div>}
               </div>
@@ -73,7 +73,7 @@ export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, on
         )}
         {tab === 'hist' && (
           <>
-            {tg && tg.dir !== 'none' && <div className="card accent"><span className="lbl" style={{ color: 'var(--ac-soft)' }}>{t('nextTarget')}</span><span className="target num"><bdi dir="ltr">{targetText(item, tg, t)}</bdi></span></div>}
+            {tg && tg.dir !== 'none' && <div className="card accent"><span className="lbl" style={{ color: 'var(--day-soft)' }}>{t('nextTarget')}</span><span className="target num"><bdi dir="ltr">{targetText(item, tg, t)}</bdi></span></div>}
             {series.length > 1 && <div className="card"><span className="lbl">{t('progress')}</span><Spark values={series} />
               {best && <span className="lbl num">{t('best')}: <bdi dir="ltr">{fmtW(best.w)} × {best.reps} (e1RM {Math.round(e1rm(best.w, best.reps))})</bdi></span>}</div>}
             {hist.length === 0 && <div className="empty">{t('noHistory')}</div>}

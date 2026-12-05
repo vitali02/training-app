@@ -1,7 +1,7 @@
 // Seed program, taken from the Google Sheet "תוכנית אימונים – כוח · שליטה · כושר".
 // Bump PLAN_VERSION when this file changes so the stored program is refreshed
 // (only if the user has not edited the program in the app).
-export const PLAN_VERSION = 4;
+export const PLAN_VERSION = 5;
 
 // Things to bring from home (shown as a reminder on the Home screen)
 export const BRING = ['band', 'jumprope', 'foamroller', 'abwheel'];
@@ -24,7 +24,7 @@ const B = (he, en, min, items) => ({ title: { he, en }, min, items });
 
 export const DAYS = [
   {
-    id: 'A', title: { he: 'PUSH + עמידת ידיים', en: 'PUSH + Handstand' }, color: '#FFA24C',
+    id: 'A', icon: 'barbell', title: { he: 'PUSH + עמידת ידיים', en: 'PUSH + Handstand' }, color: '#FFA24C',
     focus: { he: 'חזה · כתפיים · עמידת ידיים', en: 'Chest · shoulders · handstand' },
     blocks: [
       B('חימום', 'Warm-up', 10, [
@@ -53,7 +53,7 @@ export const DAYS = [
     ]
   },
   {
-    id: 'B', title: { he: 'LOWER – ידידותי לברך', en: 'LOWER – knee friendly' }, color: '#6BB8FF',
+    id: 'B', icon: 'legs', title: { he: 'LOWER – ידידותי לברך', en: 'LOWER – knee friendly' }, color: '#6BB8FF',
     focus: { he: 'ירך אחורית · ישבן · ניידות ירך', en: 'Hamstrings · glutes · hip mobility' },
     blocks: [
       B('חימום', 'Warm-up', 10, [
@@ -80,7 +80,7 @@ export const DAYS = [
     ]
   },
   {
-    id: 'C', title: { he: 'אירובי + גמישות', en: 'Aerobic + flexibility' }, color: '#4CD6A4',
+    id: 'C', icon: 'pulse', title: { he: 'אירובי + גמישות', en: 'Aerobic + flexibility' }, color: '#4CD6A4',
     focus: { he: 'סיבולת לב-ריאה · גמישות', en: 'Aerobic base · flexibility' },
     blocks: [
       B('חימום', 'Warm-up', 5, [
@@ -108,7 +108,7 @@ export const DAYS = [
     ]
   },
   {
-    id: 'D', title: { he: 'PULL + שליטה גופנית', en: 'PULL + Body control' }, color: '#C49BFF',
+    id: 'D', icon: 'pullbar', title: { he: 'PULL + שליטה גופנית', en: 'PULL + Body control' }, color: '#C49BFF',
     focus: { he: 'גב · ביצפס · שליטה גופנית', en: 'Back · biceps · body control' },
     blocks: [
       B('חימום', 'Warm-up', 10, [
@@ -136,7 +136,7 @@ export const DAYS = [
     ]
   },
   {
-    id: 'E', title: { he: 'SKILL & CONDITIONING', en: 'SKILL & CONDITIONING' }, color: '#FF6B9A',
+    id: 'E', icon: 'handstand', title: { he: 'SKILL & CONDITIONING', en: 'SKILL & CONDITIONING' }, color: '#FF6B9A',
     focus: { he: 'עמידת ידיים · קונדישנינג · ליבה', en: 'Handstand · conditioning · core' },
     blocks: [
       B('חימום', 'Warm-up', 8, [

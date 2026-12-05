@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useStore } from './store.jsx';
-import { Icon, Toast, UiCtx, useNow, runBack } from './components.jsx';
+import { Icon, Toast, UiCtx, useNow, runBack, DayTag } from './components.jsx';
 import { login } from './lib/firebase.js';
 import { fmtClock } from './lib/i18n.js';
 import { signal } from './lib/sound.js';
@@ -181,7 +181,7 @@ function MiniBar({ onOpen }) {
   const left = r ? (r.endsAt - now) / 1000 : null;
   return (
     <button className="minibar" onClick={onOpen}>
-      <span className="daytag" style={{ background: day?.color, width: 36, height: 36, minWidth: 36, fontSize: 16 }}>{active.dayId}</span>
+      {day ? <DayTag day={day} size={36} /> : null}
       <span className="grow" style={{ textAlign: 'start' }}>
         <span style={{ display: 'block', fontWeight: 800 }}>{t('resume')}</span>
         <span className="lbl num">{fmtClock((now - active.startedAt) / 1000)}{r && left > 0 ? ` · ${t('rest')} ${fmtClock(left)}` : ''}</span>

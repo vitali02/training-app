@@ -54,7 +54,7 @@ export default function Improvements() {
           {!isOpen(f) && <span className="lbl">· {t('st_' + (f.status || 'open'))}</span>}
           {!f.synced && <span className="lbl">· ⟳</span>}
         </div>
-        {f.claudeNote && <div className="lbl wrap" style={{ marginTop: 4, color: 'var(--ac-soft)' }}>{t('claudeNote')}: {f.claudeNote}</div>}
+        {f.claudeNote && <div className="lbl wrap" style={{ marginTop: 4, color: 'var(--day-soft)' }}>{t('claudeNote')}: {f.claudeNote}</div>}
       </div>
     </div>
   );

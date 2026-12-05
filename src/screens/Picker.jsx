@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { estimateMinutes } from '../lib/estimate.js';
 import { useStore, nextDayId, lastDone, queueOrder } from '../store.jsx';
 import { activeProgramOf, programDays, singleDays } from '../lib/programs.js';
-import { Icon, useUi, useBack, BackButton } from '../components.jsx';
+import { Icon, useUi, useBack, BackButton, DayTag } from '../components.jsx';
 import { tx } from '../lib/i18n.js';
 import { newSession, anyLogged } from '../lib/session.js';
 import { EQUIPMENT } from '../data/plan.js';
@@ -82,13 +82,13 @@ export default function Picker({ onClose, onStarted, switching }) {
           const last = lastDone(sessions, d.id);
           const skipped = !last || last.startedAt < weekAgo;
           return (
-            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === (picked?.dayId || nextId) ? { outline: '2px solid var(--ac)' } : null}>
-              <span className="daytag" style={{ background: d.color }}>{d.id}</span>
+            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === (picked?.dayId || nextId) ? { outline: '2px solid var(--day)' } : null}>
+              <DayTag day={d} />
               <span className="grow">
                 <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
                 <span className="lbl">{estimateMinutes(d)} {t('min')}{last ? ` · ${relDays(t, last.startedAt)}` : ''}</span>
               </span>
-              {d.id === nextId ? <span className="tag" style={{ background: 'var(--ac)' }}>{t('recommended')}</span>
+              {d.id === nextId ? <span className="tag" style={{ background: 'var(--day)' }}>{t('recommended')}</span>
                 : skipped && last ? <span className="lbl">⟲</span> : null}
             </button>
           );
@@ -98,13 +98,13 @@ export default function Picker({ onClose, onStarted, switching }) {
           const last = lastDone(sessions, d.id);
           const skipped = !last || last.startedAt < weekAgo;
           return (
-            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === (picked?.dayId || nextId) ? { outline: '2px solid var(--ac)' } : null}>
-              <span className="daytag" style={{ background: d.color }}>{d.id}</span>
+            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === (picked?.dayId || nextId) ? { outline: '2px solid var(--day)' } : null}>
+              <DayTag day={d} />
               <span className="grow">
                 <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
                 <span className="lbl">{estimateMinutes(d)} {t('min')}{last ? ` · ${relDays(t, last.startedAt)}` : ''}</span>
               </span>
-              {d.id === nextId ? <span className="tag" style={{ background: 'var(--ac)' }}>{t('recommended')}</span>
+              {d.id === nextId ? <span className="tag" style={{ background: 'var(--day)' }}>{t('recommended')}</span>
                 : skipped && last ? <span className="lbl">⟲</span> : null}
             </button>
           );
@@ -116,13 +116,13 @@ export default function Picker({ onClose, onStarted, switching }) {
           const last = lastDone(sessions, d.id);
           const skipped = !last || last.startedAt < weekAgo;
           return (
-            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === (picked?.dayId || nextId) ? { outline: '2px solid var(--ac)' } : null}>
-              <span className="daytag" style={{ background: d.color }}>{d.id}</span>
+            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === (picked?.dayId || nextId) ? { outline: '2px solid var(--day)' } : null}>
+              <DayTag day={d} />
               <span className="grow">
                 <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
                 <span className="lbl">{estimateMinutes(d)} {t('min')}{last ? ` · ${relDays(t, last.startedAt)}` : ''}</span>
               </span>
-              {d.id === nextId ? <span className="tag" style={{ background: 'var(--ac)' }}>{t('recommended')}</span>
+              {d.id === nextId ? <span className="tag" style={{ background: 'var(--day)' }}>{t('recommended')}</span>
                 : skipped && last ? <span className="lbl">⟲</span> : null}
             </button>
           );

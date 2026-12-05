@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { estimateMinutes } from '../lib/estimate.js';
 import { useStore } from '../store.jsx';
-import { Icon, Sheet, Stepper, useBack, BackButton } from '../components.jsx';
+import { Icon, Sheet, Stepper, useBack, BackButton, DayTag } from '../components.jsx';
 import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
 import { allItems } from '../lib/seed.js';
 import { buildLibrary, GROUPS } from '../data/library.js';
@@ -36,7 +36,7 @@ export default function Plan() {
 
   const DayRow = ({ d }) => (
     <button className="li" onClick={() => setEditing(d.id)}>
-      <span className="daytag" style={{ background: d.color }}>{d.id}</span>
+      <DayTag day={d} />
       <span className="grow">
         <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
         <span className="lbl">{allItems(d).length} {t('exercises')} · {estimateMinutes(d)} {t('min')}</span>
@@ -54,10 +54,10 @@ export default function Plan() {
       {program.programs.map(pr => {
         const isActive = pr.id === program.activeProgram;
         return (
-          <div key={pr.id} className="card" style={{ padding: 12, gap: 8, outline: isActive ? '2px solid var(--ac)' : undefined }}>
+          <div key={pr.id} className="card" style={{ padding: 12, gap: 8, outline: isActive ? '2px solid var(--day)' : undefined }}>
             <div className="row" style={{ padding: '2px 4px' }}>
               <span className="grow wrap" style={{ fontWeight: 800, fontSize: 17 }}>{tx(pr.name, lang)}</span>
-              {isActive ? <span className="tag" style={{ background: 'var(--ac)' }}>{t('activeBadge')}</span>
+              {isActive ? <span className="tag" style={{ background: 'var(--day)' }}>{t('activeBadge')}</span>
                 : <button className="chip" style={{ height: 32 }} onClick={() => saveProgram({ ...program, activeProgram: pr.id })}>{t('makeActive')}</button>}
               <button className="ib s2" style={{ width: 36, height: 36, minWidth: 36 }} aria-label={t('programName')} onClick={() => setProgSheet(pr.id)}><Icon name="dots" size={18} /></button>
             </div>
@@ -198,7 +198,7 @@ function DayEditor({ dayId, onClose }) {
       </div>
       <div ref={scroller} className="screen full" style={{ paddingTop: 4, touchAction: drag ? 'none' : undefined, userSelect: 'none', WebkitUserSelect: 'none' }}>
         <div className="row" style={{ gap: 12 }}>
-          <span className="daytag" style={{ background: day.color }}>{day.id}</span>
+          <DayTag day={day} />
           <label className="field grow"><span className="lbl">{t('workoutName')}</span>
             <input value={tx(day.title, lang)} onChange={e => change(d => { d.title = { ...d.title, [lang]: e.target.value }; return d; })} /></label>
         </div>
@@ -222,9 +222,9 @@ function DayEditor({ dayId, onClose }) {
               const showLine = drag && drag.to.bi === bi && drag.to.ii === ii && !isDragged;
               return (
                 <div key={it.id + ii}>
-                  {showLine && <div style={{ height: 3, borderRadius: 2, background: 'var(--ac)', margin: '2px 0 6px' }} />}
+                  {showLine && <div style={{ height: 3, borderRadius: 2, background: 'var(--day)', margin: '2px 0 6px' }} />}
                   <div ref={el => (rows.current[`${bi}:${ii}`] = el)} className="li"
-                    style={{ padding: '8px 8px 8px 12px', gap: 8, marginInlineStart: it.link ? 18 : 0, borderInlineStart: it.link ? '3px solid var(--ac)' : undefined,
+                    style={{ padding: '8px 8px 8px 12px', gap: 8, marginInlineStart: it.link ? 18 : 0, borderInlineStart: it.link ? '3px solid var(--day)' : undefined,
                       transform: isDragged ? `translateY(${drag.y - drag.startY + drag.scroll - drag.startScroll}px)` : undefined, zIndex: isDragged ? 5 : undefined, position: 'relative',
                       boxShadow: isDragged ? '0 8px 24px rgba(0,0,0,.5)' : undefined, opacity: isDragged ? 0.95 : 1 }}>
                     <button className="grow" style={{ textAlign: 'start', minWidth: 0 }} onClick={() => setSheet({ item: { bi, ii } })}>
@@ -239,7 +239,7 @@ function DayEditor({ dayId, onClose }) {
                 </div>
               );
             })}
-            {drag && drag.to.bi === bi && drag.to.ii === b.items.length && <div style={{ height: 3, borderRadius: 2, background: 'var(--ac)' }} />}
+            {drag && drag.to.bi === bi && drag.to.ii === b.items.length && <div style={{ height: 3, borderRadius: 2, background: 'var(--day)' }} />}
             <button className="btn ghost" style={{ minHeight: 44, borderStyle: 'dashed' }} onClick={() => setSheet({ add: bi })}>+ {t('addExercise')}</button>
           </div>
         ))}
@@ -364,7 +364,7 @@ function LibrarySheet({ library, onClose, onPick }) {
             {list.map(x => (
               <button key={x.id} className="li" style={{ background: 'var(--s2)' }} onClick={() => onPick(x)}>
                 <span className="grow"><span className="t wrap exn" style={{ display: 'block' }}>{x.name}</span><span className="lbl">{t('kind_' + x.kind)}</span></span>
-                <span style={{ fontSize: 22, color: 'var(--ac)' }}>+</span>
+                <span style={{ fontSize: 22, color: 'var(--day)' }}>+</span>
               </button>
             ))}
             {list.length === 0 && <button className="btn ghost" onClick={() => { setManual(true); setName(q); }}>+ {t('manualAdd')}: {q}</button>}

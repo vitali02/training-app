@@ -30,7 +30,7 @@ export default function Settings() {
   const Toggle = ({ on, onClick, label }) => (
     <button className="li" onClick={onClick} aria-pressed={on}>
       <span className="grow t">{label}</span>
-      <span style={{ width: 52, height: 30, borderRadius: 15, background: on ? 'var(--ac)' : 'var(--s3)', position: 'relative', transition: '.2s' }}>
+      <span style={{ width: 52, height: 30, borderRadius: 15, background: on ? 'var(--day)' : 'var(--s3)', position: 'relative', transition: '.2s' }}>
         <span style={{ position: 'absolute', top: 3, insetInlineStart: on ? 25 : 3, width: 24, height: 24, borderRadius: 12, background: on ? '#0F1114' : 'var(--mu)', transition: '.2s' }} />
       </span>
     </button>

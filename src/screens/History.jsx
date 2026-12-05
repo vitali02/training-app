@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Sheet, useUi, Icon } from '../components.jsx';
+import { Sheet, useUi, Icon, DayTag } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { allItems } from '../lib/seed.js';
 import { effItem, entryOf, sessionStats, sessionDay } from '../lib/session.js';
@@ -35,7 +35,7 @@ export default function History() {
         const st = sessionStats(s, d);
         return (
           <button key={s.id} className="li" onClick={() => setOpen(s.id)}>
-            <span className="daytag" style={{ background: d.color }}>{d.id}</span>
+            <DayTag day={d} />
             <span className="grow">
               <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
               <span className="lbl num">{when(s)}{s.durationSec ? ` · ${t('minutes', { n: Math.round(s.durationSec / 60) })}` : ''} · {st.sets} {t('sets')}{s.deload ? ` · ${t('deloadBadge')}` : ''}{s.rating ? ` · ${s.rating}/5` : ''}</span>
@@ -90,7 +90,7 @@ function Records({ when }) {
         <span className="t wrap exn" style={{ display: 'block' }}>{e.item.name}</span>
         <span className="lbl num"><bdi dir="ltr">{setText(e.item, e.prev)} → {setText(e.item, e.set)}</bdi> · {when(e.session)}</span>
       </span>
-      {e.gain > 0 && <span className="num nw" style={{ fontWeight: 900, color: 'var(--ac)' }}><bdi dir="ltr">+{Math.round(e.gain * 100)}%</bdi></span>}
+      {e.gain > 0 && <span className="num nw" style={{ fontWeight: 900, color: 'var(--day)' }}><bdi dir="ltr">+{Math.round(e.gain * 100)}%</bdi></span>}
     </div>
   ));
 }

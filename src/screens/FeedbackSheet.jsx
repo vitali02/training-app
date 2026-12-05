@@ -29,9 +29,9 @@ export default function FeedbackSheet({ ctx, onClose }) {
   return (
     <Sheet onClose={onClose} label={t('fbTitle')}>
       {restLeft != null && (
-        <div className="row" style={{ background: 'var(--ac-deep)', borderRadius: 12, padding: '8px 12px' }}>
-          <span className="grow" style={{ color: 'var(--ac-soft)', fontWeight: 700 }}>{t('fbRestRunning')}</span>
-          <span className="num" style={{ fontWeight: 900, color: 'var(--ac)' }}>{fmtClock(restLeft)}</span>
+        <div className="row" style={{ background: 'var(--day-deep)', borderRadius: 12, padding: '8px 12px' }}>
+          <span className="grow" style={{ color: 'var(--day-soft)', fontWeight: 700 }}>{t('fbRestRunning')}</span>
+          <span className="num" style={{ fontWeight: 900, color: 'var(--day)' }}>{fmtClock(restLeft)}</span>
         </div>
       )}
       <div className="row between"><h2>{t('fbTitle')}</h2><button className="link" onClick={() => { onClose(); ui.setTab('improve'); }}>{t('fbList')}</button></div>

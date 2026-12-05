@@ -42,7 +42,7 @@ export default function Summary({ sessionId, onClose }) {
   const prCount = rows.filter(r => r.pr).length;
   useEffect(() => {
     if (!prCount || !session || session.status !== 'active') return;
-    signal('end', { muted: false, vib: true });
+    signal('pr', { muted: false, vib: true }); // double short buzz for a record
   }, [prCount > 0]);
   if (!session) return null;
   const stats = sessionStats(session, day);
@@ -80,7 +80,7 @@ export default function Summary({ sessionId, onClose }) {
         {prs.map(r => (
           <div key={r.it.id} className="card accent pr-pop" style={{ flexDirection: 'row', alignItems: 'center' }}>
             <span style={{ fontSize: 26 }}>🏆</span>
-            <div><div style={{ fontWeight: 800 }}>{t('newPR')}</div><div className="num lbl" style={{ color: 'var(--ac-soft)' }}><bdi dir="ltr">{r.it.name} · {setText(r.it, r.pr)}</bdi></div></div>
+            <div><div style={{ fontWeight: 800 }}>{t('newPR')}</div><div className="num lbl" style={{ color: 'var(--day-soft)' }}><bdi dir="ltr">{r.it.name} · {setText(r.it, r.pr)}</bdi></div></div>
           </div>
         ))}
         {rows.length > 0 && (
@@ -90,7 +90,7 @@ export default function Summary({ sessionId, onClose }) {
               <div key={r.it.id} className="r num">
                 <span className="wrap exn" style={{ fontWeight: 700 }}>{r.it.name}{r.hit ? ' ✓' : ''}</span>
                 <span className="wrap"><bdi dir="ltr">{r.it.kind === 'weighted' ? `${r.it.load === 'added' ? '+' : ''}${r.sets.map(s => s.w).filter((v, i, a) => a.indexOf(v) === i).join('/')} × ${r.sets.map(s => s.reps).join(',')}` : r.it.kind === 'time' ? `${r.sets.map(s => s.sec).join(', ')} s` : r.sets.map(s => s.reps).join(', ')}</bdi></span>
-                <span className="wrap" style={{ color: r.next?.dir === 'up' ? 'var(--ac)' : r.next?.dir === 'down' ? 'var(--warn)' : undefined }}>
+                <span className="wrap" style={{ color: r.next?.dir === 'up' ? 'var(--day)' : r.next?.dir === 'down' ? 'var(--warn)' : undefined }}>
                   <bdi dir="ltr">{r.next ? (r.next.dir === 'up' ? '↑ ' : r.next.dir === 'down' ? '↓ ' : '= ') + targetText(r.it, r.next, t) : '—'}</bdi>
                 </span>
               </div>
@@ -128,7 +128,7 @@ function ScoreCard({ sc, t }) {
         <span style={{ fontWeight: 800, fontSize: 17 }}>{t('scoreTitle')}</span>
         {sc.targets != null && <span className="lbl num">{t('scoreTargets')} <bdi dir="ltr">{Math.round(sc.targets * 100)}%</bdi></span>}
         <span className="lbl num">{t('scoreDone')} <bdi dir="ltr">{Math.round(sc.completion * 100)}%</bdi></span>
-        {sc.prs > 0 && <span className="lbl num" style={{ color: 'var(--ac)' }}>🏆 {sc.prs} {t('newPR')}</span>}
+        {sc.prs > 0 && <span className="lbl num" style={{ color: 'var(--day)' }}>🏆 {sc.prs} {t('newPR')}</span>}
       </div>
     </div>
   );

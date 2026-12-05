@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore, nextDayId, lastDone, queueOrder } from '../store.jsx';
 import { estimateMinutes } from '../lib/estimate.js';
-import { useUi, Icon, useNow, useSwipe } from '../components.jsx';
+import { useUi, Icon, useNow, useSwipe, DayTag } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { allItems, bringOf, stepsOf } from '../lib/seed.js';
 import { sessionDay, substitutions, effItem } from '../lib/session.js';
@@ -10,7 +10,8 @@ import { targetText } from './Workout.jsx';
 import { useStart, OUTDOOR } from './Picker.jsx';
 import { autoDeload } from '../lib/deload.js';
 import { singleDays } from '../lib/programs.js';
-import { weekStats, thenVsNow } from '../lib/motivation.js';
+import { weekStats, thenVsNow, prEvents } from '../lib/motivation.js';
+import { dayVars } from '../lib/color.js';
 import { fmtW } from '../lib/targets.js';
 
 export function relDays(t, ms) {
@@ -43,12 +44,12 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
   const [open, setOpen] = useState(() => { try { return localStorage.getItem('ta-preview') !== '0'; } catch { return true; } });
   return (
     <div className="card accent" {...(swipe?.props || {})}
-      style={{ gap: 14, padding: 18, transform: swipe?.dx ? `translateX(${swipe.dx * 0.5}px)` : undefined, transition: swipe?.dx ? 'none' : 'transform .2s', touchAction: 'pan-y' }}>
+      style={{ ...dayVars(day.color), gap: 14, padding: 18, transform: swipe?.dx ? `translateX(${swipe.dx * 0.5}px)` : undefined, transition: swipe?.dx ? 'none' : 'transform .2s', touchAction: 'pan-y' }}>
       {dots}
       <div className="row" style={{ gap: 14 }}>
-        <span className="daytag" style={{ background: day.color, width: 56, height: 56, minWidth: 56, fontSize: 26, borderRadius: 16 }}>{day.id}</span>
+        <DayTag day={day} size={56} radius={16} />
         <div className="grow"><div className="wrap" style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.15 }}>{tx(day.title, lang)}</div>
-          <div style={{ fontSize: 14, color: 'var(--ac-soft)', marginTop: 2 }}>{estimateMinutes(day)} {t('min')} · {items.length} {t('exercises')}</div></div>
+          <div style={{ fontSize: 14, color: 'var(--day-soft)', marginTop: 2 }}>{estimateMinutes(day)} {t('min')} · {items.length} {t('exercises')}</div></div>
       </div>
       {/* compact row: outdoor switch chip · equipment to bring · deload */}
       <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
@@ -63,17 +64,17 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
         {bring.length > 0 && <span className="minichip" style={{ color: 'var(--warn)', borderColor: 'var(--warn-line)' }} title={t('bringTitle')}>🎒 {bring.map(b => t('bring_' + b)).join(' · ')}</span>}
       </div>
       {blocks.length > 0 && (
-        <button className="row between" style={{ width: '100%', color: 'var(--ac-soft)', fontSize: 14, fontWeight: 700, padding: '2px 0' }}
+        <button className="row between" style={{ width: '100%', color: 'var(--day-soft)', fontSize: 14, fontWeight: 700, padding: '2px 0' }}
           onClick={() => setOpen(o => { try { localStorage.setItem('ta-preview', o ? '0' : '1'); } catch { /* ignore */ } return !o; })} aria-expanded={open}>
           <span>{open ? t('hidePlan') : t('showPlan')}</span>
           <Icon name="down" size={18} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />
         </button>
       )}
       {open && blocks.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid #33452A', paddingTop: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid var(--day-line)', paddingTop: 12 }}>
           {blocks.map((b, bi) => (
             <div key={bi} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span className="lbl" style={{ color: 'var(--ac-soft)', fontSize: 12, fontWeight: 700 }}>{tx(b.title, lang)}</span>
+              <span className="lbl" style={{ color: 'var(--day-soft)', fontSize: 12, fontWeight: 700 }}>{tx(b.title, lang)}</span>
               {b.shown.map(line => {
                 const it = line.it;
                 let name = line.name, right = line.right;
@@ -90,17 +91,17 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
                 return (
                   <div key={line.key} className="row between" style={{ gap: 12, alignItems: 'baseline' }}>
                     <span className={'wrap' + (line.he ? '' : ' exn')} style={{ fontSize: 15, fontWeight: 600 }}>{name}</span>
-                    {right && <span className="num" style={{ fontSize: 14, fontWeight: 800, color: 'var(--ac)', textAlign: 'end', maxWidth: '45%' }}><bdi dir="ltr">{right}</bdi></span>}
+                    {right && <span className="dig" style={{ fontSize: 17, fontWeight: 700, color: 'var(--day-soft)', textAlign: 'end', maxWidth: '45%' }}><bdi dir="ltr">{right}</bdi></span>}
                   </div>
                 );
               })}
             </div>
           ))}
-          {hidden > 0 && <span className="lbl" style={{ color: 'var(--ac-soft)' }}>{t('moreEx', { n: hidden })}</span>}
+          {hidden > 0 && <span className="lbl" style={{ color: 'var(--day-soft)' }}>{t('moreEx', { n: hidden })}</span>}
         </div>
       )}
       {!compact && <button className="btn big" onClick={onStart}>{t('start')}</button>}
-      {onReset && <button className="link" style={{ color: 'var(--ac-soft)', alignSelf: 'center' }} onClick={onReset}>{t('backToQueue')}</button>}
+      {onReset && <button className="link" style={{ color: 'var(--day-soft)', alignSelf: 'center' }} onClick={onReset}>{t('backToQueue')}</button>}
     </div>
   );
 }
@@ -126,7 +127,7 @@ export default function Home() {
   const swipe = useSwipe({ onNext: () => step(1), onPrev: () => step(-1) });
   const dots = day && order.includes(day.id) && order.length > 1 ? (
     <div className="row" style={{ justifyContent: 'center', gap: 6 }} aria-hidden="true">
-      {order.map(id => <span key={id} style={{ width: id === day.id ? 18 : 6, height: 6, borderRadius: 3, background: id === day.id ? 'var(--ac)' : '#3B5226', transition: 'width .2s' }} />)}
+      {order.map(id => <span key={id} style={{ width: id === day.id ? 18 : 6, height: 6, borderRadius: 3, background: id === day.id ? 'var(--day)' : 'var(--day-line)', transition: 'width .2s' }} />)}
     </div>
   ) : null;
   const last = lastDone(sessions);
@@ -159,7 +160,7 @@ export default function Home() {
           const dd = s && program.days.find(x => x.id === s.dayId);
           return (
             <div key={d.toISOString()} className={today ? 'today' : ''}>
-              <div className="lbl" style={today ? { color: 'var(--ac)' } : null}>{dayFmt.format(d)}</div>
+              <div className="lbl" style={today ? { color: 'var(--day)' } : null}>{dayFmt.format(d)}</div>
               {dd ? <div className="d" style={{ background: dd.color }}>{dd.id}</div> : <div style={{ fontSize: 13, color: 'var(--dim)', marginTop: 4 }}>·</div>}
             </div>
           );
@@ -191,7 +192,7 @@ export default function Home() {
       ) : (
         !day ? (
           <div className="card accent" style={{ alignItems: 'stretch' }}>
-            <span style={{ fontWeight: 700, color: 'var(--ac-soft)' }}>{t('noQueue')}</span>
+            <span style={{ fontWeight: 700, color: 'var(--day-soft)' }}>{t('noQueue')}</span>
             <button className="btn big" onClick={() => ui.open('picker')}>{t('pickTitle')}</button>
           </div>
         ) :
@@ -205,7 +206,7 @@ export default function Home() {
           }} />
       )}
       <div style={{ flex: 1, minHeight: 4 }} />
-      <ThenVsNow />
+      <Highlights />
       {lastDay && <div className="lbl">{t('last')}: {lastDay.id} · {tx(lastDay.title, lang)} · {relDays(t, last.startedAt)}{last.score ? ` · ${t('scoreShort')} ${last.score}` : ''}</div>}
 
       <button className="li" onClick={() => ui.open('timer', {})}><Icon name="timer" /><span className="t grow">{t('timerOnly')}</span><span className="lbl">EMOM · AMRAP · Tabata</span></button>
@@ -222,15 +223,15 @@ function ActiveCard({ onOpen }) {
   const cur = step?.items[Math.min(active.cursor.sub || 0, step.items.length - 1)];
   const rest = active.rest ? (active.rest.endsAt - now) / 1000 : null;
   return (
-    <div className="card accent" style={{ gap: 14, padding: 18 }}>
-      <div className="row between"><span className="lbl" style={{ color: 'var(--ac-soft)' }}>{t('inProgress')}</span>
-        <span className="num" style={{ fontWeight: 800, color: 'var(--ac)' }}><bdi dir="ltr">{fmtClock((now - active.startedAt) / 1000)}</bdi></span></div>
+    <div className="card accent" style={{ ...dayVars(day.color), gap: 14, padding: 18 }}>
+      <div className="row between"><span className="lbl" style={{ color: 'var(--day-soft)' }}>{t('inProgress')}</span>
+        <span className="num" style={{ fontWeight: 800, color: 'var(--day)' }}><bdi dir="ltr">{fmtClock((now - active.startedAt) / 1000)}</bdi></span></div>
       <div className="row" style={{ gap: 14 }}>
-        <span className="daytag" style={{ background: day.color, width: 56, height: 56, minWidth: 56, fontSize: 26, borderRadius: 16 }}>{day.id}</span>
+        <DayTag day={day} size={56} radius={16} />
         <div className="grow"><div className="wrap" style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.15 }}>{tx(day.title, lang)}</div>
-          {cur && <div className="wrap exn" style={{ fontSize: 15, color: 'var(--ac-soft)', marginTop: 2 }}>{cur.name}</div>}</div>
+          {cur && <div className="wrap exn" style={{ fontSize: 15, color: 'var(--day-soft)', marginTop: 2 }}>{cur.name}</div>}</div>
       </div>
-      {rest != null && rest > 0 && <div className="row between" style={{ fontWeight: 800 }}><span>{t('restTitle')}</span><span className="num" style={{ color: 'var(--ac)', fontSize: 22 }}><bdi dir="ltr">{fmtClock(rest)}</bdi></span></div>}
+      {rest != null && rest > 0 && <div className="row between" style={{ fontWeight: 800 }}><span>{t('restTitle')}</span><span className="num" style={{ color: 'var(--day)', fontSize: 22 }}><bdi dir="ltr">{fmtClock(rest)}</bdi></span></div>}
       <button className="btn big" onClick={onOpen}>{t('resume')}</button>
     </div>
   );
@@ -246,7 +247,7 @@ function WeekGoal() {
     <div className="row" style={{ gap: 14 }}>
       <div style={{ position: 'relative', width: 56, height: 56, minWidth: 56 }}>
         <svg viewBox="0 0 56 56" width="56" height="56"><circle cx="28" cy="28" r="22" fill="none" stroke="var(--s2)" strokeWidth="6" />
-          <circle cx="28" cy="28" r="22" fill="none" stroke="var(--ac)" strokeWidth="6" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 28 28)" /></svg>
+          <circle cx="28" cy="28" r="22" fill="none" stroke="var(--day)" strokeWidth="6" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 28 28)" /></svg>
         <div className="num" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 16 }}><bdi dir="ltr">{w.done}/{w.goal}</bdi></div>
       </div>
       <div className="grow">
@@ -257,25 +258,29 @@ function WeekGoal() {
   );
 }
 
-function ThenVsNow() {
-  const { t, program, sessions } = useStore();
-  const rows = thenVsNow(program, sessions);
-  if (!rows.length) return null;
-  const txt = (it, s) => `${it.load === 'added' ? '+' : ''}${fmtW(s.w)} × ${s.reps}`;
-  return (
-    <div className="card" style={{ gap: 8 }}>
-      <span style={{ fontWeight: 800 }}>📈 {t('progressTitle')}</span>
-      {rows.map(r => (
-        <div key={r.item.id} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <div className="row between" style={{ gap: 10 }}>
-            <span className="exn wrap" style={{ fontWeight: 700 }}>{r.item.name}</span>
-            <span className="num nw" style={{ fontWeight: 900, color: 'var(--ac)' }}><bdi dir="ltr">+{Math.round(r.gain * 100)}%</bdi></span>
-          </div>
-          <span className="lbl num"><bdi dir="ltr">{txt(r.item, r.thenSet)} → {txt(r.item, r.nowSet)}</bdi> · {r.then.session.source === 'sheet' ? t('sheetWeek', { n: r.then.session.week }) : t('weeksAgo', { n: r.weeks })}</span>
-        </div>
-      ))}
+// Two small cards that fill the bottom of Home: the latest record and the biggest gain in ~4 weeks
+function Highlights() {
+  const { t, program, sessions, lang } = useStore();
+  const pr = prEvents(program, sessions)[0];
+  const gain = thenVsNow(program, sessions, { max: 1 })[0];
+  if (!pr && !gain) return null;
+  const txt = (it, s) => (it.kind === 'weighted' ? `${it.load === 'added' ? '+' : ''}${fmtW(s.w)} × ${s.reps}` : it.kind === 'time' ? `${s.sec} s` : `× ${s.reps}`);
+  const when = (s) => (s.source === 'sheet' ? t('weekN', { n: s.week }) : new Date(s.startedAt).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'short' }));
+  const Card = ({ icon, color, label, sub, name, value }) => (
+    <div className="card" style={{ padding: 12, gap: 2, minWidth: 0 }}>
+      <div className="row" style={{ gap: 6 }}><Icon name={icon} size={18} style={{ color }} /><span className="lbl nw">{label}</span></div>
+      <span className="exn wrap" style={{ fontWeight: 800, fontSize: 15, marginTop: 4 }}>{name}</span>
+      <div className="row between" style={{ gap: 6, alignItems: 'baseline' }}>
+        <span className="dig nw" style={{ fontSize: 26, fontWeight: 700 }}><bdi dir="ltr">{value}</bdi></span>
+        <span className="lbl nw" style={{ fontSize: 12 }}>{sub}</span>
+      </div>
     </div>
   );
+  const cards = [
+    pr && <Card key="pr" icon="trophy" color="var(--warn)" label={t('lastRecord')} sub={when(pr.session)} name={pr.item.name} value={txt(pr.item, pr.set)} />,
+    gain && <Card key="g" icon="trend" color="#6BB8FF" label={t('progressTitle')} sub={gain.then.session.source === 'sheet' ? t('sinceSheet') : t('weeksAgo', { n: gain.weeks })} name={gain.item.name} value={`+${Math.round(gain.gain * 100)}%`} />
+  ].filter(Boolean);
+  return <div className={cards.length > 1 ? 'grid2' : ''} style={cards.length > 1 ? null : { display: 'flex', flexDirection: 'column' }}>{cards}</div>;
 }
 
 // The workout shown on Home (and started by the center button): the chosen one, else the next in the queue
