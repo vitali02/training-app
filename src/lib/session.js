@@ -26,7 +26,8 @@ export function effItem(item, session) {
   const sub = session?.subs?.[item.id];
   if (!sub) return item;
   if (sub.none) return { ...item, unavailable: true };
-  return { ...item, name: sub.name, kind: sub.kind, lo: sub.lo, hi: sub.hi, load: undefined, inc: undefined, isAlt: true, equip: undefined };
+  const { needs, none, ...fields } = sub;
+  return { ...item, load: undefined, inc: undefined, equip: undefined, ...fields, isAlt: true };
 }
 
 export function makeTargets(day, session, sessions) {

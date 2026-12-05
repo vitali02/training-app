@@ -57,3 +57,17 @@ test('alternatives are kept out of the real exercise history', async () => {
   const h = itemHistory('csr', [...hist, { ...s, status: 'done' }]);
   assert.equal(h[0].session.source, 'sheet');
 });
+
+test('outdoor replaces cardio machines and the kettlebell EMOM', () => {
+  const C = DAYS.find(d => d.id === 'C');
+  const E = DAYS.find(d => d.id === 'E');
+  const eq = ['bar', 'dipbars', 'bands'];
+  const sc = newSession(C, hist, { equip: eq });
+  const cardio = effItem(C.blocks[1].items[0], sc);
+  assert.ok(cardio.options.every(o => !/חתירה|אופניים/.test(o.he)));
+  const se = newSession(E, hist, { equip: eq });
+  assert.equal(effItem(E.blocks[2].items[0], se).name, 'Run intervals');
+  assert.match(effItem(E.blocks[2].items[1], se).timer.stations[0].en, /Burpees/);
+  // full gym: nothing replaced
+  assert.equal(Object.keys(newSession(C, hist).subs).length, 0);
+});

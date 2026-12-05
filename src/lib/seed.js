@@ -54,6 +54,7 @@ export function mergeSeedFields(p, days = DAYS) {
   for (const d of out.days) for (const b of d.blocks) for (const it of b.items) {
     const src = byId.get(it.id);
     if (src?.bring && !it.bring) it.bring = src.bring;
+    if (src?.equip && !it.equip) it.equip = src.equip;
   }
   out.version = PLAN_VERSION;
   return out;

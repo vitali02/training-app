@@ -3,7 +3,7 @@ import { estimateMinutes } from '../lib/estimate.js';
 import { useUi, Icon, useNow } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { allItems, bringOf, stepsOf } from '../lib/seed.js';
-import { sessionDay, substitutions } from '../lib/session.js';
+import { sessionDay, substitutions, effItem } from '../lib/session.js';
 import { computeTarget, itemHistory } from '../lib/targets.js';
 import { targetText } from './Workout.jsx';
 import { useStart, OUTDOOR } from './Picker.jsx';
@@ -22,8 +22,10 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
   // Preview: every block except the warm-up, with its exercises (cardio shows its options); max 8 lines
   const MAX = 8;
   let used = 0, hidden = 0;
+  const subs = picked?.equip ? substitutions(day, picked.equip) : {};
+  const eff = (it) => effItem(it, { subs });
   const blocks = day.blocks.filter(b => b.items.length && !b.items.every(i => i.warm)).map(b => {
-    const lines = b.items.flatMap(it => (it.kind === 'cardio'
+    const lines = b.items.map(eff).flatMap(it => (it.kind === 'cardio'
       ? it.options.map(o => ({ key: it.id + o.id, name: tx(o, lang), he: true }))
       : [{ key: it.id, it }]));
     const room = Math.max(0, MAX - used);
@@ -31,8 +33,9 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
     used += shown.length; hidden += lines.length - shown.length;
     return { title: b.title, shown };
   }).filter(b => b.shown.length);
-  const bring = bringOf(day);
-  const subs = picked?.equip ? substitutions(day, picked.equip) : {};
+  // outdoor: band alternatives need a band; machine items replaced don't need theirs
+  const outdoorBand = Object.values(subs).some(x => x.needs?.includes('bands') || /^Band /.test(x.name || ''));
+  const bring = [...new Set([...bringOf(day), ...(outdoorBand ? ['band'] : [])])];
   return (
     <div className="card accent" style={{ gap: 14, padding: 18 }}>
       <div className="row between"><span className="lbl" style={{ color: 'var(--ac-soft)' }}>{queued ? t('nextUp') : t('chosen')}</span>
@@ -57,10 +60,9 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
                 const it = line.it;
                 let name = line.name, right = line.right;
                 if (it) {
-                  const sub = subs[it.id];
-                  if (sub) {
-                    name = (it.tag ? `${it.tag} · ` : '') + (sub.none ? it.name : sub.name);
-                    right = sub.none ? t('noEquip') : `${sub.lo}-${sub.hi}`;
+                  if (it.unavailable || it.isAlt) {
+                    name = (it.tag ? `${it.tag} · ` : '') + it.name;
+                    right = it.unavailable ? t('noEquip') : it.lo != null && ['reps', 'time'].includes(it.kind) ? `${it.lo}-${it.hi}` : null;
                   } else {
                     const tg = ['weighted', 'reps', 'time'].includes(it.kind) ? computeTarget(it, itemHistory(it.id, sessions), { deload: !!deloadAuto }) : null;
                     name = (it.tag ? `${it.tag} · ` : '') + it.name;

@@ -1,7 +1,7 @@
 // Seed program, taken from the Google Sheet "תוכנית אימונים – כוח · שליטה · כושר".
 // Bump PLAN_VERSION when this file changes so the stored program is refreshed
 // (only if the user has not edited the program in the app).
-export const PLAN_VERSION = 3;
+export const PLAN_VERSION = 4;
 
 // Things to bring from home (shown as a reminder on the Home screen)
 export const BRING = ['band', 'jumprope', 'foamroller', 'abwheel'];
@@ -28,7 +28,7 @@ export const DAYS = [
     focus: { he: 'חזה · כתפיים · עמידת ידיים', en: 'Chest · shoulders · handstand' },
     blocks: [
       B('חימום', 'Warm-up', 10, [
-        P('a_bike', 'Bike / Row', '3 דק׳ קל', '3 min easy', { dur: 180, warm: true }),
+        P('a_bike', 'Bike / Row', '3 דק׳ קל', '3 min easy', { dur: 180, warm: true, equip: ['bike'] }),
         P('a_cars', 'Shoulder CARs', '1 × 5 לכל צד', '1 × 5 / side', { warm: true }),
         P('a_dislocates', 'Band Dislocates', '2 × 10', '2 × 10', { sets: 2, warm: true, cue: 'dislocates', bring: ['band'] }),
         P('a_wallslide', 'Wall Slide', '2 × 10', '2 × 10', { sets: 2, rest: 20, warm: true, cue: 'wallslide' }),
@@ -57,7 +57,7 @@ export const DAYS = [
     focus: { he: 'ירך אחורית · ישבן · ניידות ירך', en: 'Hamstrings · glutes · hip mobility' },
     blocks: [
       B('חימום', 'Warm-up', 10, [
-        P('b_bike', 'Bike', '3 דק׳ קל', '3 min easy', { dur: 180, warm: true }),
+        P('b_bike', 'Bike', '3 דק׳ קל', '3 min easy', { dur: 180, warm: true, equip: ['bike'] }),
         P('b_9090', '90/90 Hip Switch', '1 × 8 לכל צד', '1 × 8 / side', { warm: true }),
         P('b_wgs', "World's Greatest Stretch", '1 × 5 לכל צד', '1 × 5 / side', { warm: true }),
         P('b_spanish', 'Spanish Squat Hold', '2 × 30 שנ׳', '2 × 30 s', { sets: 2, dur: 30, rest: 20, warm: true, cue: 'spanish', note: { he: 'גומייה מאחורי הברכיים', en: 'band behind the knees' }, bring: ['band'] }),
@@ -88,7 +88,7 @@ export const DAYS = [
       ]),
       B('אירובי – אופציה אחת', 'Aerobic – pick one', 35, [
         {
-          id: 'cardio', name: 'Aerobic', kind: 'cardio', sets: 1, rest: 0,
+          id: 'cardio', name: 'Aerobic', kind: 'cardio', sets: 1, rest: 0, equip: ['rower', 'bike'],
           options: [
             { id: 'z2', he: 'Zone 2 – ריצה / אופניים / חתירה', en: 'Zone 2 – run / bike / row', rx: { he: '30-40 דק׳ רצוף', en: '30-40 min continuous' }, timer: { mode: 'stopwatch', cap: 2400 } },
             { id: 'n4x4', he: 'Norwegian 4×4 (אופניים / חתירה)', en: 'Norwegian 4×4 (bike / row)', rx: { he: '4 × 4 דק׳ · 3 דק׳ קל ביניהם', en: '4 × 4 min · 3 min easy between' }, timer: { mode: 'intervals', work: 240, rest: 180, rounds: 4 } },
@@ -112,7 +112,7 @@ export const DAYS = [
     focus: { he: 'גב · ביצפס · שליטה גופנית', en: 'Back · biceps · body control' },
     blocks: [
       B('חימום', 'Warm-up', 10, [
-        P('d_row', 'Row', '3 דק׳ קל', '3 min easy', { dur: 180, warm: true }),
+        P('d_row', 'Row', '3 דק׳ קל', '3 min easy', { dur: 180, warm: true, equip: ['rower'] }),
         P('scap_pullups', 'Scapular Pull-ups', '2 × 8', '2 × 8', { sets: 2, rest: 20, warm: true }),
         P('pull_apart', 'Band Pull-Apart', '2 × 15', '2 × 15', { sets: 2, rest: 20, warm: true, bring: ['band'] }),
         P('active_hang', 'Active Hang', '2 × 20 שנ׳', '2 × 20 s', { sets: 2, dur: 20, rest: 30, warm: true })
@@ -125,7 +125,7 @@ export const DAYS = [
         W('hammer', 'Hammer Curl', 2, 10, 12, 2, 60, { group: 'D2', tag: '2b', equip: ['dumbbells'] })
       ]),
       B('שליטה גופנית', 'Body control', 10, [
-        P('tgu', 'Turkish Get-up', '2 × 1 לכל צד', '2 × 1 / side', { sets: 2, rest: 45, cue: 'tgu' }),
+        P('tgu', 'Turkish Get-up', '2 × 1 לכל צד', '2 × 1 / side', { sets: 2, rest: 45, cue: 'tgu', equip: ['kettlebell'] }),
         T('lsit', 'L-Sit', 3, 10, 15, 60, { note: { he: 'מקבילים', en: 'parallel bars' } }),
         P('bear_crawl', 'Bear Crawl in place', '2 × 30 שנ׳', '2 × 30 s', { sets: 2, dur: 30, rest: 45, cue: 'bear_crawl', note: { he: '4 קדימה + 4 אחורה', en: '4 forward + 4 back' } })
       ]),
@@ -151,16 +151,16 @@ export const DAYS = [
         R('shoulder_taps', 'Wall Shoulder Taps', 3, 10, 10, 90, { note: { he: 'נגיעות', en: 'taps' } })
       ]),
       B('קונדישנינג – 2 בלוקים', 'Conditioning – 2 blocks', 16, [
-        { id: 'row_int', name: 'Row intervals', kind: 'timer', sets: 1, rest: 0, rx: { he: '8 × (30 שנ׳ חזק + 30 שנ׳ קל)', en: '8 × (30 s hard + 30 s easy)' }, timer: { mode: 'intervals', work: 30, rest: 30, rounds: 8 } },
+        { id: 'row_int', name: 'Row intervals', kind: 'timer', sets: 1, rest: 0, equip: ['rower'], rx: { he: '8 × (30 שנ׳ חזק + 30 שנ׳ קל)', en: '8 × (30 s hard + 30 s easy)' }, timer: { mode: 'intervals', work: 30, rest: 30, rounds: 8 } },
         {
-          id: 'emom8', name: 'EMOM 8 (at the pull-up bar)', kind: 'timer', sets: 1, rest: 0, cue: 'emom8',
+          id: 'emom8', name: 'EMOM 8 (at the pull-up bar)', kind: 'timer', sets: 1, rest: 0, cue: 'emom8', equip: ['kettlebell', 'bar'],
           rx: { he: 'דקה 1: KB Swing ×15 · דקה 2: מתח ×5 / Australian Row ×10', en: 'Min 1: KB Swing ×15 · Min 2: Pull-ups ×5 / Australian Row ×10' },
           timer: { mode: 'emom', minutes: 8, stations: [{ he: 'KB Swing ×15', en: 'KB Swing ×15' }, { he: 'מתח ×5 / Australian Row ×10', en: 'Pull-ups ×5 / Aus. Row ×10' }] }
         }
       ]),
       B('ליבה', 'Core', 10, [
         P('dead_bug', 'Dead Bug', '3 × 8 לכל צד', '3 × 8 / side', { sets: 3, rest: 45, cue: 'dead_bug' }),
-        P('pallof', 'Pallof Press', '2 × 10 לכל צד', '2 × 10 / side', { sets: 2, rest: 45, cue: 'pallof' }),
+        P('pallof', 'Pallof Press', '2 × 10 לכל צד', '2 × 10 / side', { sets: 2, rest: 45, cue: 'pallof', equip: ['cable'] }),
         R('ab_wheel', 'Ab Wheel Rollout', 3, 8, 8, 60, { cue: 'ab_wheel', bring: ['abwheel'] })
       ])
     ]
@@ -175,10 +175,30 @@ export const SHEET_HISTORY = {
   D: { 1: { pullups: '0 6 6 6', csr: '40 10 10 10', pullover: '10 10 10 10', hammer: '8 10 10 10' }, 2: { pullups: '5 6 6 6', csr: '42.5 10 10 10', pullover: '12 12 12', hammer: '8 12 12 12' } }
 };
 
-export const EQUIPMENT = ['barbell', 'dumbbells', 'bench', 'cable', 'bar', 'dipbars', 'bands', 'kettlebell'];
+export const EQUIPMENT = ['barbell', 'dumbbells', 'bench', 'cable', 'bar', 'dipbars', 'bands', 'kettlebell', 'rower', 'bike'];
 
 // Outdoor / partial equipment alternatives
 export const ALTERNATIVES = {
+  // cardio machines → running / bodyweight
+  a_bike: { name: 'Easy jog / brisk walk', kind: 'plain', rx: { he: '3 דק׳ קל', en: '3 min easy' }, dur: 180 },
+  b_bike: { name: 'Easy jog / brisk walk', kind: 'plain', rx: { he: '3 דק׳ קל', en: '3 min easy' }, dur: 180 },
+  d_row: { name: 'Easy jog / brisk walk', kind: 'plain', rx: { he: '3 דק׳ קל', en: '3 min easy' }, dur: 180 },
+  cardio: {
+    name: 'Aerobic (outdoor)', kind: 'cardio',
+    options: [
+      { id: 'z2', he: 'Zone 2 – ריצה', en: 'Zone 2 – run', rx: { he: '30-40 דק׳ רצוף', en: '30-40 min continuous' }, timer: { mode: 'stopwatch', cap: 2400 } },
+      { id: 'n4x4', he: 'Norwegian 4×4 – ריצה / עלייה', en: 'Norwegian 4×4 – run / hill', rx: { he: '4 × 4 דק׳ · 3 דק׳ הליכה ביניהם', en: '4 × 4 min · 3 min walk between' }, timer: { mode: 'intervals', work: 240, rest: 180, rounds: 4 } },
+      { id: 'rope', he: 'דלגית + ריצה', en: 'Jump rope + run', rx: { he: '6 סבבים · 60 שנ׳ מנוחה', en: '6 rounds · 60 s rest' }, timer: { mode: 'stopwatch' } }
+    ]
+  },
+  row_int: { name: 'Run intervals', kind: 'timer', rx: { he: '8 × (30 שנ׳ ריצה מהירה + 30 שנ׳ הליכה)', en: '8 × (30 s fast run + 30 s walk)' }, timer: { mode: 'intervals', work: 30, rest: 30, rounds: 8 } },
+  emom8: {
+    name: 'EMOM 8 (at the bar)', kind: 'timer', needs: ['bar'],
+    rx: { he: 'דקה 1: Burpees ×10 · דקה 2: מתח ×5 / Australian Row ×10', en: 'Min 1: Burpees ×10 · Min 2: Pull-ups ×5 / Australian Row ×10' },
+    timer: { mode: 'emom', minutes: 8, stations: [{ he: 'Burpees ×10', en: 'Burpees ×10' }, { he: 'מתח ×5 / Australian Row ×10', en: 'Pull-ups ×5 / Aus. Row ×10' }] }
+  },
+  tgu: { name: 'Turkish Get-up (no weight / shoe on fist)', kind: 'plain', rx: { he: '2 × 1 לכל צד', en: '2 × 1 / side' }, sets: 2, rest: 45 },
+  pallof: { name: 'Band Pallof Press', kind: 'plain', rx: { he: '2 × 10 לכל צד', en: '2 × 10 / side' }, sets: 2, rest: 45, needs: ['bands'] },
   bench: { name: 'Push-ups (weighted vest / feet raised)', kind: 'reps', lo: 10, hi: 20 },
   landmine: { name: 'Pike Push-up', kind: 'reps', lo: 8, hi: 12 },
   facepull: { name: 'Band Face Pull', kind: 'reps', lo: 15, hi: 20, needs: ['bands'] },
