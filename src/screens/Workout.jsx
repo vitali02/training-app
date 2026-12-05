@@ -29,7 +29,7 @@ export function targetText(item, tg, t) {
 
 export function setText(item, s) {
   if (!s) return '—';
-  if (item.kind === 'weighted') return `${item.load === 'added' ? '+' : ''}${fmtW(s.w)} × ${s.reps ?? '—'}`;
+  if (item.kind === 'weighted') return item.load === 'added' && !s.w ? `BW × ${s.reps ?? '—'}` : `${item.load === 'added' ? '+' : ''}${fmtW(s.w)} × ${s.reps ?? '—'}`;
   if (item.kind === 'reps') return `× ${s.reps}`;
   if (item.kind === 'time') return `${s.sec} s`;
   return '✓';

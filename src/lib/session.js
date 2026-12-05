@@ -140,6 +140,8 @@ export function asPlanned(session, day, now = Date.now()) {
     if (it.kind === 'cardio' || it.kind === 'timer') { s = withLog(s, it.id, x => ({ ...x, done: true, at: now })); continue; }
     const have = (e.sets || []).filter(x => x.done).length;
     const last = (e.sets || []).filter(x => x.done).slice(-1)[0];
+    // first time with no weight known: don't invent a weight, just move on
+    if (it.kind === 'weighted' && last?.w == null && tg.w == null) { s = withLog(s, it.id, x => ({ ...x, done: true, partial: true })); continue; }
     const add = [];
     for (let k = have; k < (tg.sets ?? it.sets); k++) {
       if (it.kind === 'weighted') add.push({ w: last?.w ?? tg.w ?? 0, reps: tg.reps ?? it.hi, done: true, at: now, auto: true });

@@ -7,6 +7,9 @@ import { effItem, entryOf, sessionStats } from '../lib/session.js';
 import { sessionDay } from '../lib/session.js';
 import { computeTarget, itemHistory, hitTarget, findPR, doneSets } from '../lib/targets.js';
 import { targetText, setText } from './Workout.jsx';
+import { sessionScore } from '../lib/motivation.js';
+import { signal } from '../lib/sound.js';
+import { useEffect } from 'react';
 
 export default function Summary({ sessionId, onClose }) {
   const { t, lang, sessions, program, saveSession } = useStore();
@@ -36,6 +39,11 @@ export default function Summary({ sessionId, onClose }) {
 
   const backRef = { fn: null };
   useBack(() => backRef.fn && backRef.fn());
+  const prCount = rows.filter(r => r.pr).length;
+  useEffect(() => {
+    if (!prCount || !session || session.status !== 'active') return;
+    signal('end', { muted: false, vib: true });
+  }, [prCount > 0]);
   if (!session) return null;
   const stats = sessionStats(session, day);
   const judged = rows.filter(r => r.hit != null);
@@ -43,8 +51,9 @@ export default function Summary({ sessionId, onClose }) {
   const prs = rows.filter(r => r.pr);
   const isActive = session.status === 'active';
 
+  const sc = sessionScore(session, day, sessions);
   const save = () => {
-    saveSession({ ...session, status: 'done', endedAt: session.endedAt || Date.now(), durationSec: Math.round(dur), rest: null, rating, note });
+    saveSession({ ...session, status: 'done', endedAt: session.endedAt || Date.now(), durationSec: Math.round(dur), rest: null, rating, note, score: sc.score });
     onClose();
   };
   const back = () => { saveSession({ ...session, cursor: { ...session.cursor, finished: false } }); onClose(); };
@@ -67,8 +76,9 @@ export default function Summary({ sessionId, onClose }) {
             <div key={k} className="card" style={{ padding: 12 }}><div className="lbl">{k}</div><div className="num" style={{ fontSize: 28, fontWeight: 900 }}>{v}</div></div>
           ))}
         </div>
+        <ScoreCard sc={sc} t={t} />
         {prs.map(r => (
-          <div key={r.it.id} className="card accent" style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <div key={r.it.id} className="card accent pr-pop" style={{ flexDirection: 'row', alignItems: 'center' }}>
             <span style={{ fontSize: 26 }}>🏆</span>
             <div><div style={{ fontWeight: 800 }}>{t('newPR')}</div><div className="num lbl" style={{ color: 'var(--ac-soft)' }}><bdi dir="ltr">{r.it.name} · {setText(r.it, r.pr)}</bdi></div></div>
           </div>
@@ -98,6 +108,27 @@ export default function Summary({ sessionId, onClose }) {
           <input value={note} onChange={e => setNote(e.target.value)} placeholder={t('notePh')} /></label>
         <button className="btn big" onClick={save}>{t('saveFinish')}</button>
         {isActive && <button className="btn ghost" onClick={back}>{t('resume')}</button>}
+      </div>
+    </div>
+  );
+}
+
+export function scoreColor(v) { return v >= 85 ? 'var(--ac)' : v >= 65 ? '#E5E36B' : v >= 40 ? 'var(--warn)' : 'var(--danger)'; }
+
+function ScoreCard({ sc, t }) {
+  const c = 2 * Math.PI * 34;
+  return (
+    <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+      <div style={{ position: 'relative', width: 84, height: 84, minWidth: 84 }}>
+        <svg viewBox="0 0 84 84" width="84" height="84"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--s3)" strokeWidth="8" />
+          <circle cx="42" cy="42" r="34" fill="none" stroke={scoreColor(sc.score)} strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - sc.score / 100)} transform="rotate(-90 42 42)" /></svg>
+        <div className="num" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 900 }}>{sc.score}</div>
+      </div>
+      <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <span style={{ fontWeight: 800, fontSize: 17 }}>{t('scoreTitle')}</span>
+        {sc.targets != null && <span className="lbl num">{t('scoreTargets')} <bdi dir="ltr">{Math.round(sc.targets * 100)}%</bdi></span>}
+        <span className="lbl num">{t('scoreDone')} <bdi dir="ltr">{Math.round(sc.completion * 100)}%</bdi></span>
+        {sc.prs > 0 && <span className="lbl num" style={{ color: 'var(--ac)' }}>🏆 {sc.prs} {t('newPR')}</span>}
       </div>
     </div>
   );

@@ -6,6 +6,8 @@ import { allItems } from '../lib/seed.js';
 import { effItem, entryOf, sessionStats, sessionDay } from '../lib/session.js';
 import { doneSets } from '../lib/targets.js';
 import { setText } from './Workout.jsx';
+import { scoreColor } from './Summary.jsx';
+import { prEvents } from '../lib/motivation.js';
 
 export default function History() {
   const { t, lang, sessions, program } = useStore();
@@ -25,6 +27,7 @@ export default function History() {
       <div className="seg2">
         <button className={tab === 's' ? 'on' : ''} onClick={() => setTab('s')}>{t('sessionsTab')}</button>
         <button className={tab === 'e' ? 'on' : ''} onClick={() => setTab('e')}>{t('exercisesTab')}</button>
+        <button className={tab === 'r' ? 'on' : ''} onClick={() => setTab('r')}>{t('recordsTab')}</button>
       </div>
       {tab === 's' && (list.length === 0 ? <div className="empty">{t('noHistory')}</div> : list.map(s => {
         const d = dayOfS(s);
@@ -37,10 +40,12 @@ export default function History() {
               <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
               <span className="lbl num">{when(s)}{s.durationSec ? ` · ${t('minutes', { n: Math.round(s.durationSec / 60) })}` : ''} · {st.sets} {t('sets')}{s.deload ? ` · ${t('deloadBadge')}` : ''}{s.rating ? ` · ${s.rating}/5` : ''}</span>
             </span>
+            {s.score ? <span className="num" style={{ fontWeight: 900, fontSize: 18, color: scoreColor(s.score) }}>{s.score}</span> : null}
             <Icon name="next" className="flip" />
           </button>
         );
       }))}
+      {tab === 'r' && <Records when={when} />}
       {tab === 'e' && tracked.map(({ i, d }) => (
         <button key={i.id} className="li" onClick={() => ui.open('info', { itemId: i.id, dayId: d.id, tab: 'hist' })}>
           <span className="tag" style={{ background: d.color }}>{d.id}</span>
@@ -72,4 +77,20 @@ export default function History() {
       )}
     </div>
   );
+}
+
+function Records({ when }) {
+  const { t, program, sessions } = useStore();
+  const ev = prEvents(program, sessions);
+  if (!ev.length) return <div className="empty">{t('noRecords')}</div>;
+  return ev.map((e, i) => (
+    <div key={i} className="li" style={{ alignItems: 'flex-start' }}>
+      <span style={{ fontSize: 22 }}>🏆</span>
+      <span className="grow">
+        <span className="t wrap exn" style={{ display: 'block' }}>{e.item.name}</span>
+        <span className="lbl num"><bdi dir="ltr">{setText(e.item, e.prev)} → {setText(e.item, e.set)}</bdi> · {when(e.session)}</span>
+      </span>
+      {e.gain > 0 && <span className="num nw" style={{ fontWeight: 900, color: 'var(--ac)' }}><bdi dir="ltr">+{Math.round(e.gain * 100)}%</bdi></span>}
+    </div>
+  ));
 }

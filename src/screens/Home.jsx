@@ -8,6 +8,8 @@ import { computeTarget, itemHistory } from '../lib/targets.js';
 import { targetText } from './Workout.jsx';
 import { useStart, OUTDOOR } from './Picker.jsx';
 import { autoDeload } from '../lib/deload.js';
+import { weekStats, thenVsNow } from '../lib/motivation.js';
+import { fmtW } from '../lib/targets.js';
 
 export function relDays(t, ms) {
   const d0 = new Date(); d0.setHours(0, 0, 0, 0);
@@ -135,6 +137,8 @@ export default function Home() {
         <button className="ib" aria-label={t('settings')} onClick={() => ui.setTab('settings')}><Icon name="gear" /></button>
       </div>
 
+      <WeekGoal />
+
       <div className="week">
         {week.map(({ d, s, today }) => {
           const dd = s && program.days.find(x => x.id === s.dayId);
@@ -186,7 +190,8 @@ export default function Home() {
           }} />
       )}
       <div style={{ flex: 1, minHeight: 4 }} />
-      {lastDay && <div className="lbl">{t('last')}: {lastDay.id} · {tx(lastDay.title, lang)} · {relDays(t, last.startedAt)}</div>}
+      <ThenVsNow />
+      {lastDay && <div className="lbl">{t('last')}: {lastDay.id} · {tx(lastDay.title, lang)} · {relDays(t, last.startedAt)}{last.score ? ` · ${t('scoreShort')} ${last.score}` : ''}</div>}
 
       <button className="li" onClick={() => ui.open('timer', {})}><Icon name="timer" /><span className="t grow">{t('timerOnly')}</span><span className="lbl">EMOM · AMRAP · Tabata</span></button>
     </div>
@@ -212,6 +217,48 @@ function ActiveCard({ onOpen }) {
       </div>
       {rest != null && rest > 0 && <div className="row between" style={{ fontWeight: 800 }}><span>{t('restTitle')}</span><span className="num" style={{ color: 'var(--ac)', fontSize: 22 }}><bdi dir="ltr">{fmtClock(rest)}</bdi></span></div>}
       <button className="btn big" onClick={onOpen}>{t('resume')}</button>
+    </div>
+  );
+}
+
+function WeekGoal() {
+  const { t, sessions, settings } = useStore();
+  const w = weekStats(sessions, settings.weeklyGoal || 4);
+  const frac = Math.min(1, w.done / w.goal);
+  const c = 2 * Math.PI * 22;
+  const met = w.done >= w.goal;
+  return (
+    <div className="row" style={{ gap: 14 }}>
+      <div style={{ position: 'relative', width: 56, height: 56, minWidth: 56 }}>
+        <svg viewBox="0 0 56 56" width="56" height="56"><circle cx="28" cy="28" r="22" fill="none" stroke="var(--s2)" strokeWidth="6" />
+          <circle cx="28" cy="28" r="22" fill="none" stroke="var(--ac)" strokeWidth="6" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 28 28)" /></svg>
+        <div className="num" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 16 }}><bdi dir="ltr">{w.done}/{w.goal}</bdi></div>
+      </div>
+      <div className="grow">
+        <div style={{ fontWeight: 800, fontSize: 16 }}>{met ? t('weekGoalMet') : t('weekGoalLeft', { n: w.goal - w.done })}</div>
+        <div className="lbl">{w.streak > 0 ? t('weekStreak', { n: w.streak }) : t('weekStreakStart')}</div>
+      </div>
+    </div>
+  );
+}
+
+function ThenVsNow() {
+  const { t, program, sessions } = useStore();
+  const rows = thenVsNow(program, sessions);
+  if (!rows.length) return null;
+  const txt = (it, s) => `${it.load === 'added' ? '+' : ''}${fmtW(s.w)} × ${s.reps}`;
+  return (
+    <div className="card" style={{ gap: 8 }}>
+      <span style={{ fontWeight: 800 }}>📈 {t('progressTitle')}</span>
+      {rows.map(r => (
+        <div key={r.item.id} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <div className="row between" style={{ gap: 10 }}>
+            <span className="exn wrap" style={{ fontWeight: 700 }}>{r.item.name}</span>
+            <span className="num nw" style={{ fontWeight: 900, color: 'var(--ac)' }}><bdi dir="ltr">+{Math.round(r.gain * 100)}%</bdi></span>
+          </div>
+          <span className="lbl num"><bdi dir="ltr">{txt(r.item, r.thenSet)} → {txt(r.item, r.nowSet)}</bdi> · {r.then.session.source === 'sheet' ? t('sheetWeek', { n: r.then.session.week }) : t('weeksAgo', { n: r.weeks })}</span>
+        </div>
+      ))}
     </div>
   );
 }

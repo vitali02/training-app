@@ -46,6 +46,14 @@ export default function Settings() {
           <button className={settings.lang === 'he' ? 'on' : ''} onClick={() => setSettings({ lang: 'he' })}>עברית</button>
         </div>
       </div>
+      <div className="li" style={{ justifyContent: 'space-between' }}>
+        <span className="t">{t('weeklyGoal')}</span>
+        <div className="row" style={{ direction: 'ltr' }}>
+          <button className="ib s2" onClick={() => setSettings({ weeklyGoal: Math.max(1, (settings.weeklyGoal || 4) - 1) })}>−</button>
+          <span className="num" style={{ fontWeight: 900, fontSize: 20, minWidth: 28, textAlign: 'center' }}>{settings.weeklyGoal || 4}</span>
+          <button className="ib s2" onClick={() => setSettings({ weeklyGoal: Math.min(7, (settings.weeklyGoal || 4) + 1) })}>+</button>
+        </div>
+      </div>
       <Toggle on={!settings.muted} onClick={() => setSettings({ muted: !settings.muted })} label={t('timerSound')} />
       <Toggle on={settings.vib !== false} onClick={() => setSettings({ vib: settings.vib === false })} label={t('vibration')} />
       <div className="li" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
