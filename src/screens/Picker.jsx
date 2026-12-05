@@ -25,7 +25,7 @@ export function useStart() {
   };
 }
 
-const OUTDOOR = ['bar', 'dipbars', 'bands'];
+export const OUTDOOR = ['bar', 'dipbars', 'bands'];
 
 export default function Picker({ onClose, onStarted, switching }) {
   const { t, lang, program, sessions, picked, setPicked, deloadWeek } = useStore();

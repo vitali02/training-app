@@ -3,10 +3,10 @@ import { estimateMinutes } from '../lib/estimate.js';
 import { useUi, Icon, useNow } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { allItems, bringOf, stepsOf } from '../lib/seed.js';
-import { sessionDay } from '../lib/session.js';
+import { sessionDay, substitutions } from '../lib/session.js';
 import { computeTarget, itemHistory } from '../lib/targets.js';
 import { targetText } from './Workout.jsx';
-import { useStart } from './Picker.jsx';
+import { useStart, OUTDOOR } from './Picker.jsx';
 import { autoDeload } from '../lib/deload.js';
 
 export function relDays(t, ms) {
@@ -16,7 +16,7 @@ export function relDays(t, ms) {
   return n <= 0 ? t('today') : n === 1 ? t('yesterday') : t('daysAgo', { n });
 }
 
-export function DayCard({ day, onStart, onPick, compact, picked, queued = true, onReset, deloadAuto }) {
+export function DayCard({ day, onStart, onPick, compact, picked, queued = true, onReset, deloadAuto, onToggleOutdoor }) {
   const { t, lang, sessions } = useStore();
   const items = allItems(day);
   // Preview: every block except the warm-up, with its exercises (cardio shows its options); max 8 lines
@@ -32,6 +32,7 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
     return { title: b.title, shown };
   }).filter(b => b.shown.length);
   const bring = bringOf(day);
+  const subs = picked?.equip ? substitutions(day, picked.equip) : {};
   return (
     <div className="card accent" style={{ gap: 14, padding: 18 }}>
       <div className="row between"><span className="lbl" style={{ color: 'var(--ac-soft)' }}>{queued ? t('nextUp') : t('chosen')}</span>
@@ -56,9 +57,15 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
                 const it = line.it;
                 let name = line.name, right = line.right;
                 if (it) {
-                  const tg = ['weighted', 'reps', 'time'].includes(it.kind) ? computeTarget(it, itemHistory(it.id, sessions), { deload: !!deloadAuto }) : null;
-                  name = (it.tag ? `${it.tag} · ` : '') + it.name;
-                  right = tg ? targetText(it, tg, t).replace(' kg', '') : null; // only clean targets on the right
+                  const sub = subs[it.id];
+                  if (sub) {
+                    name = (it.tag ? `${it.tag} · ` : '') + (sub.none ? it.name : sub.name);
+                    right = sub.none ? t('noEquip') : `${sub.lo}-${sub.hi}`;
+                  } else {
+                    const tg = ['weighted', 'reps', 'time'].includes(it.kind) ? computeTarget(it, itemHistory(it.id, sessions), { deload: !!deloadAuto }) : null;
+                    name = (it.tag ? `${it.tag} · ` : '') + it.name;
+                    right = tg ? targetText(it, tg, t).replace(' kg', '') : null; // only clean targets on the right
+                  }
                 }
                 return (
                   <div key={line.key} className="row between" style={{ gap: 12, alignItems: 'baseline' }}>
@@ -77,6 +84,16 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
           <span style={{ fontWeight: 800, color: 'var(--warn)', fontSize: 14 }}>🎒 {t('bringTitle')}:</span>
           {bring.map(b => <span key={b} className="tag" style={{ background: 'var(--warn)', fontSize: 13 }}>{t('bring_' + b)}</span>)}
         </div>
+      )}
+      {onToggleOutdoor && (
+        <button className="li" style={{ background: picked?.equip ? '#2A2416' : 'rgba(0,0,0,.18)', border: `1px solid ${picked?.equip ? 'var(--warn-line)' : '#33452A'}`, padding: '10px 12px' }}
+          onClick={onToggleOutdoor} aria-pressed={!!picked?.equip}>
+          <Icon name="tree" style={{ color: picked?.equip ? 'var(--warn)' : 'var(--ac-soft)' }} />
+          <span className="grow t" style={{ fontSize: 15 }}>{t('outdoorShort')}</span>
+          <span style={{ width: 46, height: 28, borderRadius: 14, background: picked?.equip ? 'var(--warn)' : 'var(--s3)', position: 'relative' }}>
+            <span style={{ position: 'absolute', top: 3, insetInlineStart: picked?.equip ? 21 : 3, width: 22, height: 22, borderRadius: 11, background: picked?.equip ? '#0F1114' : 'var(--mu)', transition: '.2s' }} />
+          </span>
+        </button>
       )}
       {!compact && <button className="btn big" onClick={onStart}>{t('start')}</button>}
       {onReset && <button className="link" style={{ color: 'var(--ac-soft)', alignSelf: 'center' }} onClick={onReset}>{t('backToQueue')}</button>}
@@ -160,7 +177,11 @@ export default function Home() {
         <DayCard day={day} picked={picked} queued={!picked}
           onStart={() => { if (start(day.id, { equip: picked?.equip ?? null, deload: picked?.deload ?? undefined })) { setPicked(null); ui.open('workout'); } }}
           deloadAuto={picked?.deload ?? autoDeload(deloadWeek, day.id)}
-          onPick={() => ui.open('picker')} onReset={picked ? () => setPicked(null) : null} />
+          onPick={() => ui.open('picker')} onReset={picked ? () => setPicked(null) : null}
+          onToggleOutdoor={() => {
+            const next = { dayId: day.id, equip: picked?.equip ? null : OUTDOOR, deload: picked?.deload ?? null };
+            setPicked(next.dayId === nextId && !next.equip && next.deload == null ? null : next);
+          }} />
       )}
       <div style={{ flex: 1, minHeight: 4 }} />
       {lastDay && <div className="lbl">{t('last')}: {lastDay.id} · {tx(lastDay.title, lang)} · {relDays(t, last.startedAt)}</div>}
