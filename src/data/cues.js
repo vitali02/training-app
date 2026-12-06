@@ -3,6 +3,18 @@
 const c = (heDo, heErr, heStop, enDo, enErr, enStop) => ({ he: { do: heDo, err: heErr, stop: heStop }, en: { do: enDo, err: enErr, stop: enStop } });
 
 export const CUES = {
+  pike_pu_elev: c('רגליים על ספסל, ירכיים מעל הכתפיים, הראש יורד קדימה מהידיים (משולש), ירידה של 3 שנ׳', 'ירכיים נופלות אחורה, מרפקים נפתחים לצדדים', 'כאב בצוואר או בכתף',
+    'Feet on a bench, hips over the shoulders, head lowers in front of the hands (triangle), 3 s down', 'Hips drifting back, elbows flaring', 'Neck or shoulder pain'),
+  hspu_neg: c('עמידת ידיים עם הגב לקיר, ירידה איטית של 5 שנ׳ עד שהראש נוגע בכרית, יורדים מהקיר ועולים שוב', 'נפילה בסוף הירידה, מרפקים נפתחים', 'כאב בצוואר – עוצרים',
+    'Back-to-wall handstand, lower for 5 s until the head touches a pad, come down and kick up again', 'Dropping at the bottom, elbows flaring', 'Neck pain – stop'),
+  hspu_wall: c('ירידה מבוקרת לכרית, הראש קדימה מהידיים (משולש), דחיפה חזקה עד נעילה, גוף ישר', 'בעיטה עם הרגליים, גב מתקשת', 'כאב בצוואר – עוצרים',
+    'Controlled descent to a pad, head in front of the hands (triangle), push hard to lockout, straight body', 'Kipping with the legs, arching the back', 'Neck pain – stop'),
+  toe_pulls: c('בעמידה עם הבטן לקיר, מושכים את קצות האצבעות מהקיר ומחזיקים באיזון. מתקנים עם האצבעות', 'דחיפה חזקה מהקיר, בננה', 'כאב בשורש כף היד',
+    'Belly-to-wall handstand, pull the toes off the wall and hold the balance. Correct with the fingers', 'Pushing off too hard, banana shape', 'Wrist pain'),
+  lsit_floor: c('ידיים ליד הירכיים, נועלים מרפקים ודוחפים את הרצפה, ישבן מתרומם ורגליים ישרות קדימה', 'כתפיים עולות, ברכיים מתכופפות', '—',
+    'Hands beside the hips, lock the elbows and push the floor, hips lift and legs straight forward', 'Shoulders rising, knees bending', '—'),
+  vsit_tuck: c('מתוך L-Sit: ברכיים לחזה, ישבן עולה גבוה מאחור, ידיים נעולות', 'כתפיים עולות לאוזניים', '—',
+    'From an L-sit: knees to chest, hips rise high behind, arms locked', 'Shoulders up to the ears', '—'),
   dislocates: c('אחיזה רחבה, ידיים ישרות. מעבירים את הגומייה מעל הראש לאט עד מאחורי הגב וחזרה. מצמצמים את האחיזה בהדרגה לאורך השבועות', 'כיפוף מרפקים, קשת בגב התחתון', 'כאב חד או "קליק" בכתף',
     'Wide grip, straight arms. Slowly take the band over your head to behind your back and return. Narrow the grip gradually over the weeks', 'Bending the elbows, arching the lower back', 'Sharp pain or a "click" in the shoulder'),
   wallslide: c('גב תחתון וראש צמודים לקיר, אמות על הקיר. מחליקים למעלה ומרגישים את השכמות מסתובבות החוצה', 'גב מתקשת מהקיר, מרפקים עוזבים את הקיר', 'צביטה בחלק העליון של הכתף',

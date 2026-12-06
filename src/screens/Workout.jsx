@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store.jsx';
 import { Icon, Sheet, Stepper, Ring, useNow, useUi, useBack, useSwipe, MuscleMap } from '../components.jsx';
 import { musclesOf } from '../data/muscles.js';
+import { ladderOf } from '../data/skills.js';
+import { goalText } from './SkillCard.jsx';
 import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
 import { dayVars } from '../lib/color.js';
 import { vibrate } from '../lib/sound.js';
@@ -168,6 +170,7 @@ export default function Workout({ onMinimize, onFinish }) {
 
 function Header({ item, step, tg, t, lang, onInfo, session }) {
   const rx = item.rx ? tx(item.rx, lang) : null;
+  const lad = item.isAlt ? null : ladderOf(item.id);
   const showTarget = tg && tg.dir !== 'none' && targetText(item, tg, t);
   const arrow = tg && { up: 'up', down: 'arrowDown', deload: 'arrowDown' }[tg.dir];
   return (
@@ -191,6 +194,12 @@ function Header({ item, step, tg, t, lang, onInfo, session }) {
         <MuscleMap muscles={musclesOf(item)} height={96} maxWidth={124} onClick={onInfo} label={t('howTo')} />
       </div>
       {item.note && <div className="lbl" style={{ fontSize: 14 }}>{tx(item.note, lang)}</div>}
+      {(lad || (item.best && tg)) && (
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          {lad && <span className="skillpill">{t('stageOf', { i: lad.idx + 1, n: lad.ladder.stages.length })}{lad.next ? <> · {t('goalL')} <bdi dir="ltr">{goalText(lad.stage, item.sets)}</bdi></> : ` · ${t('skillFinal')}`}</span>}
+          {item.best && tg && <span className="skillpill">{tg.best ? t('bestHold', { s: tg.best }) : t('firstTime').split(' –')[0]} · {t('goalL')} <bdi dir="ltr">{tg.sec} s</bdi></span>}
+        </div>
+      )}
       {rx && <div className="target wrap" style={{ fontSize: 20 }}>{isSetsRx(rx) ? <bdi dir="ltr">{rx}</bdi> : rx}</div>}
     </div>
   );
@@ -210,7 +219,7 @@ function SetChips({ item, session, onEdit, t, prevSets, warming }) {
         return (
           <button key={i + (s ? 'd' : '')} className={'setchip' + (cur ? ' cur' : s ? ' done' + (Date.now() - (s.at || 0) < 1500 ? ' fresh' : '') : ' future')} onClick={() => s && onEdit(e.sets.indexOf(s))} aria-disabled={!s}>
             <div className="lbl">{t('set')} {i + 1}{s ? ' ✓' : cur ? ` · ${t('now')}` : ''}</div>
-            <div className="v num"><bdi dir="ltr">{s ? setText(item, s) : item.kind === 'plain' ? '—' : (cur ? '—' : targetText(item, tg, t).replace(' kg', '') || '—')}</bdi></div>
+            <div className="v num"><bdi dir="ltr">{s ? setText(item, s) : item.kind === 'plain' || item.best ? '—' : (cur ? '—' : targetText(item, tg, t).replace(' kg', '') || '—')}</bdi></div>
             {prevSets?.[i] && (
               <div className="prevset num"><span>{t('prevShort')}</span> <bdi dir="ltr">{setText(item, prevSets[i])}</bdi></div>
             )}
@@ -248,7 +257,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
   const prev = hist[0];
   const [w, setW] = useState(lastThis?.w ?? tg?.w ?? prev?.sets?.[0]?.w ?? 0);
   const [reps, setReps] = useState(tg?.reps ?? item.hi ?? 8);
-  const [sec, setSec] = useState(tg?.sec ?? item.hi ?? 30);
+  const [sec, setSec] = useState(item.best ? (lastThis?.sec ?? 0) : (tg?.sec ?? item.hi ?? 30));
   const [rir, setRir] = useState(null);
   const [hold, setHold] = useState(null); // hold timer start (time items)
   const [review, setReview] = useState(false); // after stopping a hold: correct the seconds, then finish
@@ -345,7 +354,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
               </div>
             ) : (
               <>
-                <Stepper label={t('seconds') + (item.side ? ` · ${t('sideNote')}` : '')} value={sec} onChange={setSec} step={review ? 1 : 5} />
+                <Stepper label={t('seconds') + (item.side ? ` · ${t('sideNote')}` : '')} value={sec} onChange={setSec} step={review || item.best ? 1 : 5} />
                 {review ? <div className="lbl" style={{ textAlign: 'center', color: 'var(--warn)' }}>{t('holdFix')}</div>
                   : <button className="btn dark" onClick={() => { beeped.current = {}; setHold(Date.now()); }}><Icon name="timer" />{t('holdTimer')}</button>}
               </>

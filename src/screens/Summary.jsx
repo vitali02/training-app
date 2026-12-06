@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { SkillReadyCards } from './SkillCard.jsx';
 import { useStore } from '../store.jsx';
 import { Icon, useBack, BackButton } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
@@ -77,6 +78,7 @@ export default function Summary({ sessionId, onClose }) {
           ))}
         </div>
         <ScoreCard sc={sc} t={t} />
+        <SkillReadyCards />
         {prs.map(r => (
           <div key={r.it.id} className="card accent pr-pop" style={{ flexDirection: 'row', alignItems: 'center' }}>
             <span style={{ fontSize: 26 }}>🏆</span>

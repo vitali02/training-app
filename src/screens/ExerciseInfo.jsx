@@ -3,6 +3,8 @@ import { useStore } from '../store.jsx';
 import { Icon, useBack, BackButton, MuscleMap } from '../components.jsx';
 import { musclesOf, MUSCLE_NAMES } from '../data/muscles.js';
 import { dayVars } from '../lib/color.js';
+import { ladderOf } from '../data/skills.js';
+import { goalText } from './SkillCard.jsx';
 import { tx } from '../lib/i18n.js';
 import { cueFor, videoUrl } from '../data/cues.js';
 import { itemHistory, computeTarget, fmtW, e1rm } from '../lib/targets.js';
@@ -36,6 +38,7 @@ export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, on
   const hist = itemHistory(item.id, sessions);
   const tg = ['weighted', 'reps', 'time'].includes(item.kind) ? computeTarget(item, hist) : null;
   const mus = musclesOf(item);
+  const lad = item.isAlt ? null : ladderOf(item.id);
   const chron = [...hist].reverse();
   const series = item.kind === 'weighted' ? chron.map(h => Math.max(...h.sets.map(s => s.w ?? 0)))
     : item.kind === 'time' ? chron.map(h => Math.max(...h.sets.map(s => s.sec ?? 0)))
@@ -64,6 +67,20 @@ export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, on
                   <span className="lbl">{t('musclesTitle')}</span>
                   <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{mus.primary.map(k => <span key={k} className="musc" style={{ background: 'var(--day)', color: '#0F1114' }}>{MUSCLE_NAMES[lang][k]}</span>)}</div>
                   {mus.secondary.length > 0 && <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{mus.secondary.map(k => <span key={k} className="musc" style={{ border: '1px solid var(--day-dim)', color: 'var(--day-soft)' }}>{MUSCLE_NAMES[lang][k]}</span>)}</div>}
+                </div>
+              </div>
+            )}
+            {lad && (
+              <div className="card" style={{ gap: 4 }}>
+                <span className="lbl">{t('skillsTitle')} · {tx(lad.ladder.title, lang)}</span>
+                <div className="ladder">
+                  {lad.ladder.stages.map((st, i) => (
+                    <div key={st.id} className={'st' + (i < lad.idx ? ' done' : i === lad.idx ? ' cur' : '')}>
+                      <span className="dot">{i < lad.idx ? '✓' : i + 1}</span>
+                      <span className="exn grow">{st.name}</span>
+                      <span className="lbl nw"><bdi dir="ltr">{goalText(st, item.sets)}</bdi></span>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

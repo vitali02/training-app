@@ -29,6 +29,8 @@ const BY_ID = {
   kickups: M('delts triceps', 'abs'), c2w: M('delts triceps', 'abs traps'), shoulder_taps: M('delts abs', 'triceps obliques'),
   row_int: M('lats quads', 'upper hams glutes'), emom8: M('lats chest', 'quads biceps abs'), dead_bug: M('abs', 'obliques'),
   pallof: M('obliques abs'), ab_wheel: M('abs', 'lats delts'),
+  pike_pu_elev: M('delts triceps', 'traps chest'), hspu_neg: M('delts triceps', 'traps'), hspu_wall: M('delts triceps', 'traps chest'),
+  toe_pulls: M('delts forearms', 'abs'), lsit_floor: M('abs triceps', 'quads'), vsit_tuck: M('abs triceps', 'delts'),
   // library
   squat: M('quads glutes', 'adductors lower'), front_squat: M('quads', 'glutes abs'), deadlift: M('hams glutes lower', 'traps forearms quads'),
   trap_bar: M('quads glutes', 'hams traps'), leg_press: M('quads', 'glutes'), bulgarian: M('quads glutes', 'adductors'),

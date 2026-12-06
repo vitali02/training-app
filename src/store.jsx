@@ -6,7 +6,7 @@ import { PLAN_VERSION } from './data/plan.js';
 import { makeT } from './lib/i18n.js';
 import { deloadWeekState, deloadSuggestion } from './lib/deload.js';
 
-export const APP_VERSION = '0.8.0';
+export const APP_VERSION = '0.9.0';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);
@@ -44,7 +44,11 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     if (DEMO) {
       setUser({ uid: 'demo', displayName: 'Vitali Demo', email: 'demo@example.com' });
-      setProgram(seedProgram()); setSessions(sheetSessions()); setLoaded(true);
+      const demoExtra = new URLSearchParams(location.search).has('skills') ? [1, 2].map(i => ({
+        id: 'demo-e' + i, dayId: 'E', status: 'done', source: 'app', startedAt: Date.now() - i * 864e5 * 3,
+        log: { shoulder_taps: { sets: [20, 20, 20].map(reps => ({ reps, done: true })) }, kickups: { sets: [3, 7, 4].map(sec => ({ sec, done: true })) } }
+      })) : [];
+      setProgram(seedProgram()); setSessions([...sheetSessions(), ...demoExtra]); setLoaded(true);
       const lang = new URLSearchParams(location.search).get('lang'); if (lang) setSettingsState(p => ({ ...p, lang }));
       return;
     }

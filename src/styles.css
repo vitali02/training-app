@@ -201,3 +201,12 @@ html[dir=rtl] .exname, html[dir=rtl] .exn, html[dir=rtl] .supertabs .n, html[dir
 .warmchip.cur { border: 2px solid var(--tx); color: var(--tx); }
 .warmchip.done { border: 1.5px solid var(--day-line); background: var(--day-deep); color: var(--day-soft); }
 .warmchip.done::before { content: '✓'; margin-inline-end: 4px; font-size: 13px; }
+
+.skillpill { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border-radius: 14px; background: var(--s2); color: var(--day-soft); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.skillcard { border: 1px solid #5A4A1E; }
+.ladder { display: flex; flex-direction: column; gap: 0; }
+.ladder .st { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.ladder .dot { width: 22px; height: 22px; min-width: 22px; border-radius: 11px; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: var(--mu); }
+.ladder .st.done .dot { background: var(--day-dim); border-color: var(--day-dim); color: #0F1114; }
+.ladder .st.cur .dot { border-color: var(--day); color: var(--day); }
+.ladder .st.cur .exn { font-weight: 800; }

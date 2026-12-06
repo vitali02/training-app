@@ -1,7 +1,7 @@
 // Seed program, taken from the Google Sheet "תוכנית אימונים – כוח · שליטה · כושר".
 // Bump PLAN_VERSION when this file changes so the stored program is refreshed
 // (only if the user has not edited the program in the app).
-export const PLAN_VERSION = 6;
+export const PLAN_VERSION = 7;
 
 // Things to bring from home (shown as a reminder on the Home screen)
 export const BRING = ['band', 'jumprope', 'foamroller', 'abwheel'];
@@ -36,7 +36,7 @@ export const DAYS = [
       ]),
       B('עמידת ידיים', 'Handstand', 12, [
         T('pike_hold', 'Pike Hold', 3, 20, 30, 90, { note: { he: 'רגליים על ספסל', en: 'feet on a bench' } }),
-        R('pike_pu', 'Pike Push-up / HSPU negative', 3, 5, 5, 90)
+        R('pike_pu', 'Pike Push-up', 3, 5, 8, 90, { climb: true })
       ]),
       B('כוח + סופר-סטים', 'Strength + supersets', 28, [
         W('bench', 'Bench Press', 3, 5, 6, 2.5, 180, { equip: ['barbell', 'bench'] }),
@@ -126,7 +126,7 @@ export const DAYS = [
       ]),
       B('שליטה גופנית', 'Body control', 10, [
         P('tgu', 'Turkish Get-up', '2 × 1 לכל צד', '2 × 1 / side', { sets: 2, rest: 45, cue: 'tgu', equip: ['kettlebell'] }),
-        T('lsit', 'L-Sit', 3, 10, 15, 60, { note: { he: 'מקבילים', en: 'parallel bars' } }),
+        T('lsit', 'L-Sit', 3, 10, 15, 60, { cap: 30, note: { he: 'מקבילים', en: 'parallel bars' } }),
         P('bear_crawl', 'Bear Crawl in place', '2 × 30 שנ׳', '2 × 30 s', { sets: 2, dur: 30, rest: 45, cue: 'bear_crawl', note: { he: '4 קדימה + 4 אחורה', en: '4 forward + 4 back' } })
       ]),
       B('ניידות', 'Mobility', 5, [
@@ -146,9 +146,9 @@ export const DAYS = [
         P('wall_walk', 'Wall Walk', '2 עליות', '2 climbs', { sets: 2, rest: 30, warm: true, cue: 'wall_walk' })
       ]),
       B('עמידת ידיים', 'Handstand', 20, [
-        P('kickups', 'Freestanding Kick-ups', '6 ניסיונות', '6 attempts', { sets: 6, rest: 90, cue: 'kickups' }),
-        T('c2w', 'Chest-to-Wall Hold', 4, 25, 35, 90),
-        R('shoulder_taps', 'Wall Shoulder Taps', 3, 10, 10, 90, { note: { he: 'נגיעות', en: 'taps' } })
+        T('kickups', 'Freestanding Kick-ups', 6, 0, 5, 90, { best: true, note: { he: 'ניסיונות · שנ׳ באוויר', en: 'attempts · seconds up' } }),
+        T('c2w', 'Chest-to-Wall Hold', 4, 25, 35, 90, { cap: 60 }),
+        R('shoulder_taps', 'Wall Shoulder Taps', 3, 10, 20, 90, { climb: true, note: { he: 'נגיעות', en: 'taps' } })
       ]),
       B('קונדישנינג – 2 בלוקים', 'Conditioning – 2 blocks', 16, [
         { id: 'row_int', name: 'Row intervals', kind: 'timer', sets: 1, rest: 0, equip: ['rower'], rx: { he: '8 × (30 שנ׳ חזק + 30 שנ׳ קל)', en: '8 × (30 s hard + 30 s easy)' }, timer: { mode: 'intervals', work: 30, rest: 30, rounds: 8 } },

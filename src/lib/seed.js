@@ -48,6 +48,7 @@ export function stepsOf(day) {
 }
 
 // Add fields introduced in newer plan versions to an edited program, matching exercises by id
+const SKILL_SEED = ['pike_pu', 'lsit', 'kickups', 'c2w', 'shoulder_taps'];
 export function mergeSeedFields(p, days = DAYS) {
   const byId = new Map(days.flatMap(d => d.blocks.flatMap(b => b.items)).map(i => [i.id, i]));
   const out = JSON.parse(JSON.stringify(p));
@@ -57,6 +58,11 @@ export function mergeSeedFields(p, days = DAYS) {
     if (src?.bring && !it.bring) it.bring = src.bring;
     if (src?.equip && !it.equip) it.equip = src.equip;
     if (src?.ramp != null && it.ramp == null) it.ramp = src.ramp;
+    // skill items (v7): the new progression rules replace the old fixed numbers
+    if (SKILL_SEED.includes(it.id) && src) {
+      for (const k of ['name', 'kind', 'lo', 'hi', 'climb', 'cap', 'best', 'note']) if (src[k] !== undefined) it[k] = src[k];
+      if (it.kind !== 'plain') { delete it.rx; delete it.dur; }
+    }
   }
   out.version = PLAN_VERSION;
   return out;

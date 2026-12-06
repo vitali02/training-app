@@ -66,6 +66,15 @@ export function computeTarget(item, history, opts = {}) {
     return { ...base, ...t, last: { w, reps } };
   }
 
+  if (item.kind === 'reps' && item.climb) {
+    // skill stages: +1 rep per session from the bottom of the range up to the top
+    if (!history.length) return { ...base, reps: item.lo, dir: 'first' };
+    const mn = minOf(history[0].sets.map(s => s.reps).filter(r => r != null));
+    if (mn == null) return { ...base, reps: item.lo, dir: 'hold' };
+    const reps = Math.min(item.hi, Math.max(item.lo, mn + 1));
+    return { ...base, reps, dir: mn >= item.hi ? 'ready' : reps > mn ? 'up' : 'hold', last: { reps: [mn] } };
+  }
+
   if (item.kind === 'reps') {
     if (!history.length) return { ...base, reps: item.hi, dir: 'first' };
     const reps = history[0].sets.map(s => s.reps).filter(r => r != null);
@@ -73,12 +82,21 @@ export function computeTarget(item, history, opts = {}) {
     return { ...base, reps: item.hi, dir: mn != null && mn >= item.hi ? 'ready' : 'hold', last: { reps } };
   }
 
+  if (item.kind === 'time' && item.best) {
+    // freestanding attempts: the goal is the next milestone above the best hold so far
+    const all = history.flatMap(h => h.sets.map(s => s.sec ?? 0));
+    const best = all.length ? Math.max(...all) : 0;
+    const ms = item.milestones || [5, 10, 20, 30, 45, 60];
+    return { ...base, sets: item.sets, sec: ms.find(m => m > best) ?? best + 10, best, dir: best ? 'goal' : 'first' };
+  }
+
   if (item.kind === 'time') {
     if (!history.length) return { ...base, sec: item.hi, dir: 'first' };
     const secs = history[0].sets.map(s => s.sec).filter(x => x != null);
     const mn = minOf(secs);
     // weakest set held the top of the range → +5 s over the weakest set
-    if (mn != null && mn >= item.hi) return { ...base, sec: mn + 5, dir: 'up', last: { secs } };
+    if (item.cap && mn != null && mn >= item.cap) return { ...base, sec: item.cap, dir: 'ready', last: { secs } };
+    if (mn != null && mn >= item.hi) return { ...base, sec: Math.min(item.cap ?? Infinity, mn + 5), dir: 'up', last: { secs } };
     return { ...base, sec: item.hi, dir: 'hold', last: { secs } };
   }
 
@@ -94,6 +112,7 @@ export function hitTarget(item, target, entry) {
     return sets.length >= target.sets && sets.every(s => (s.w ?? 0) >= target.w && (s.reps ?? 0) >= target.reps);
   }
   if (item.kind === 'reps') return sets.length >= target.sets && sets.every(s => (s.reps ?? 0) >= target.reps);
+  if (item.kind === 'time' && item.best) return sets.some(s => (s.sec ?? 0) >= target.sec);
   if (item.kind === 'time') return sets.length >= target.sets && sets.every(s => (s.sec ?? 0) >= target.sec);
   return null;
 }

@@ -12,6 +12,7 @@ import { autoDeload } from '../lib/deload.js';
 import { singleDays } from '../lib/programs.js';
 import { weekStats, thenVsNow, prEvents } from '../lib/motivation.js';
 import { dayVars } from '../lib/color.js';
+import { SkillReadyCards } from './SkillCard.jsx';
 import { fmtW } from '../lib/targets.js';
 
 export function relDays(t, ms) {
@@ -210,6 +211,7 @@ export default function Home() {
           }} />
       )}
       <div style={{ flex: 1, minHeight: 4 }} />
+      <SkillReadyCards />
       <Highlights />
       {lastDay && <div className="lbl">{t('last')}: {lastDay.id} · {tx(lastDay.title, lang)} · {relDays(t, last.startedAt)}{last.score ? ` · ${t('scoreShort')} ${last.score}` : ''}</div>}
 

@@ -1,3 +1,4 @@
+import { ladderOf, STAGE_FIELDS } from '../data/skills.js';
 import { rampOn } from '../lib/targets.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { estimateMinutes } from '../lib/estimate.js';
@@ -275,6 +276,7 @@ function ItemSheet({ item, first, onClose, onChange, onDelete }) {
   const kinds = ['weighted', 'reps', 'time', 'plain'];
   const fixed = item.kind === 'cardio' || item.kind === 'timer';
   const set = (k) => (v) => onChange({ [k]: v });
+  const lad = ladderOf(item.id);
   const setKind = (k) => {
     const patch = { kind: k };
     if (k !== 'plain') { patch.lo = item.lo ?? (k === 'time' ? 20 : 8); patch.hi = item.hi ?? (k === 'time' ? 30 : 10); patch.sets = item.sets || 3; }
@@ -312,6 +314,16 @@ function ItemSheet({ item, first, onClose, onChange, onDelete }) {
         <input value={tx(item.note, lang)} onChange={e => onChange({ note: e.target.value ? { he: e.target.value, en: e.target.value } : undefined })} /></label>
       {item.kind === 'weighted' && <Toggle on={item.load === 'added'} label={t('addedLoad')} onClick={() => onChange({ load: item.load === 'added' ? undefined : 'added' })} />}
       {item.kind === 'weighted' && <Toggle on={rampOn(item)} label={t('rampLabel')} onClick={() => onChange({ ramp: !rampOn(item) })} />}
+      {lad && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span className="lbl">{t('skillsTitle')}</span>
+          <div className="seg2" style={{ flexWrap: 'wrap' }}>
+            {lad.ladder.stages.map((st, i) => (
+              <button key={st.id} className={i === lad.idx ? 'on' : ''} onClick={() => onChange(Object.fromEntries(STAGE_FIELDS.map(k => [k, st[k]])))}>{t('stageL')} {i + 1}</button>
+            ))}
+          </div>
+        </div>
+      )}
       <Toggle on={!!item.side} label={t('perSide')} onClick={() => onChange({ side: !item.side })} />
       <span className="lbl">{t('bringEdit')}</span>
       <div className="chips">
