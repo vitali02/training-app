@@ -213,3 +213,33 @@ html[dir=rtl] .exname, html[dir=rtl] .exn, html[dir=rtl] .supertabs .n, html[dir
 
 .prepnum { animation: prep 1s ease-out both; }
 @keyframes prep { from { transform: scale(1.25); opacity: .4; } to { transform: none; opacity: 1; } }
+
+/* ---- stats ---- */
+.statcard { gap: 10px; }
+.chart { width: 100%; height: auto; display: block; touch-action: pan-y; direction: ltr; }
+.chips.scrollx { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+.chips.scrollx .chip { height: 34px; font-size: 13px; flex-shrink: 0; }
+.chart .axis { fill: var(--mu); font-size: 10px; font-family: 'Barlow Condensed', Heebo, sans-serif; }
+.readout { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-height: 34px; }
+.seg2.small button { min-height: 34px; font-size: 13px; }
+.tile { padding: 12px; gap: 0; }
+.tile .big { font-size: 40px; font-weight: 800; line-height: 1.05; }
+.heatlegend { display: flex; flex-direction: column; gap: 6px; }
+.heatlegend .sw { width: 14px; height: 14px; border-radius: 4px; }
+.mbars { display: flex; flex-direction: column; gap: 7px; }
+.mbar { display: grid; grid-template-columns: 84px 1fr 34px; align-items: center; gap: 8px; }
+.mbar .nm { font-size: 13px; color: var(--mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mbar .track { position: relative; height: 12px; background: var(--s2); border-radius: 6px; overflow: hidden; }
+.mbar .zone { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, #ffffff10 0 3px, transparent 3px 6px); border-inline: 1px solid #ffffff22; }
+.mbar .fill { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; border-radius: 6px; transition: width .4s var(--ease-out); }
+.mbar .v { font-size: 16px; font-weight: 700; text-align: end; }
+.prdot { width: 10px; height: 10px; border-radius: 5px; border: 2.5px solid var(--warn); }
+.calgrid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+.calcol { display: grid; grid-template-rows: repeat(7, 1fr); gap: 4px; }
+.calcell { aspect-ratio: 1; border-radius: 4px; background: var(--s2); font-size: 10px; font-weight: 800; color: #0F1114; padding: 0; }
+.calcell.fut { background: transparent; border: 1px dashed var(--line); }
+.calcell.sel { outline: 2px solid var(--tx); }
+.ladbar { display: flex; gap: 4px; }
+.ladbar div { flex: 1; height: 8px; border-radius: 4px; background: var(--s3); }
+.ladbar .d { background: #8A5A7A; } .ladbar .c { background: #FF6B9A; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }

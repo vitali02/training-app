@@ -8,6 +8,7 @@ import { doneSets } from '../lib/targets.js';
 import { setText } from './Workout.jsx';
 import { scoreColor } from './Summary.jsx';
 import { prEvents } from '../lib/motivation.js';
+import Stats from './Stats.jsx';
 
 export default function History() {
   const { t, lang, sessions, program } = useStore();
@@ -26,6 +27,7 @@ export default function History() {
       <h1>{t('histTitle')}</h1>
       <div className="seg2">
         <button className={tab === 's' ? 'on' : ''} onClick={() => setTab('s')}>{t('sessionsTab')}</button>
+        <button className={tab === 'st' ? 'on' : ''} onClick={() => setTab('st')}>{t('statsTab')}</button>
         <button className={tab === 'e' ? 'on' : ''} onClick={() => setTab('e')}>{t('exercisesTab')}</button>
         <button className={tab === 'r' ? 'on' : ''} onClick={() => setTab('r')}>{t('recordsTab')}</button>
       </div>
@@ -46,6 +48,7 @@ export default function History() {
         );
       }))}
       {tab === 'r' && <Records when={when} />}
+      {tab === 'st' && <Stats />}
       {tab === 'e' && tracked.map(({ i, d }) => (
         <button key={i.id} className="li" onClick={() => ui.open('info', { itemId: i.id, dayId: d.id, tab: 'hist' })}>
           <span className="tag" style={{ background: d.color }}>{d.id}</span>

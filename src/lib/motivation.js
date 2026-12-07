@@ -3,7 +3,7 @@ import { e1rm, doneSets, itemHistory, hitTarget } from './targets.js';
 import { allItems } from './seed.js';
 import { effItem, entryOf, targetSets } from './session.js';
 
-const DAY = 864e5;
+export const DAY = 864e5;
 const TRACKED = ['weighted', 'reps', 'time'];
 
 // One comparable number per set: estimated 1RM (weighted), reps, or seconds

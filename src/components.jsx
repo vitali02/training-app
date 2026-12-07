@@ -245,9 +245,10 @@ const BODY = {
   ]
 };
 const LOWER = ['glutes', 'quads', 'hams', 'calves', 'adductors'];
-export function MuscleMap({ muscles, height = 80, maxWidth = 130, onClick, label, primary = 'var(--day)', secondary = 'var(--day-dim)' }) {
-  if (!muscles) return null;
-  const fill = (k) => (muscles.primary.includes(k) ? primary : muscles.secondary.includes(k) ? secondary : 'var(--s3)');
+export function MuscleMap({ muscles, heat, height = 80, maxWidth = 130, onClick, label, primary = 'var(--day)', secondary = 'var(--day-dim)' }) {
+  if (!muscles && !heat) return null;
+  if (heat) muscles = { primary: Object.keys(heat), secondary: [] }; // heat: muscle → color (stats)
+  const fill = (k) => (heat ? heat[k] || 'var(--s3)' : muscles.primary.includes(k) ? primary : muscles.secondary.includes(k) ? secondary : 'var(--s3)');
   const shape = ([k, type, ...a], i) => {
     const props = { key: i, fill: k === 'base' ? 'var(--s3)' : fill(k), stroke: 'var(--bg)', strokeWidth: 1.2, style: { transition: 'fill .4s' } };
     if (type === 'e') return <ellipse {...props} cx={a[0]} cy={a[1]} rx={a[2]} ry={a[3]} />;

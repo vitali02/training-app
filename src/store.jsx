@@ -1,3 +1,4 @@
+import { allItems } from './lib/seed.js';
 import { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { onUser, userDoc, userCol, setDoc, getDoc, deleteDoc, onSnapshot, writeBatch, db } from './lib/firebase.js';
 import { seedProgram, sheetSessions, mergeSeedFields } from './lib/seed.js';
@@ -6,7 +7,7 @@ import { PLAN_VERSION } from './data/plan.js';
 import { makeT } from './lib/i18n.js';
 import { deloadWeekState, deloadSuggestion } from './lib/deload.js';
 
-export const APP_VERSION = '0.10.3';
+export const APP_VERSION = '0.11.0';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);
@@ -48,6 +49,23 @@ export function StoreProvider({ children }) {
         id: 'demo-e' + i, dayId: 'E', status: 'done', source: 'app', startedAt: Date.now() - i * 864e5 * 3,
         log: { shoulder_taps: { sets: [20, 20, 20].map(reps => ({ reps, done: true })) }, kickups: { sets: [3, 7, 4].map(sec => ({ sec, done: true })) } }
       })) : [];
+      // ?stats=1 – ten weeks of made-up workouts to look at the charts (demo only)
+      if (new URLSearchParams(location.search).has('stats')) {
+        const prog = seedProgram(), DAYMS = 864e5;
+        let seed = 7; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+        for (let w = 10; w >= 0; w--) for (const [k, d] of [[0, 'A'], [1, 'B'], [3, 'D'], [5, 'E']]) {
+          const at = Date.now() - (w * 7 + 6 - k) * DAYMS - 7 * 36e5;
+          if (at > Date.now() || rnd() < 0.15) continue;
+          const day = prog.days.find(x => x.id === d), log = {};
+          for (const it of allItems(day)) {
+            const n = it.sets || 1, g = (10 - w) / 10;
+            if (it.kind === 'weighted') log[it.id] = { sets: Array.from({ length: n }, () => ({ w: Math.round((20 + it.lo * 3 + g * 12) / 2.5) * 2.5, reps: it.hi - (rnd() < 0.3 ? 1 : 0), done: true })) };
+            else if (it.kind === 'reps') log[it.id] = { sets: Array.from({ length: n }, () => ({ reps: it.lo + Math.round(g * 2), done: true })) };
+            else if (it.kind === 'time') log[it.id] = { sets: Array.from({ length: n }, () => ({ sec: (it.best ? 2 + Math.round(g * 9 + rnd() * 3) : it.lo + Math.round(g * 10)), done: true })) };
+          }
+          demoExtra.push({ id: 'demo-s' + w + d, dayId: d, status: 'done', source: 'app', startedAt: at, durationSec: 3000 + Math.round(rnd() * 1500), score: 60 + Math.round(rnd() * 35), log });
+        }
+      }
       setProgram(seedProgram()); setSessions([...sheetSessions(), ...demoExtra]); setLoaded(true);
       const lang = new URLSearchParams(location.search).get('lang'); if (lang) setSettingsState(p => ({ ...p, lang }));
       return;
