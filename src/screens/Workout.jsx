@@ -395,6 +395,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
       </div>
 
       {tg?.dir === 'first' && item.kind === 'weighted' && <div className="lbl">{t('firstTime')}</div>}
+      {tg?.confirm && <div className="lbl">{t('confirmNote')}</div>}
     </>
   );
 }

@@ -18,7 +18,7 @@ test('targets match the Google Sheet', () => {
   assert.deepEqual([target('nordic').reps, target('nordic').dir], [5, 'hold']);
   assert.deepEqual([target('pullups').w, target('pullups').reps], [7.5, 4]);
   assert.deepEqual([target('csr').w, target('csr').reps], [45, 8]);
-  assert.deepEqual([target('pullover').w, target('pullover').reps], [14, 10]);
+  assert.deepEqual([target('pullover').w, target('pullover').reps], [12, 12]); // accessory: needs a 2nd session at the top
   assert.deepEqual([target('hammer').w, target('hammer').reps], [10, 10]);
 });
 
@@ -89,6 +89,15 @@ test('no weight increase when the weight was dropped during the exercise', () =>
   const lat = { id: 'lateral', kind: 'weighted', sets: 3, lo: 12, hi: 15, inc: 1 };
   const dropped = [{ sets: [{ w: 14, reps: 15 }, { w: 12, reps: 15 }, { w: 12, reps: 15 }] }];
   assert.deepEqual([computeTarget(lat, dropped).w, computeTarget(lat, dropped).reps, computeTarget(lat, dropped).dir], [14, 15, 'hold']);
-  const clean = [{ sets: [{ w: 14, reps: 15 }, { w: 14, reps: 15 }, { w: 14, reps: 15 }] }];
-  assert.equal(computeTarget(lat, clean).w, 15);
+  const clean = { sets: [{ w: 14, reps: 15 }, { w: 14, reps: 15 }, { w: 14, reps: 15 }] };
+  assert.equal(computeTarget(lat, [clean, clean]).w, 15);
+});
+
+test('accessory lifts: weight up only after 2 sessions at the top, single step', () => {
+  const lat = { id: 'lateral', kind: 'weighted', sets: 3, lo: 12, hi: 15, inc: 1 };
+  const top = { sets: [1, 2, 3].map(() => ({ w: 12, reps: 15, rir: 3 })) };
+  const low = { sets: [{ w: 12, reps: 15 }, { w: 12, reps: 13 }, { w: 12, reps: 12 }] };
+  assert.deepEqual([computeTarget(lat, [top, low]).w, computeTarget(lat, [top, low]).confirm], [12, true]);
+  assert.equal(computeTarget(lat, [top, top]).w, 13);
+  assert.equal(computeTarget({ ...lat, accessory: false }, [top, low]).w, 14); // main-lift rule: +2 steps with RIR 3+
 });

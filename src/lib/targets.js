@@ -39,6 +39,12 @@ const workWeight = (sets) => {
 };
 const minOf = (arr) => (arr.length ? Math.min(...arr) : null);
 
+// Accessory / isolation lifts: small muscles, big relative jumps → the weight goes up only after
+// the top of the range on every set in 2 sessions in a row, and never by a double step.
+const ACCESSORY_IDS = ['lateral', 'facepull', 'pullover', 'hammer', 'curl', 'incline_curl', 'pushdown', 'skullcrusher', 'cable_fly',
+  'rear_delt', 'leg_curl', 'leg_ext', 'calf', 'shrug'];
+export const isAccessory = (item) => item.kind === 'weighted' && (item.accessory ?? ACCESSORY_IDS.includes(item.cue || item.id));
+
 export function computeTarget(item, history, opts = {}) {
   const { deload = false } = opts;
   // deload: one set less on the working exercises (warm-up / mobility stay as they are)
@@ -61,8 +67,12 @@ export function computeTarget(item, history, opts = {}) {
       const allTop = top.length >= item.sets;
       const mn = allTop ? minOf(top.map(s => s.reps).filter(r => r != null)) : minOf(reps);
       const prev = history[1] ? minOf(history[1].sets.map(s => s.reps).filter(r => r != null)) : null;
-      const allRir3 = top.length > 0 && top.every(s => s.rir != null && s.rir >= 3);
-      if (allTop && mn >= item.hi) t = { w: w + item.inc * (allRir3 ? 2 : 1), reps: item.lo, dir: 'up', double: allRir3 };
+      const acc = isAccessory(item);
+      const allRir3 = !acc && top.length > 0 && top.every(s => s.rir != null && s.rir >= 3);
+      const topOf = (sets) => { const tt = sets.filter(x => x.w == null || x.w === w); return tt.length >= item.sets && minOf(tt.map(x => x.reps ?? 0)) >= item.hi; };
+      const confirmed = !acc || (history[1] && topOf(history[1].sets));
+      if (allTop && mn >= item.hi && !confirmed) t = { w, reps: item.hi, dir: 'hold', confirm: true };
+      else if (allTop && mn >= item.hi) t = { w: w + item.inc * (allRir3 ? 2 : 1), reps: item.lo, dir: 'up', double: allRir3 };
       else if (mn < item.lo && prev != null && prev < item.lo) t = { w: Math.max(0, mround(w * 0.95, item.inc)), reps: item.lo, dir: 'down' };
       else t = { w, reps: item.hi, dir: 'hold' };
     }

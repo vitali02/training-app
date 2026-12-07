@@ -1,5 +1,5 @@
 import { ladderOf, STAGE_FIELDS } from '../data/skills.js';
-import { rampOn } from '../lib/targets.js';
+import { rampOn, isAccessory } from '../lib/targets.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { estimateMinutes } from '../lib/estimate.js';
 import { useStore } from '../store.jsx';
@@ -314,6 +314,7 @@ function ItemSheet({ item, first, onClose, onChange, onDelete }) {
         <input value={tx(item.note, lang)} onChange={e => onChange({ note: e.target.value ? { he: e.target.value, en: e.target.value } : undefined })} /></label>
       {item.kind === 'weighted' && <Toggle on={item.load === 'added'} label={t('addedLoad')} onClick={() => onChange({ load: item.load === 'added' ? undefined : 'added' })} />}
       {item.kind === 'weighted' && <Toggle on={rampOn(item)} label={t('rampLabel')} onClick={() => onChange({ ramp: !rampOn(item) })} />}
+      {item.kind === 'weighted' && <Toggle on={isAccessory(item)} label={t('accessoryLabel')} onClick={() => onChange({ accessory: !isAccessory(item) })} />}
       {lad && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span className="lbl">{t('skillsTitle')}</span>
