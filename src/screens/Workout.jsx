@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Icon, Sheet, Stepper, Ring, useNow, useUi, useBack, useSwipe, MuscleMap } from '../components.jsx';
+import { Icon, Sheet, Stepper, Ring, useNow, useUi, useBack, useSwipe, MuscleMap, useWakeLock } from '../components.jsx';
 import { musclesOf } from '../data/muscles.js';
 import { ladderOf } from '../data/skills.js';
 import { goalText } from './SkillCard.jsx';
@@ -260,6 +260,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
   const [sec, setSec] = useState(item.best ? (lastThis?.sec ?? 0) : (tg?.sec ?? item.hi ?? 30));
   const [rir, setRir] = useState(null);
   const [hold, setHold] = useState(null); // hold timer start (time items)
+  useWakeLock(hold != null);
   const [review, setReview] = useState(false); // after stopping a hold: correct the seconds, then finish
   const now = useNow(200, hold != null);
   const store = useStore();
@@ -390,6 +391,7 @@ function PlainPanel({ item, tg, step, session, day, update, t, lang, onEdit, onI
   const doneN = (e.sets || []).filter(x => x.done).length;
   const total = targetSets(item, session);
   const [cd, setCd] = useState(null); // countdown end ms
+  useWakeLock(cd != null);
   const now = useNow(200, cd != null);
   const left = cd != null ? (cd - now) / 1000 : null;
   const done = itemDone(item, session);
@@ -518,6 +520,7 @@ function RestView({ session, item, tg, t, now, elapsed, settings, setSettings, o
   const ramp = e.ramp || [];
   const nextWarm = ladder[ramp.length] || null;
   const [closing, setClosing] = useState(null);
+  useWakeLock(true); // rest timer on screen
   const close = (fn, dir = 'down') => () => { if (closing) return; setClosing(dir); setTimeout(fn, 240); };
   onHide = close(onHide); onNextExercise = close(onNextExercise);
   const skip = close(onDone, 'up');

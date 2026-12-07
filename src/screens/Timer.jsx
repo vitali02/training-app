@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Icon, Ring, Stepper, useNow, useBack, BackButton } from '../components.jsx';
+import { Icon, Ring, Stepper, useNow, useBack, BackButton, useWakeLock } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { PRESETS, phasesOf, elapsedOf, stateAt, describe } from '../lib/timerEngine.js';
 import { signal } from '../lib/sound.js';
@@ -15,6 +15,7 @@ export default function TimerScreen({ cfg: preset, title, onDone, onClose }) {
   const [run, setRun] = useState(saved && !preset ? saved.run : null);
   const [rounds, setRounds] = useState(saved && !preset ? saved.rounds || 0 : 0);
   const now = useNow(200, !!run && !run.pausedAt);
+  useWakeLock(!!run && !run.pausedAt);
   const phases = useMemo(() => phasesOf(cfg), [cfg]);
   const el = elapsedOf(run, now);
   const st = run ? stateAt(phases, el) : null;

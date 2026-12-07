@@ -280,3 +280,19 @@ export function DayTag({ day, size = 44, radius }) {
     </span>
   );
 }
+
+// Keep the screen on while a timer runs (Screen Wake Lock; re-taken when the app comes back to the front)
+export function useWakeLock(active) {
+  useEffect(() => {
+    if (!active || typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
+    let lock = null, dead = false;
+    const get = async () => {
+      if (dead || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+      try { lock = await navigator.wakeLock.request('screen'); if (dead) lock.release().catch(() => {}); } catch { /* battery saver etc. */ }
+    };
+    get();
+    const onVis = () => get();
+    document.addEventListener('visibilitychange', onVis);
+    return () => { dead = true; document.removeEventListener('visibilitychange', onVis); lock?.release().catch(() => {}); };
+  }, [active]);
+}
