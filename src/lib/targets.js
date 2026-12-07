@@ -55,10 +55,14 @@ export function computeTarget(item, history, opts = {}) {
     if (!reps.length) t = { w, reps: item.lo, dir: 'hold' };
     else if (item.hold) t = { w, reps: item.hi, dir: 'hold' };
     else {
-      const mn = minOf(reps);
+      // only the sets done at the working (heaviest) weight count: a set finished after dropping the weight
+      // doesn't earn a weight increase
+      const top = cur.filter(s => s.w == null || s.w === w);
+      const allTop = top.length >= item.sets;
+      const mn = allTop ? minOf(top.map(s => s.reps).filter(r => r != null)) : minOf(reps);
       const prev = history[1] ? minOf(history[1].sets.map(s => s.reps).filter(r => r != null)) : null;
-      const allRir3 = cur.length > 0 && cur.every(s => s.rir != null && s.rir >= 3);
-      if (mn >= item.hi) t = { w: w + item.inc * (allRir3 ? 2 : 1), reps: item.lo, dir: 'up', double: allRir3 };
+      const allRir3 = top.length > 0 && top.every(s => s.rir != null && s.rir >= 3);
+      if (allTop && mn >= item.hi) t = { w: w + item.inc * (allRir3 ? 2 : 1), reps: item.lo, dir: 'up', double: allRir3 };
       else if (mn < item.lo && prev != null && prev < item.lo) t = { w: Math.max(0, mround(w * 0.95, item.inc)), reps: item.lo, dir: 'down' };
       else t = { w, reps: item.hi, dir: 'hold' };
     }

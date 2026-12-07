@@ -84,3 +84,11 @@ test('warm-up ladder: bench 57.5 → bar, then ~50/70/85 %', () => {
   const heavy = warmupLadder(it, 100);
   assert.equal(heavy.length, 5); assert.ok(heavy.every((x, i) => i === 0 || x.w > heavy[i - 1].w)); assert.ok(heavy.at(-1).w < 100);
 });
+
+test('no weight increase when the weight was dropped during the exercise', () => {
+  const lat = { id: 'lateral', kind: 'weighted', sets: 3, lo: 12, hi: 15, inc: 1 };
+  const dropped = [{ sets: [{ w: 14, reps: 15 }, { w: 12, reps: 15 }, { w: 12, reps: 15 }] }];
+  assert.deepEqual([computeTarget(lat, dropped).w, computeTarget(lat, dropped).reps, computeTarget(lat, dropped).dir], [14, 15, 'hold']);
+  const clean = [{ sets: [{ w: 14, reps: 15 }, { w: 14, reps: 15 }, { w: 14, reps: 15 }] }];
+  assert.equal(computeTarget(lat, clean).w, 15);
+});
