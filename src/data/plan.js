@@ -1,7 +1,7 @@
 // Seed program, taken from the Google Sheet "תוכנית אימונים – כוח · שליטה · כושר".
 // Bump PLAN_VERSION when this file changes so the stored program is refreshed
 // (only if the user has not edited the program in the app).
-export const PLAN_VERSION = 8;
+export const PLAN_VERSION = 9;
 
 // Things to bring from home (shown as a reminder on the Home screen)
 export const BRING = ['band', 'jumprope', 'foamroller', 'abwheel'];
@@ -43,7 +43,7 @@ export const DAYS = [
         W('landmine', 'Half-kneeling Landmine Press', 3, 8, 10, 2.5, 0, { side: true, group: 'A1', tag: '1a', equip: ['barbell'] }),
         W('facepull', 'Face Pull', 3, 15, 15, 1.25, 60, { group: 'A1', tag: '1b', hold: true, equip: ['cable'] }),
         W('db_neutral', 'Neutral-grip DB Press', 3, 8, 10, 2, 0, { group: 'A2', tag: '2a', equip: ['dumbbells', 'bench'], note: { he: 'במקום דיפס – שורש ישר', en: 'instead of dips – straight wrist' } }),
-        W('lateral', 'Cable Lateral Raise', 3, 12, 15, 1, 90, { group: 'A2', tag: '2b', equip: ['cable'] })
+        W('lateral', 'Cable Lateral Raise', 3, 12, 15, 1.25, 90, { group: 'A2', tag: '2b', equip: ['cable'] })
       ]),
       B('בריאות כתף + ניידות', 'Shoulder health + mobility', 5, [
         P('a_ext_rot', 'Band External Rotation', '2 × 15 לכל צד', '2 × 15 / side', { sets: 2, rest: 20, cue: 'ext_rot', bring: ['band'] }),

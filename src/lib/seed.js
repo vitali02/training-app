@@ -66,6 +66,7 @@ export function mergeSeedFields(p, days = DAYS) {
     }
   }
   if ((p.version || 0) < 8) migrate8(out);
+  if ((p.version || 0) < 9) for (const d of out.days) for (const b of d.blocks) for (const it of b.items) if (it.id === 'lateral' && it.inc === 1) it.inc = 1.25; // cable stack steps
   out.version = PLAN_VERSION;
   return out;
 }

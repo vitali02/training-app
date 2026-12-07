@@ -10,10 +10,10 @@ const target = (id, extra = []) => computeTarget(items[id], itemHistory(id, [...
 
 test('targets match the Google Sheet', () => {
   assert.deepEqual([target('bench').w, target('bench').reps, target('bench').dir], [57.5, 5, 'up']);
-  assert.deepEqual([target('landmine').w, target('landmine').reps], [30, 10]);
+  assert.deepEqual([target('landmine').w, target('landmine').reps], [30, 8]);
   assert.equal(target('lateral').dir, 'first');
-  assert.deepEqual([target('rdl').w, target('rdl').reps, target('rdl').dir], [50, 10, 'hold']);
-  assert.deepEqual([target('lunge').w, target('lunge').reps], [12, 10]);
+  assert.deepEqual([target('rdl').w, target('rdl').reps, target('rdl').dir], [50, 9, 'hold']);
+  assert.deepEqual([target('lunge').w, target('lunge').reps], [12, 9]);
   assert.deepEqual([target('hipthrust').w, target('hipthrust').reps, target('hipthrust').dir], [25, 8, 'up']);
   assert.deepEqual([target('nordic').reps, target('nordic').dir], [5, 'hold']);
   assert.deepEqual([target('pullups').w, target('pullups').reps], [7.5, 4]);
@@ -100,4 +100,13 @@ test('accessory lifts: weight up only after 2 sessions at the top, single step',
   assert.deepEqual([computeTarget(lat, [top, low]).w, computeTarget(lat, [top, low]).confirm], [12, true]);
   assert.equal(computeTarget(lat, [top, top]).w, 13);
   assert.equal(computeTarget({ ...lat, accessory: false }, [top, low]).w, 14); // main-lift rule: +2 steps with RIR 3+
+});
+
+test('reps target climbs one rep at a time; a drop is at least one step down', () => {
+  const lat = { id: 'lateral', kind: 'weighted', sets: 3, lo: 12, hi: 15, inc: 1.25 };
+  const today = [{ sets: [{ w: 3.75, reps: 12 }, { w: 3.75, reps: 10 }, { w: 1.25, reps: 12 }] }];
+  assert.deepEqual([computeTarget(lat, today).w, computeTarget(lat, today).reps], [3.75, 12]);
+  assert.equal(computeTarget(lat, [{ sets: [{ w: 5, reps: 13 }, { w: 5, reps: 13 }, { w: 5, reps: 14 }] }]).reps, 14);
+  const low = { sets: [{ w: 3.75, reps: 9 }, { w: 3.75, reps: 8 }, { w: 3.75, reps: 8 }] };
+  assert.equal(computeTarget({ ...lat, inc: 1 }, [low, low]).w, 2.75);
 });

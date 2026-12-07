@@ -1,7 +1,7 @@
 // Progression logic — same rules as the Google Sheet formulas:
-//  • target = top of the range at the same weight
+//  • target = one rep more than the weakest set at the working weight (within the range), same weight
 //  • all sets reached the top of the range → +inc, back to the bottom of the range
-//  • two sessions in a row below the bottom of the range → −5% (rounded to inc)
+//  • two sessions in a row below the bottom of the range → −5% (rounded to inc, at least one step down)
 //  • RIR 3+ on every set while reaching the top → double jump (+2×inc)
 //  • time holds: target = top of range, +5 s once the top was held on every set
 //  • deload sessions are ignored for progression
@@ -73,8 +73,12 @@ export function computeTarget(item, history, opts = {}) {
       const confirmed = !acc || (history[1] && topOf(history[1].sets));
       if (allTop && mn >= item.hi && !confirmed) t = { w, reps: item.hi, dir: 'hold', confirm: true };
       else if (allTop && mn >= item.hi) t = { w: w + item.inc * (allRir3 ? 2 : 1), reps: item.lo, dir: 'up', double: allRir3 };
-      else if (mn < item.lo && prev != null && prev < item.lo) t = { w: Math.max(0, mround(w * 0.95, item.inc)), reps: item.lo, dir: 'down' };
-      else t = { w, reps: item.hi, dir: 'hold' };
+      else if (mn < item.lo && prev != null && prev < item.lo) t = { w: Math.max(0, Math.min(w - item.inc, mround(w * 0.95, item.inc))), reps: item.lo, dir: 'down' };
+      else {
+        // step by step: the weakest set at the working weight + 1 rep (not below the bottom of the range)
+        const base = minOf(top.map(s => s.reps).filter(r => r != null)) ?? mn;
+        t = { w, reps: Math.max(item.lo, Math.min(item.hi, base + 1)), dir: 'hold' };
+      }
     }
     if (deload && t.w != null) t = { ...t, w: Math.max(0, mround(t.w * 0.9, item.inc)), reps: item.lo, dir: 'deload' };
     return { ...base, ...t, last: { w, reps } };
