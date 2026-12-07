@@ -11,7 +11,6 @@ const target = (id, extra = []) => computeTarget(items[id], itemHistory(id, [...
 test('targets match the Google Sheet', () => {
   assert.deepEqual([target('bench').w, target('bench').reps, target('bench').dir], [57.5, 5, 'up']);
   assert.deepEqual([target('landmine').w, target('landmine').reps], [30, 10]);
-  assert.deepEqual([target('dips').w, target('dips').reps], [0, 8]);
   assert.equal(target('lateral').dir, 'first');
   assert.deepEqual([target('rdl').w, target('rdl').reps, target('rdl').dir], [50, 10, 'hold']);
   assert.deepEqual([target('lunge').w, target('lunge').reps], [12, 10]);
@@ -46,9 +45,9 @@ test('deload session option', () => {
 
 test('time holds progress by 5 s', () => {
   const h = [{ sets: [{ sec: 30, done: true }, { sec: 31, done: true }, { sec: 30, done: true }] }];
-  assert.equal(computeTarget(items.pike_hold, h).sec, 35);
+  assert.equal(computeTarget(items.hs_wall, h).sec, 35);
   const h2 = [{ sets: [{ sec: 25, done: true }] }];
-  assert.equal(computeTarget(items.pike_hold, h2).sec, 30);
+  assert.equal(computeTarget(items.hs_wall, h2).sec, 30);
 });
 
 test('deload sessions are ignored for history', () => {
@@ -72,7 +71,7 @@ test('warm-up ladder', () => {
 
 test('deload keeps warm-up sets', () => {
   assert.equal(computeTarget(items.a_wallslide, [], { deload: true }).sets, 2);
-  assert.equal(computeTarget(items.pike_hold, [], { deload: true }).sets, 2);
+  assert.equal(computeTarget(items.hs_wall, [], { deload: true }).sets, 2);
 });
 
 test('warm-up ladder: bench 57.5 → bar, then ~50/70/85 %', () => {

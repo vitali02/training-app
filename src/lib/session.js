@@ -86,13 +86,16 @@ export function finishSet(session, day, item, set, now = Date.now()) {
   const step = steps[ci];
   let s = withLog(session, item.id, e => ({ ...e, sets: [...(e.sets || []), { ...set, done: true, at: now }] }));
   s = markDoneIfComplete(s, item);
-  return advanceAfter(s, steps, ci, step, item, now);
+  return advanceAfter(s, steps, ci, step, item, now, restFactor(set.rir));
 }
 
-function advanceAfter(s, steps, ci, step, item, now) {
+// an easy set (RIR 3+) needs less rest: RIR 3+ → 60 %, RIR 2 → 80 %, RIR 0–1 / not marked → full
+export const restFactor = (rir) => (rir == null ? 1 : rir >= 3 ? 0.6 : rir === 2 ? 0.8 : 1);
+
+function advanceAfter(s, steps, ci, step, item, now, factor = 1) {
   const sub = step.items.findIndex(i => i.id === item.id);
   const eff = (it) => effItem(it, s);
-  let restSec = item.rest || 0;
+  let restSec = Math.round(((item.rest || 0) * factor) / 5) * 5;
   let cursor = { ...s.cursor };
 
   if (stepDone(step, s)) {
@@ -114,8 +117,9 @@ function advanceAfter(s, steps, ci, step, item, now) {
 // Warm-up sets: logged apart from the working sets (no history / targets / score), short rest after each
 export function finishRamp(session, item, set, total, now = Date.now()) {
   const s = withLog(session, item.id, e => ({ ...e, ramp: [...(e.ramp || []), { ...set, at: now }] }));
-  const restSec = s.log[item.id].ramp.length >= total ? 75 : 45;
-  return { ...s, rest: { startedAt: now, endsAt: now + restSec * 1000, total: restSec, after: item.id, warm: true } };
+  // straight on through the warm-up; a short rest only before the first heavy set
+  if (s.log[item.id].ramp.length < total) return s;
+  return { ...s, rest: { startedAt: now, endsAt: now + 75000, total: 75, after: item.id, warm: true } };
 }
 export const skipRamp = (session, item) => withLog(session, item.id, e => ({ ...e, rampSkip: true }));
 

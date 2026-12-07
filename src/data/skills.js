@@ -7,7 +7,7 @@ export const LADDERS = {
   hspu: {
     title: note('דחיפה מעל הראש', 'Overhead push'),
     stages: [
-      { id: 'pike_pu', name: 'Pike Push-up', kind: 'reps', lo: 5, hi: 8, climb: true, goal: { reps: 8 } },
+      { id: 'pike_pu', name: 'Pike Push-up', kind: 'reps', lo: 5, hi: 8, climb: true, goal: { reps: 8 }, note: note('על פרלטס / ידיות / אגרופים – שורש ישר', 'on parallettes / handles / fists – straight wrist') },
       { id: 'pike_pu_elev', name: 'Elevated Pike Push-up', kind: 'reps', lo: 5, hi: 8, climb: true, goal: { reps: 8 }, note: note('רגליים על ספסל', 'feet on a bench') },
       { id: 'hspu_neg', name: 'Wall HSPU Negative', kind: 'reps', lo: 3, hi: 5, climb: true, goal: { reps: 5 }, note: note('ירידה של 5 שנ׳', '5 s lowering') },
       { id: 'hspu_wall', name: 'Wall HSPU', kind: 'reps', lo: 1, hi: 5, climb: true, goal: { reps: 5 } }
@@ -18,6 +18,15 @@ export const LADDERS = {
     stages: [
       { id: 'shoulder_taps', name: 'Wall Shoulder Taps', kind: 'reps', lo: 10, hi: 20, climb: true, goal: { reps: 20 }, note: note('נגיעות', 'taps') },
       { id: 'toe_pulls', name: 'Wall Toe Pulls', kind: 'time', lo: 3, hi: 5, cap: 20, goal: { sec: 20 }, note: note('שניות באיזון בלי הקיר', 'seconds balanced off the wall') }
+    ]
+  },
+  hshold: {
+    title: note('עמידת ידיים', 'Handstand'),
+    stages: [
+      { id: 'hs_wall', name: 'Wall Handstand Hold', kind: 'time', lo: 20, hi: 30, cap: 45, goal: { sec: 45 }, note: note('גב לקיר', 'back to the wall') },
+      { id: 'hs_c2w', name: 'Chest-to-Wall Handstand', kind: 'time', lo: 20, hi: 30, cap: 60, goal: { sec: 60 }, cue: 'c2w', note: note('בטן לקיר', 'belly to the wall') },
+      { id: 'hs_toe_pulls', name: 'Wall Toe Pulls', kind: 'time', lo: 3, hi: 5, cap: 20, goal: { sec: 20 }, cue: 'toe_pulls', note: note('שניות באיזון בלי הקיר', 'seconds balanced off the wall') },
+      { id: 'hs_free', name: 'Freestanding Handstand', kind: 'time', lo: 0, hi: 5, best: true, cue: 'kickups', note: note('שיא החזקה בכל ניסיון', 'best hold per attempt') }
     ]
   },
   lsit: {
@@ -34,7 +43,7 @@ export const LADDERS = {
 export const HOLD_MILESTONES = [5, 10, 20, 30, 45, 60];
 
 // Fields a stage sets on the program item (the rest – sets, rest, group, equipment – stay as they were)
-export const STAGE_FIELDS = ['id', 'name', 'kind', 'lo', 'hi', 'climb', 'cap', 'note', 'cue'];
+export const STAGE_FIELDS = ['id', 'name', 'kind', 'lo', 'hi', 'climb', 'cap', 'best', 'note', 'cue'];
 
 export function ladderOf(id) {
   for (const [key, ladder] of Object.entries(LADDERS)) {

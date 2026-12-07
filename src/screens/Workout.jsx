@@ -10,7 +10,7 @@ import { vibrate } from '../lib/sound.js';
 import { stepsOf } from '../lib/seed.js';
 import { fmtW, warmupLadder, itemHistory } from '../lib/targets.js';
 import {
-  effItem, entryOf, finishSet, finishRamp, skipRamp, completeItem, asPlanned, skipStep, goTo, itemDone, stepDone, targetSets,
+  effItem, entryOf, finishSet, finishRamp, restFactor, skipRamp, completeItem, asPlanned, skipStep, goTo, itemDone, stepDone, targetSets,
   anyLogged, setDeload, editSet
 } from '../lib/session.js';
 import { sessionDay } from '../lib/session.js';
@@ -85,6 +85,7 @@ export default function Workout({ onMinimize, onFinish }) {
   const fx = `${dirRef.current * (rtl ? -1 : 1) * 56}px`;
   const elapsed = (now - session.startedAt) / 1000;
   const restOn = session.rest && !restHidden;
+  useEffect(() => { if (session.rest && restHidden && now >= session.rest.endsAt) update(s => ({ ...s, rest: null })); }, [now]);
 
   const fbCtx = { dayId: day.id, itemId: item.id, itemName: item.name, set: (entryOf(session, item.id).sets || []).length + 1, screen: restOn ? 'rest' : 'workout' };
 
@@ -317,7 +318,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
   const doWarm = () => { vibrate(30); update(s => finishRamp(s, item, ladder[warmIdx], ladder.length)); };
   const restAfter = step.items.length > 1 && step.items.findIndex(i => i.id === item.id) < step.items.length - 1
     ? t('noRest', { x: step.items[step.items.findIndex(i => i.id === item.id) + 1].tag })
-    : item.rest ? t('restFor', { t: fmtClock(item.rest) }) : '';
+    : item.rest ? t('restFor', { t: fmtClock(Math.round((item.rest * restFactor(rir)) / 5) * 5) }) : '';
   const holdSec = hold != null ? Math.floor((now - hold) / 1000) : null;
   const holdPrep = hold != null && now < hold ? Math.ceil((hold - now) / 1000) : null;
 
@@ -343,7 +344,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
           <div className="lbl" style={{ textAlign: 'center' }}>{t('warmNote')}</div>
           <button className="btn big" onClick={doWarm}>
             <span>{t('warmDone')}</span>
-            <span className="sub nw">{t('restFor', { t: fmtClock(warmIdx === ladder.length - 1 ? 75 : 45) })}</span>
+            {warmIdx === ladder.length - 1 && <span className="sub nw">{t('restFor', { t: fmtClock(75) })}</span>}
           </button>
           <button className="link" style={{ alignSelf: 'center', minHeight: 40 }} onClick={() => update(s => skipRamp(s, item))}>{t('skipWarm')}</button>
         </div>
@@ -543,6 +544,7 @@ function RestView({ session, item, tg, t, now, elapsed, settings, setSettings, o
   const skip = close(onDone, 'up');
   onDone = skip;
   const swipe = useSwipe({ onUp: skip, onDown: onHide });
+  useEffect(() => { if (over && !closing) skip(); }, [over]); // time's up → back to the set
   return (
     <div className={'overlay ' + (closing ? 'restout' + (closing === 'up' ? ' up' : '') : 'restin')} style={{ zIndex: 35, ...dayVars(dayColor) }} {...swipe.props}>
       <div className="wtop wtint">
@@ -569,7 +571,7 @@ function RestView({ session, item, tg, t, now, elapsed, settings, setSettings, o
         {!itemFinished && (
           <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <MuscleMap muscles={musclesOf(item)} height={64} maxWidth={96} label={item.name} />
-            <div className="grow"><div className="lbl">{t('nextSet')}</div><div style={{ fontSize: 20, fontWeight: 800 }}>{nextWarm ? t('warmStep', { i: ramp.length + 1, n: ladder.length }) : `${t('set')} ${doneN + 1}`}</div></div>
+            <div className="grow" style={{ minWidth: 0 }}><div className="lbl">{t('nextSet')}</div><div className="exn wrap" style={{ fontSize: 17, fontWeight: 800 }}>{item.name}</div><div style={{ fontSize: 15, fontWeight: 700, color: 'var(--day-soft)' }}>{nextWarm ? t('warmStep', { i: ramp.length + 1, n: ladder.length }) : `${t('set')} ${doneN + 1}`}</div></div>
             <span className="dig nw" style={{ fontSize: 30, fontWeight: 800 }}><bdi dir="ltr">{nextWarm ? `${item.load === 'added' && !nextWarm.w ? 'BW' : fmtW(nextWarm.w)} × ${nextWarm.reps}` : (item.kind === 'weighted' && lastSet ? `${fmtW(lastSet.w)} × ${tg?.reps ?? ''}` : targetText(item, tg, t)).replace(' kg', '')}</bdi></span>
           </div>
         )}

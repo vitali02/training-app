@@ -1,7 +1,7 @@
 // Seed program, taken from the Google Sheet "תוכנית אימונים – כוח · שליטה · כושר".
 // Bump PLAN_VERSION when this file changes so the stored program is refreshed
 // (only if the user has not edited the program in the app).
-export const PLAN_VERSION = 7;
+export const PLAN_VERSION = 8;
 
 // Things to bring from home (shown as a reminder on the Home screen)
 export const BRING = ['band', 'jumprope', 'foamroller', 'abwheel'];
@@ -31,18 +31,18 @@ export const DAYS = [
         P('a_bike', 'Bike / Row', '3 דק׳ קל', '3 min easy', { dur: 180, warm: true, equip: ['bike'] }),
         P('a_cars', 'Shoulder CARs', '1 × 5 לכל צד', '1 × 5 / side', { warm: true }),
         P('a_dislocates', 'Band Dislocates', '2 × 10', '2 × 10', { sets: 2, warm: true, cue: 'dislocates', bring: ['band'] }),
-        P('a_wallslide', 'Wall Slide', '2 × 10', '2 × 10', { sets: 2, rest: 20, warm: true, cue: 'wallslide' }),
-        P('a_wrist', 'Wrist Prep', '90 שנ׳', '90 s', { dur: 90, warm: true })
+        P('a_wallslide', 'Wall Slide', '2 × 10', '2 × 10', { sets: 2, rest: 0, warm: true, cue: 'wallslide' }),
+        P('a_wrist', 'Wrist Prep', '2 דק׳', '2 min', { dur: 120, warm: true })
       ]),
       B('עמידת ידיים', 'Handstand', 12, [
-        T('pike_hold', 'Pike Hold', 3, 20, 30, 90, { note: { he: 'רגליים על ספסל', en: 'feet on a bench' } }),
-        R('pike_pu', 'Pike Push-up', 3, 5, 8, 90, { climb: true })
+        T('hs_wall', 'Wall Handstand Hold', 3, 20, 30, 60, { cap: 45, note: { he: 'גב לקיר', en: 'back to the wall' } }),
+        R('pike_pu', 'Pike Push-up', 3, 5, 8, 60, { climb: true, note: { he: 'על פרלטס / ידיות / אגרופים – שורש ישר', en: 'on parallettes / handles / fists – straight wrist' } })
       ]),
       B('כוח + סופר-סטים', 'Strength + supersets', 28, [
         W('bench', 'Bench Press', 3, 5, 6, 2.5, 180, { equip: ['barbell', 'bench'] }),
         W('landmine', 'Half-kneeling Landmine Press', 3, 8, 10, 2.5, 0, { side: true, group: 'A1', tag: '1a', equip: ['barbell'] }),
         W('facepull', 'Face Pull', 3, 15, 15, 1.25, 60, { group: 'A1', tag: '1b', hold: true, equip: ['cable'] }),
-        W('dips', 'Dips', 3, 6, 8, 2.5, 0, { load: 'added', group: 'A2', tag: '2a', equip: ['dipbars'] }),
+        W('db_neutral', 'Neutral-grip DB Press', 3, 8, 10, 2, 0, { group: 'A2', tag: '2a', equip: ['dumbbells', 'bench'], note: { he: 'במקום דיפס – שורש ישר', en: 'instead of dips – straight wrist' } }),
         W('lateral', 'Cable Lateral Raise', 3, 12, 15, 1, 90, { group: 'A2', tag: '2b', equip: ['cable'] })
       ]),
       B('בריאות כתף + ניידות', 'Shoulder health + mobility', 5, [
@@ -146,9 +146,9 @@ export const DAYS = [
         P('wall_walk', 'Wall Walk', '2 עליות', '2 climbs', { sets: 2, rest: 30, warm: true, cue: 'wall_walk' })
       ]),
       B('עמידת ידיים', 'Handstand', 20, [
-        T('kickups', 'Freestanding Kick-ups', 6, 0, 5, 90, { best: true, note: { he: 'ניסיונות · שנ׳ באוויר', en: 'attempts · seconds up' } }),
-        T('c2w', 'Chest-to-Wall Hold', 4, 25, 35, 90, { cap: 60 }),
-        R('shoulder_taps', 'Wall Shoulder Taps', 3, 10, 20, 90, { climb: true, note: { he: 'נגיעות', en: 'taps' } })
+        T('kickups', 'Freestanding Kick-ups', 6, 0, 5, 60, { best: true, note: { he: 'ניסיונות · שנ׳ באוויר', en: 'attempts · seconds up' } }),
+        T('c2w', 'Chest-to-Wall Hold', 4, 25, 35, 60, { cap: 60 }),
+        R('shoulder_taps', 'Wall Shoulder Taps', 3, 10, 20, 60, { climb: true, note: { he: 'נגיעות', en: 'taps' } })
       ]),
       B('קונדישנינג – 2 בלוקים', 'Conditioning – 2 blocks', 16, [
         { id: 'row_int', name: 'Row intervals', kind: 'timer', sets: 1, rest: 0, equip: ['rower'], rx: { he: '8 × (30 שנ׳ חזק + 30 שנ׳ קל)', en: '8 × (30 s hard + 30 s easy)' }, timer: { mode: 'intervals', work: 30, rest: 30, rounds: 8 } },

@@ -38,3 +38,20 @@ test('next stage only after the goal twice in a row, and only on approval', () =
   // last stage: nothing to suggest
   assert.equal(stageReady({ ...it, id: 'hspu_wall' }, ss.map(s => ({ ...s, log: { hspu_wall: s.log.pike_pu } }))), null);
 });
+
+import { mergeSeedFields } from '../src/lib/seed.js';
+test('v8 migration: handstand hold ladder, dips swap, shorter handstand rests', () => {
+  const old = { version: 7, edited: true, days: [{ id: 'A', blocks: [
+    { items: [{ id: 'a_wallslide', kind: 'plain', rest: 20 }, { id: 'a_wrist', kind: 'plain', dur: 90 }] },
+    { items: [{ id: 'my_hs', name: 'Handstand Hold', kind: 'time', sets: 4, lo: 20, hi: 30, rest: 90 }, { id: 'pike_pu', kind: 'reps', sets: 3, lo: 5, hi: 8, rest: 90 }] },
+    { items: [{ id: 'dips', name: 'Dips', kind: 'weighted', load: 'added', sets: 3, lo: 6, hi: 8, rest: 0, group: 'A2', tag: '2a' }] }
+  ] }, { id: 'E', blocks: [{ items: [{ id: 'kickups', kind: 'time', sets: 6, rest: 90 }] }] }] };
+  const p = mergeSeedFields(old);
+  const all = p.days.flatMap(d => d.blocks.flatMap(b => b.items));
+  const by = (id) => all.find(i => i.id === id);
+  assert.equal(by('hs_wall').sets, 4); assert.equal(by('hs_wall').rest, 60); assert.equal(by('hs_wall').cap, 45);
+  assert.equal(by('pike_pu').rest, 60); assert.equal(by('kickups').rest, 60);
+  assert.equal(by('db_neutral').group, 'A2'); assert.equal(by('db_neutral').load, undefined); assert.equal(by('dips'), undefined);
+  assert.equal(by('a_wallslide').rest, 0); assert.equal(by('a_wrist').dur, 120);
+  assert.equal(mergeSeedFields(p).days[0].blocks[1].items[0].id, 'hs_wall');
+});

@@ -3,6 +3,10 @@
 const c = (heDo, heErr, heStop, enDo, enErr, enStop) => ({ he: { do: heDo, err: heErr, stop: heStop }, en: { do: enDo, err: enErr, stop: enStop } });
 
 export const CUES = {
+  hs_wall: c('בעיטה לעמידה עם הגב לקיר, ידיים כ-20 ס״מ מהקיר. ידיים נעולות, דוחפים את הרצפה, בטן אסופה ועקבים נוגעים בקיר בלבד', 'גב קשתי (בננה), ראש שמוט קדימה', 'כאב בשורש כף היד – עוצרים',
+    'Kick up with the back to the wall, hands ~20 cm from it. Arms locked, push the floor, ribs in, only the heels touch the wall', 'Arched back (banana), head dropping forward', 'Wrist pain – stop'),
+  db_neutral: c('אחיזה נייטרלית (כפות פונות זו לזו), מרפקים קרובים לגוף, ירידה עד החזה ודחיפה למעלה. שורש כף היד ישר מעל המרפק', 'שורש מתכופף לאחור, מרפקים נפתחים', 'כאב בשורש או בכתף',
+    'Neutral grip (palms facing), elbows close, lower to the chest and press up. Wrist stacked straight over the elbow', 'Wrist bending back, elbows flaring', 'Wrist or shoulder pain'),
   pike_pu_elev: c('רגליים על ספסל, ירכיים מעל הכתפיים, הראש יורד קדימה מהידיים (משולש), ירידה של 3 שנ׳', 'ירכיים נופלות אחורה, מרפקים נפתחים לצדדים', 'כאב בצוואר או בכתף',
     'Feet on a bench, hips over the shoulders, head lowers in front of the hands (triangle), 3 s down', 'Hips drifting back, elbows flaring', 'Neck or shoulder pain'),
   hspu_neg: c('עמידת ידיים עם הגב לקיר, ירידה איטית של 5 שנ׳ עד שהראש נוגע בכרית, יורדים מהקיר ועולים שוב', 'נפילה בסוף הירידה, מרפקים נפתחים', 'כאב בצוואר – עוצרים',

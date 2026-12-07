@@ -1,3 +1,4 @@
+import { LADDERS, STAGE_FIELDS } from '../data/skills.js';
 import { DAYS, PLAN_VERSION, SHEET_HISTORY } from '../data/plan.js';
 import { parseSheetLog } from './targets.js';
 
@@ -59,13 +60,38 @@ export function mergeSeedFields(p, days = DAYS) {
     if (src?.equip && !it.equip) it.equip = src.equip;
     if (src?.ramp != null && it.ramp == null) it.ramp = src.ramp;
     // skill items (v7): the new progression rules replace the old fixed numbers
-    if (SKILL_SEED.includes(it.id) && src) {
+    if ((p.version || 0) < 7 && SKILL_SEED.includes(it.id) && src) {
       for (const k of ['name', 'kind', 'lo', 'hi', 'climb', 'cap', 'best', 'note']) if (src[k] !== undefined) it[k] = src[k];
       if (it.kind !== 'plain') { delete it.rx; delete it.dur; }
     }
   }
+  if ((p.version || 0) < 8) migrate8(out);
   out.version = PLAN_VERSION;
   return out;
+}
+
+// v8 (improvements box, Dec 2026): sore wrists, shorter handstand rests, handstand-hold ladder
+const HS_IDS = ['pike_hold', 'hs_wall', 'hs_c2w', 'hs_toe_pulls', 'hs_free', 'pike_pu', 'pike_pu_elev', 'hspu_neg', 'hspu_wall', 'kickups', 'c2w', 'shoulder_taps', 'toe_pulls'];
+function migrate8(p) {
+  const dayA = p.days.find(d => d.id === 'A');
+  const aItems = dayA ? dayA.blocks.flatMap(b => b.items) : [];
+  const hs = aItems.find(i => /handstand hold/i.test(i.name || '')) || aItems.find(i => i.id === 'pike_hold');
+  const st = LADDERS.hshold.stages[0];
+  for (const d of p.days) for (const b of d.blocks) {
+    b.items = b.items.map(it => {
+      let x = it;
+      if (x === hs) { x = { ...x, ...Object.fromEntries(STAGE_FIELDS.filter(k => st[k] !== undefined).map(k => [k, st[k]])) }; delete x.cue; delete x.rx; delete x.dur; }
+      if (x.id === 'dips' && d.id === 'A') {
+        x = { ...x, id: 'db_neutral', name: 'Neutral-grip DB Press', kind: 'weighted', lo: 8, hi: 10, inc: 2, equip: ['dumbbells', 'bench'], note: { he: 'במקום דיפס – שורש ישר', en: 'instead of dips – straight wrist' } };
+        delete x.load; delete x.cue;
+      }
+      if (HS_IDS.includes(x.id) || x === hs || x.id === 'hs_wall') x = { ...x, rest: Math.min(x.rest ?? 60, 60) };
+      if (x.id === 'pike_pu') x = { ...x, note: { he: 'על פרלטס / ידיות / אגרופים – שורש ישר', en: 'on parallettes / handles / fists – straight wrist' } };
+      if (x.id === 'a_wallslide') x = { ...x, rest: 0 };
+      if (x.id === 'a_wrist') x = { ...x, dur: Math.max(x.dur || 0, 120), rx: { he: '2 דק׳', en: '2 min' } };
+      return x;
+    });
+  }
 }
 
 export const bringOf = (day) => [...new Set(allItems(day).flatMap(i => i.bring || []))];
