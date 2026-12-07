@@ -40,6 +40,15 @@ export function setText(item, s) {
   return '✓';
 }
 
+const PREP_MS = 5000; // "get ready" before a hold / timed exercise
+function GetReady({ n, t }) {
+  return (
+    <div style={{ textAlign: 'center' }}>
+      <div className="lbl" style={{ fontWeight: 800, color: 'var(--warn)' }}>{t('getReady')}</div>
+      <div key={n} className="dig prepnum" style={{ fontSize: 96, fontWeight: 800, lineHeight: 1, color: 'var(--warn)' }}>{n}</div>
+    </div>
+  );
+}
 const dirIcon = { up: 'up', down: 'arrowDown', hold: 'equal', deload: 'arrowDown' };
 
 export default function Workout({ onMinimize, onFinish }) {
@@ -271,6 +280,8 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
     const target = tg?.sec ?? item.hi;
     const left = Math.ceil(target - el);
     const m = { muted: store.settings.muted, vib: store.settings.vib !== false };
+    if (el < 0) { const p = Math.ceil(-el); if (beeped.current.p !== p) { beeped.current.p = p; signal('tick', m); } return; }
+    if (!beeped.current.go) { beeped.current.go = true; signal('phase', m); }
     if (left <= 3 && left > 0 && beeped.current.t !== left) { beeped.current.t = left; signal('tick', m); }
     if (el >= target && !beeped.current.done) { beeped.current.done = true; signal('end', m); }
   }, [now]);
@@ -284,6 +295,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
     if (item.kind === 'weighted') set = { w, reps, ...(rir != null ? { rir } : {}) };
     else if (item.kind === 'reps') set = { reps };
     else {
+      if (hold != null && Date.now() < hold) { setHold(null); return; } // stopped during "get ready": cancel
       if (hold != null) { // stop the hold first, let me fix the seconds (reaction delay), then finish
         setSec(Math.floor((Date.now() - hold) / 1000));
         setHold(null); setReview(true);
@@ -307,6 +319,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
     ? t('noRest', { x: step.items[step.items.findIndex(i => i.id === item.id) + 1].tag })
     : item.rest ? t('restFor', { t: fmtClock(item.rest) }) : '';
   const holdSec = hold != null ? Math.floor((now - hold) / 1000) : null;
+  const holdPrep = hold != null && now < hold ? Math.ceil((hold - now) / 1000) : null;
 
   return (
     <>
@@ -346,7 +359,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
           )}
           {item.kind === 'reps' && <Stepper label={t('reps') + (item.side ? ` · ${t('sideNote')}` : '')} value={reps} onChange={setReps} />}
           {item.kind === 'time' && (
-            hold != null ? (
+            holdPrep != null ? <GetReady n={holdPrep} t={t} /> : hold != null ? (
               <div style={{ textAlign: 'center' }}>
                 <div className="lbl">{t('seconds')}</div>
                 <div className="dig" style={{ fontSize: 96, fontWeight: 800, lineHeight: 1, color: holdSec >= (tg?.sec ?? 0) ? 'var(--day)' : 'var(--tx)' }}>{holdSec}</div>
@@ -357,7 +370,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
               <>
                 <Stepper label={t('seconds') + (item.side ? ` · ${t('sideNote')}` : '')} value={sec} onChange={setSec} step={review || item.best ? 1 : 5} />
                 {review ? <div className="lbl" style={{ textAlign: 'center', color: 'var(--warn)' }}>{t('holdFix')}</div>
-                  : <button className="btn dark" onClick={() => { beeped.current = {}; setHold(Date.now()); }}><Icon name="timer" />{t('holdTimer')}</button>}
+                  : <button className="btn dark" onClick={() => { beeped.current = {}; setHold(Date.now() + PREP_MS); }}><Icon name="timer" />{t('holdTimer')}</button>}
               </>
             )
           )}
@@ -368,8 +381,8 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
               <span className="lbl" style={{ marginInlineStart: 'auto' }}>{t('optional')}</span>
             </div>
           )}
-          <button className="btn big" onClick={finish}>
-            <span>{hold != null ? t('stopHold') : t('finishSet', { n })}</span>
+          <button className={"btn big" + (holdPrep != null ? " dark" : "")} onClick={finish}>
+            <span>{holdPrep != null ? t('cancel') : hold != null ? t('stopHold') : t('finishSet', { n })}</span>
             {hold == null && restAfter && <span className="sub nw">{restAfter}</span>}
           </button>
         </div>
@@ -402,6 +415,8 @@ function PlainPanel({ item, tg, step, session, day, update, t, lang, onEdit, onI
   useEffect(() => {
     if (cd == null) return;
     const sec = Math.ceil(left);
+    if (left > dur) { const p = Math.ceil(left - dur); if (ticked.current !== 'p' + p) { ticked.current = 'p' + p; signal('tick', { muted: store.settings.muted }); } return; }
+    if (ticked.current !== 'go' && ticked.current !== 'half' && typeof ticked.current !== 'number') { ticked.current = 'go'; signal('phase', { muted: store.settings.muted, vib: store.settings.vib !== false }); }
     if (left <= 0) {
       signal('end', { muted: store.settings.muted, vib: store.settings.vib !== false });
       setCd(null);
@@ -416,14 +431,16 @@ function PlainPanel({ item, tg, step, session, day, update, t, lang, onEdit, onI
       {total > 1 && <SetChips item={item} session={session} onEdit={onEdit} t={t} />}
       {!done && (
         <div className="bigcard">
-          {dur && (cd != null ? (
+          {dur && (cd != null && left > dur ? (
+            <div style={{ textAlign: 'center' }}><GetReady n={Math.ceil(left - dur)} t={t} /><button className="btn ghost" onClick={() => setCd(null)}>{t('cancel')}</button></div>
+          ) : cd != null ? (
             <div style={{ textAlign: 'center' }}>
               <div className="dig" style={{ fontSize: 96, fontWeight: 800, color: 'var(--day)' }}>{fmtClock(Math.max(0, left))}</div>
               {item.side && <div className="lbl">{left > dur / 2 ? '1 / 2' : '2 / 2'} · {t('sideNote')}</div>}
               <button className="btn ghost" onClick={() => setCd(null)}>{t('stop')}</button>
             </div>
           ) : (
-            <button className="btn dark" onClick={() => setCd(Date.now() + dur * 1000)}><Icon name="timer" />{t('startTimer', { t: fmtClock(dur) })}</button>
+            <button className="btn dark" onClick={() => { ticked.current = null; setCd(Date.now() + PREP_MS + dur * 1000); }}><Icon name="timer" />{t('startTimer', { t: fmtClock(dur) })}</button>
           ))}
           <button className="btn big" onClick={markSet}>
             <span>{total > 1 ? t('markSet', { n: doneN + 1 }) : t('doneNext')}</span>

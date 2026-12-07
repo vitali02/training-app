@@ -210,3 +210,6 @@ html[dir=rtl] .exname, html[dir=rtl] .exn, html[dir=rtl] .supertabs .n, html[dir
 .ladder .st.done .dot { background: var(--day-dim); border-color: var(--day-dim); color: #0F1114; }
 .ladder .st.cur .dot { border-color: var(--day); color: var(--day); }
 .ladder .st.cur .exn { font-weight: 800; }
+
+.prepnum { animation: prep 1s ease-out both; }
+@keyframes prep { from { transform: scale(1.25); opacity: .4; } to { transform: none; opacity: 1; } }

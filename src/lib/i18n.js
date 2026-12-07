@@ -50,7 +50,7 @@ const S = {
     exportData: 'Export data (JSON)', importData: 'Import data (JSON)', imported: 'Imported {n} items', signOut: 'Sign out', version: 'Version',
     timer: 'Timer', emom: 'EMOM', amrap: 'AMRAP', tabata: 'Tabata', fortime: 'For Time', intervals: 'Intervals', stopwatch: 'Stopwatch',
     minutesL: 'Minutes', work: 'Work', restL: 'Rest', rounds: 'Rounds', capMin: 'Time cap (min)', go: 'Start', pause: 'Pause', resumeT: 'Resume', finish: 'Finish',
-    round: 'Round', minute: 'Minute', getReady: 'Get ready', roundsDone: 'Rounds', addRound: '+1 round', timeUp: 'Time!', result: 'Result',
+    round: 'Round', minute: 'Minute', getReady: 'Get ready', cancel: 'Cancel', roundsDone: 'Rounds', addRound: '+1 round', timeUp: 'Time!', result: 'Result',
     cardioPick: 'Pick an option', manual: 'Manual log', duration: 'Duration (min)', distance: 'Distance (km)', avgHr: 'Avg HR', saveNext: 'Save · next ›', useTimer: 'Use timer',
     offline: 'Offline – saved on the phone, will sync', sideNote: 'per side', planLoadError: 'Could not load data',
     workoutLabel: 'Workout', deloadBadge: 'Deload', outdoorBadge: 'Outdoor', noEquip: 'No equipment – skip', alt: 'Alternative'
@@ -106,7 +106,7 @@ const S = {
     exportData: 'ייצוא נתונים (JSON)', importData: 'ייבוא נתונים (JSON)', imported: 'יובאו {n} פריטים', signOut: 'התנתק', version: 'גרסה',
     timer: 'טיימר', emom: 'EMOM', amrap: 'AMRAP', tabata: 'Tabata', fortime: 'For Time', intervals: 'אינטרוולים', stopwatch: 'סטופר',
     minutesL: 'דקות', work: 'עבודה', restL: 'מנוחה', rounds: 'סבבים', capMin: 'מגבלת זמן (דק׳)', go: 'התחל', pause: 'השהה', resumeT: 'המשך', finish: 'סיים',
-    round: 'סבב', minute: 'דקה', getReady: 'היכון', roundsDone: 'סבבים', addRound: '‎+1 סבב', timeUp: 'נגמר הזמן!', result: 'תוצאה',
+    round: 'סבב', minute: 'דקה', getReady: 'היכון', cancel: 'ביטול', roundsDone: 'סבבים', addRound: '‎+1 סבב', timeUp: 'נגמר הזמן!', result: 'תוצאה',
     cardioPick: 'בחר אופציה', manual: 'רישום ידני', duration: 'משך (דק׳)', distance: 'מרחק (ק״מ)', avgHr: 'דופק ממוצע', saveNext: 'שמור · הבא ›', useTimer: 'טיימר',
     offline: 'אין אינטרנט – נשמר בטלפון ויסונכרן', sideNote: 'לכל צד', planLoadError: 'לא הצלחתי לטעון נתונים',
     workoutLabel: 'אימון', deloadBadge: 'Deload', outdoorBadge: 'בחוץ', noEquip: 'אין ציוד – דלג', alt: 'חלופה'
