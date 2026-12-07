@@ -19,7 +19,7 @@ test('targets match the Google Sheet', () => {
   assert.deepEqual([target('pullups').w, target('pullups').reps], [7.5, 4]);
   assert.deepEqual([target('csr').w, target('csr').reps], [45, 8]);
   assert.deepEqual([target('pullover').w, target('pullover').reps], [12, 12]); // accessory: needs a 2nd session at the top
-  assert.deepEqual([target('hammer').w, target('hammer').reps], [10, 10]);
+  assert.deepEqual([target('hammer').w, target('hammer').reps], [8, 12]); // accessory
 });
 
 test('deload after two sessions below range', () => {
