@@ -5,7 +5,7 @@ import { tx } from '../lib/i18n.js';
 import { fmtW } from '../lib/targets.js';
 import { mix } from '../lib/color.js';
 import { weekStats, weekStart, DAY } from '../lib/motivation.js';
-import { muscleSets, weeklyLoad, strengthSeries, strengthItems, calendar, holdSeries, scoreSeries } from '../lib/stats.js';
+import { pastE1rm, muscleSets, weeklyLoad, strengthSeries, strengthItems, calendar, holdSeries, scoreSeries } from '../lib/stats.js';
 import { ladderOf } from '../data/skills.js';
 import { MUSCLE_NAMES } from '../data/muscles.js';
 import { allItems } from '../lib/seed.js';
@@ -58,9 +58,9 @@ function Bars({ data, sel, onSel, fmt, color = BLUE, h = 150, labelEvery = 1 }) 
   );
 }
 
-function Line({ pts, sel, onSel, fmt, color = BLUE, h = 170, dotColor }) {
+function Line({ pts, sel, onSel, fmt, color = BLUE, h = 170, dotColor, refV, refLabel }) {
   if (!pts.length) return null;
-  const vals = pts.map(p => p.v);
+  const vals = [...pts.map(p => p.v), ...(refV ? [refV] : [])];
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (hi === lo) { hi += 1; lo -= 1; }
   const span = hi - lo; lo -= span * 0.15; hi += span * 0.15;
@@ -82,6 +82,10 @@ function Line({ pts, sel, onSel, fmt, color = BLUE, h = 170, dotColor }) {
           <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" className="axis">{fmt ? fmt(v, true) : Math.round(v)}</text>
         </g>
       ))}
+      {refV && <g>
+        <line x1={pad.l} x2={W - pad.r} y1={y(refV)} y2={y(refV)} stroke="var(--warn)" strokeWidth="1.5" strokeDasharray="6 4" />
+        <text x={W - pad.r} y={y(refV) - 5} textAnchor="end" className="axis" style={{ fill: 'var(--warn)' }}>{refLabel} {Math.round(refV)}</text>
+      </g>}
       {sel != null && <line x1={x(sel)} x2={x(sel)} y1={pad.t} y2={pad.t + ih} stroke="var(--mu)" strokeWidth="1" />}
       <polyline points={pts.map((p, i) => `${x(i)},${y(p.v)}`).join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {pts.map((p, i) => (
@@ -237,7 +241,7 @@ export default function Stats() {
             {sItems.map(i => <button key={i.id} className={'chip exn' + (i.id === curS.id ? ' on' : '')} onClick={() => { setSId(i.id); setSSel(null); }}>{i.name}</button>)}
           </div>
           {sp && <Readout value={`${fmtW(sp.v)} kg`} label={`${t('stE1rm')} · ${fmtW(sp.set.w)} × ${sp.set.reps} · ${sp.sheet ? t('weekN', { n: sp.week }) : dLong(sp.at)}${sp.pr ? ' · 🏆' : ''}`} />}
-          <Line pts={sPts} sel={si} onSel={setSSel} />
+          <Line pts={sPts} sel={si} onSel={setSSel} refV={pastE1rm(curS.id)} refLabel={t('pastLine')} />
           <div className="row" style={{ gap: 6 }}><span className="prdot" /><span className="lbl" style={{ fontSize: 12 }}>{t('stPrMark')}</span></div>
         </Card>
       )}

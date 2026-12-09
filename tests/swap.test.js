@@ -27,3 +27,15 @@ test('swap for this workout only, then back; or for good', () => {
   const moved = p.days.find(d => d.id === 'B').blocks.flatMap(b => b.items).find(i => i.id === 'leg_curl');
   assert.equal(moved.sets, nordic.sets); assert.equal(moved.rest, nordic.rest);
 });
+
+import { estimateWeight } from '../src/lib/swap.js';
+test('a new alternative gets a starting weight from the original', () => {
+  const bench = { id: 'bench', kind: 'weighted', lo: 5, hi: 6 };
+  const dbn = { id: 'db_neutral', kind: 'weighted', lo: 8, hi: 10, inc: 2 };
+  const est = estimateWeight(bench, { w: 60, reps: 5 }, dbn);
+  assert.ok(est.w >= 18 && est.w <= 26, String(est.w)); // per dumbbell
+  const legCurl = { id: 'leg_curl', kind: 'weighted', lo: 10, hi: 12, inc: 2.5 };
+  const rdl = { id: 'rdl', kind: 'weighted', lo: 8, hi: 10 };
+  assert.ok(estimateWeight(rdl, { w: 60, reps: 8 }, legCurl).w <= 25);
+  assert.equal(estimateWeight({ id: 'pullups', kind: 'weighted', load: 'added' }, { w: 10, reps: 5 }, legCurl), null);
+});

@@ -247,3 +247,6 @@ html[dir=rtl] .exname, html[dir=rtl] .exn, html[dir=rtl] .supertabs .n, html[dir
 .howto ol, .howto ul { margin: 4px 0 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 4px; line-height: 1.45; }
 .howto li::marker { color: var(--mu); font-weight: 700; }
 .howto h3 { font-size: 14px; margin: 0 0 2px; }
+
+.pastbar { height: 8px; border-radius: 4px; background: var(--s3); overflow: hidden; }
+.pastbar div { height: 100%; border-radius: 4px; background: #6BB8FF; }

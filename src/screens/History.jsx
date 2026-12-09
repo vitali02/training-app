@@ -4,11 +4,13 @@ import { Sheet, useUi, Icon, DayTag } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { allItems } from '../lib/seed.js';
 import { effItem, entryOf, sessionStats, sessionDay } from '../lib/session.js';
-import { doneSets } from '../lib/targets.js';
+import { doneSets, fmtW } from '../lib/targets.js';
 import { setText } from './Workout.jsx';
 import { scoreColor } from './Summary.jsx';
 import { prEvents } from '../lib/motivation.js';
 import Stats from './Stats.jsx';
+import { pastVsNow } from '../lib/stats.js';
+import { PAST_SOURCES } from '../data/pastRecords.js';
 
 export default function History() {
   const { t, lang, sessions, program } = useStore();
@@ -82,11 +84,38 @@ export default function History() {
   );
 }
 
+function PastRecords() {
+  const { t, lang, sessions } = useStore();
+  const rows = pastVsNow(sessions);
+  const fmt = (r, x) => (r.bw ? `${x.reps}` : `${r.added ? '+' : ''}${fmtW(x.w)} × ${x.repsTxt || x.reps}`);
+  return (
+    <div className="card" style={{ gap: 10 }}>
+      <span style={{ fontWeight: 800, fontSize: 17 }}>{t('pastTitle')}</span>
+      <span className="lbl">{t('pastSub')}</span>
+      {rows.map(r => (
+        <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div className="row between" style={{ gap: 8, alignItems: 'baseline' }}>
+            <span className="exn" style={{ fontWeight: 700 }}>{r.name}</span>
+            {r.pct != null && <span className="dig nw" style={{ fontSize: 18, fontWeight: 800, color: r.pct >= 100 ? '#7BD88F' : 'var(--tx)' }}>{r.pct >= 100 ? '🏆 ' : ''}<bdi dir="ltr">{r.pct}%</bdi></span>}
+          </div>
+          <div className="pastbar"><div style={{ width: `${Math.min(100, r.pct || 0)}%` }} /></div>
+          <span className="lbl" style={{ fontSize: 12 }}>
+            {t('pastThen')} <bdi dir="ltr">{fmt(r, r)}{r.note ? ` (${r.note})` : ''}</bdi> · {tx(PAST_SOURCES[r.src], lang)}
+            {' · '}{r.best ? <>{t('pastNow')} <bdi dir="ltr">{fmt(r, r.best)}</bdi></> : t('pastNone')}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Records({ when }) {
   const { t, program, sessions } = useStore();
   const ev = prEvents(program, sessions);
-  if (!ev.length) return <div className="empty">{t('noRecords')}</div>;
-  return ev.map((e, i) => (
+  return <>
+    <PastRecords />
+    {!ev.length && <div className="empty">{t('noRecords')}</div>}
+    {ev.map((e, i) => (
     <div key={i} className="li" style={{ alignItems: 'flex-start' }}>
       <span style={{ fontSize: 22 }}>🏆</span>
       <span className="grow">
@@ -95,5 +124,6 @@ function Records({ when }) {
       </span>
       {e.gain > 0 && <span className="num nw" style={{ fontWeight: 900, color: 'var(--day)' }}><bdi dir="ltr">+{Math.round(e.gain * 100)}%</bdi></span>}
     </div>
-  ));
+    ))}
+  </>;
 }

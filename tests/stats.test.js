@@ -51,3 +51,11 @@ test('every exercise in the plan, the library and the skill ladders has a full h
     assert.ok(v[l].cues.length >= 1 && v[l].breath, `${k}.${l} cues/breath`);
   }
 });
+
+import { pastVsNow } from '../src/lib/stats.js';
+test('old records vs today', () => {
+  const rows = pastVsNow([{ id: 'x', status: 'done', startedAt: 1, log: { bench: { sets: [{ w: 60, reps: 5, done: true }] } } }]);
+  const b = rows.find(r => r.id === 'bench');
+  assert.equal(b.pct, Math.round((60 * (1 + 5 / 30)) / (72.5 * (1 + 4 / 30)) * 100));
+  assert.equal(rows.find(r => r.id === 'deadlift').now, null);
+});

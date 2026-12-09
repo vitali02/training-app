@@ -117,3 +117,20 @@ export function holdSeries(sessions, ids = ['kickups', 'hs_free']) {
 export function scoreSeries(sessions, n = 20) {
   return real(sessions).filter(s => s.score != null).sort((a, b) => a.startedAt - b.startedAt).slice(-n).map(s => ({ at: s.startedAt, v: s.score, dayId: s.dayId }));
 }
+
+// Old records vs today: the best estimated 1RM (or reps for bodyweight) since then
+import { PAST_RECORDS } from '../data/pastRecords.js';
+export function pastVsNow(sessions) {
+  return PAST_RECORDS.map(r => {
+    const then = r.bw ? r.reps : e1rm(r.w, r.reps);
+    let now = null, best = null;
+    if (r.bw) {
+      for (const s of sessions) for (const x of doneSets(s.log?.[r.id])) if (!s.log[r.id].alt && (x.reps || 0) > (now || 0)) { now = x.reps; best = x; }
+    } else {
+      const pts = strengthSeries(r.id, sessions);
+      for (const p of pts) if (p.v > (now || 0)) { now = p.v; best = p.set; }
+    }
+    return { ...r, then: Math.round(then * 10) / 10, now, best, pct: now ? Math.round((now / then) * 100) : null };
+  });
+}
+export const pastE1rm = (id) => { const r = PAST_RECORDS.find(x => x.id === id && !x.bw); return r ? Math.round(e1rm(r.w, r.reps) * 10) / 10 : null; };

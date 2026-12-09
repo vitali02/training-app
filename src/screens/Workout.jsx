@@ -44,6 +44,51 @@ export function setText(item, s) {
   return '✓';
 }
 
+// Countdown with "get ready", and for per-side exercises: side 1 → "switch sides" → side 2
+function useSideTimer(dur, side, onEnd) {
+  const store = useStore();
+  const [run, setRun] = useState(null); // start ms
+  useWakeLock(run != null);
+  const now = useNow(200, run != null);
+  const phases = side ? [['prep', 5], ['s1', dur], ['sw', 5], ['s2', dur]] : [['prep', 5], ['go', dur]];
+  let ph = null, left = 0;
+  if (run != null) {
+    let el = (now - run) / 1000;
+    for (const [k, d] of phases) { if (el < d) { ph = k; left = d - el; break; } el -= d; }
+    if (!ph) { ph = 'end'; left = 0; }
+  }
+  const ticked = useRef(null);
+  useEffect(() => {
+    if (run == null) return;
+    const m = { muted: store.settings.muted, vib: store.settings.vib !== false };
+    const sec = Math.ceil(left);
+    const key = ph + sec;
+    if (ph === 'end') { signal('end', m); setRun(null); onEnd(); return; }
+    if (ticked.current === key) return;
+    const first = !ticked.current || !ticked.current.startsWith(ph);
+    ticked.current = key;
+    if (ph === 'prep' || ph === 'sw') signal('tick', { muted: m.muted });
+    else if (first) signal('phase', m); // go / start of a side
+    else if (sec <= 3) signal('tick', { muted: m.muted });
+  }, [now]);
+  return { run, ph, left, start: () => { ticked.current = null; setRun(Date.now()); }, stop: () => setRun(null) };
+}
+
+function SideTimerView({ timer, dur, side, t }) {
+  const { run, ph, left } = timer;
+  if (run != null && (ph === 'prep' || ph === 'sw')) return (
+    <div style={{ textAlign: 'center' }}><GetReady n={Math.ceil(left)} t={t} label={ph === 'sw' ? t('switchSide') : null} /><button className="btn ghost" onClick={timer.stop}>{t('cancel')}</button></div>
+  );
+  if (run != null) return (
+    <div style={{ textAlign: 'center' }}>
+      {side && <div className="lbl" style={{ fontWeight: 800 }}>{t('sideN', { n: ph === 's2' ? 2 : 1 })}</div>}
+      <div className="dig" style={{ fontSize: 96, fontWeight: 800, color: 'var(--day)' }}>{fmtClock(Math.max(0, left))}</div>
+      <button className="btn ghost" onClick={timer.stop}>{t('stop')}</button>
+    </div>
+  );
+  return <button className="btn dark" onClick={timer.start}><Icon name="timer" />{t('startTimer', { t: fmtClock(dur) + (side ? ' × 2' : '') })}</button>;
+}
+
 const PREP_MS = 5000; // "get ready" before a hold / timed exercise
 function GetReady({ n, t, label }) {
   return (
@@ -315,6 +360,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
   const [rir, setRir] = useState(null);
   const [hold, setHold] = useState(null); // hold timer start (time items)
   const [side1, setSide1] = useState(null); // per-side holds: seconds of the first side
+  const sideTimer = useSideTimer(sec, true, () => { vibrate(30); update(s => finishSet(s, day, item, { sec })); });
   useWakeLock(hold != null);
   const [review, setReview] = useState(false); // after stopping a hold: correct the seconds, then finish
   const now = useNow(200, hold != null);
@@ -413,7 +459,12 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
             </div>
           )}
           {item.kind === 'reps' && <Stepper label={t('reps') + (item.side ? ` · ${t('sideNote')}` : '')} value={reps} onChange={setReps} />}
-          {item.kind === 'time' && (
+          {item.kind === 'time' && item.side && !item.best ? (
+            <>
+              {sideTimer.run == null && <Stepper label={t('seconds') + ` · ${t('sideNote')}`} value={sec} onChange={setSec} step={5} />}
+              <SideTimerView timer={sideTimer} dur={sec} side t={t} />
+            </>
+          ) : item.kind === 'time' && (
             holdPrep != null ? <GetReady n={holdPrep} t={t} label={side1 != null ? t('switchSide') : null} /> : hold != null ? (
               <div style={{ textAlign: 'center' }}>
                 <div className="lbl">{item.side ? `${t('sideN', { n: side1 != null ? 2 : 1 })} · ` : ''}{t('seconds')}</div>
@@ -450,6 +501,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
 
       {tg?.dir === 'first' && item.kind === 'weighted' && <div className="lbl">{t('firstTime')}</div>}
       {tg?.confirm && <div className="lbl">{t('confirmNote')}</div>}
+      {tg?.est && <div className="lbl" style={{ color: 'var(--warn)' }}>≈ {t('estNote', { x: tg.est })}</div>}
     </>
   );
 }
@@ -459,36 +511,11 @@ function PlainPanel({ item, tg, step, session, day, update, t, lang, onEdit, onI
   const e = entryOf(session, item.id);
   const doneN = (e.sets || []).filter(x => x.done).length;
   const total = targetSets(item, session);
-  // timed exercise: get ready → (side 1 → switch → side 2 | the whole time)
-  const [run, setRun] = useState(null); // start ms
-  useWakeLock(run != null);
-  const now = useNow(200, run != null);
   const done = itemDone(item, session);
   const markSet = () => { vibrate(30); update(s => finishSet(s, day, item, {})); };
   const dur = item.dur || null;
-  const phases = item.side ? [['prep', 5], ['s1', dur], ['sw', 5], ['s2', dur]] : [['prep', 5], ['go', dur]];
-  let ph = null, phLeft = 0;
-  if (run != null) {
-    let el = (now - run) / 1000;
-    for (const [k, d] of phases) { if (el < d) { ph = k; phLeft = d - el; break; } el -= d; }
-    if (!ph) { ph = 'end'; phLeft = 0; }
-  }
-  const ticked = useRef(null);
-
-  useEffect(() => {
-    if (run == null) return;
-    const m = { muted: store.settings.muted, vib: store.settings.vib !== false };
-    const sec = Math.ceil(phLeft);
-    const key = ph + sec;
-    if (ph === 'end') { signal('end', m); setRun(null); markSet(); return; }
-    if (ticked.current === key) return;
-    const first = !ticked.current || !ticked.current.startsWith(ph);
-    ticked.current = key;
-    if (ph === 'prep' || ph === 'sw') signal('tick', { muted: m.muted });
-    else if (first) signal('phase', m);                          // go / start of a side
-    else if (sec <= 3) signal(ph === 's1' && sec === 0 ? 'phase' : 'tick', { muted: m.muted });
-  }, [now]);
-  const left = phLeft;
+  const timer = useSideTimer(dur, item.side, markSet);
+  const { run, ph, left } = timer;
 
   return (
     <>
@@ -496,17 +523,7 @@ function PlainPanel({ item, tg, step, session, day, update, t, lang, onEdit, onI
       {total > 1 && <SetChips item={item} session={session} onEdit={onEdit} t={t} />}
       {!done && (
         <div className="bigcard">
-          {dur && (run != null && (ph === 'prep' || ph === 'sw') ? (
-            <div style={{ textAlign: 'center' }}><GetReady n={Math.ceil(left)} t={t} label={ph === 'sw' ? t('switchSide') : null} /><button className="btn ghost" onClick={() => setRun(null)}>{t('cancel')}</button></div>
-          ) : run != null ? (
-            <div style={{ textAlign: 'center' }}>
-              {item.side && <div className="lbl" style={{ fontWeight: 800 }}>{t('sideN', { n: ph === 's2' ? 2 : 1 })}</div>}
-              <div className="dig" style={{ fontSize: 96, fontWeight: 800, color: 'var(--day)' }}>{fmtClock(Math.max(0, left))}</div>
-              <button className="btn ghost" onClick={() => setRun(null)}>{t('stop')}</button>
-            </div>
-          ) : (
-            <button className="btn dark" onClick={() => { ticked.current = null; setRun(Date.now()); }}><Icon name="timer" />{t('startTimer', { t: fmtClock(dur) + (item.side ? ` × 2` : '') })}</button>
-          ))}
+          {dur && <SideTimerView timer={timer} dur={dur} side={item.side} t={t} />}
           <button className="btn big" onClick={markSet}>
             <span>{total > 1 ? t('markSet', { n: doneN + 1 }) : t('doneNext')}</span>
             {item.rest > 0 && doneN + 1 < total && <span className="sub">{t('restFor', { t: fmtClock(item.rest) })}</span>}
