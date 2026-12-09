@@ -55,6 +55,7 @@ export default function Settings() {
         </div>
       </div>
       <Toggle on={!settings.muted} onClick={() => setSettings({ muted: !settings.muted })} label={t('timerSound')} />
+      <Toggle on={settings.loud !== false} onClick={() => setSettings({ loud: settings.loud === false })} label={t('loudSound')} />
       <Toggle on={settings.vib !== false} onClick={() => setSettings({ vib: settings.vib === false })} label={t('vibration')} />
       <div className="li" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
         <span className="t">{t('sheetLink')}</span>

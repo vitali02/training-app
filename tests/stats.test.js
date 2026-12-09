@@ -34,3 +34,20 @@ test('weekly load, strength trend, calendar, hold record', () => {
   assert.equal(cal.flatMap(w => w.days).filter(d => d.sessions.length).length, 3);
   assert.deepEqual(holdSeries(sessions).map(p => p.v), [7]);
 });
+
+import { HOWTO } from '../src/data/howto/index.js';
+import { DAYS } from '../src/data/plan.js';
+import { buildLibrary } from '../src/data/library.js';
+import { LADDERS } from '../src/data/skills.js';
+test('every exercise in the plan, the library and the skill ladders has a full how-to', () => {
+  const keys = new Set();
+  for (const it of buildLibrary(DAYS)) keys.add(it.cue || it.id);
+  for (const L of Object.values(LADDERS)) for (const s of L.stages) keys.add(s.cue || s.id);
+  for (const d of DAYS) for (const b of d.blocks) for (const it of b.items) keys.add(it.cue || it.id);
+  const missing = [...keys].filter(k => !HOWTO[k]);
+  assert.deepEqual(missing, []);
+  for (const [k, v] of Object.entries(HOWTO)) for (const l of ['he', 'en']) {
+    assert.ok(v[l].steps.length >= 2, `${k}.${l} steps`);
+    assert.ok(v[l].cues.length >= 1 && v[l].breath, `${k}.${l} cues/breath`);
+  }
+});

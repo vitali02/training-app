@@ -1,7 +1,7 @@
 // Seed program, taken from the Google Sheet "תוכנית אימונים – כוח · שליטה · כושר".
 // Bump PLAN_VERSION when this file changes so the stored program is refreshed
 // (only if the user has not edited the program in the app).
-export const PLAN_VERSION = 9;
+export const PLAN_VERSION = 10;
 
 // Things to bring from home (shown as a reminder on the Home screen)
 export const BRING = ['band', 'jumprope', 'foamroller', 'abwheel'];
@@ -60,7 +60,7 @@ export const DAYS = [
         P('b_bike', 'Bike', '3 דק׳ קל', '3 min easy', { dur: 180, warm: true, equip: ['bike'] }),
         P('b_9090', '90/90 Hip Switch', '1 × 8 לכל צד', '1 × 8 / side', { warm: true }),
         P('b_wgs', "World's Greatest Stretch", '1 × 5 לכל צד', '1 × 5 / side', { warm: true }),
-        P('b_spanish', 'Spanish Squat Hold', '2 × 30 שנ׳', '2 × 30 s', { sets: 2, dur: 30, rest: 20, warm: true, cue: 'spanish', note: { he: 'גומייה מאחורי הברכיים', en: 'band behind the knees' }, bring: ['band'] }),
+        P('b_wallsit', 'Wall Sit', '2 × 30 שנ׳', '2 × 30 s', { sets: 2, dur: 30, rest: 20, warm: true, cue: 'wall_sit', note: { he: 'ירכיים מקבילות לרצפה, גב צמוד לקיר', en: 'thighs parallel to the floor, back flat on the wall' } }),
         P('b_bridge', 'Glute Bridge', '2 × 10', '2 × 10', { sets: 2, rest: 20, warm: true }),
         P('b_swings', 'Leg Swings', '10 קדימה-אחורה + 10 לצדדים', '10 front-back + 10 sideways', { warm: true })
       ]),

@@ -3,7 +3,7 @@ import { useStore } from './store.jsx';
 import { Icon, Toast, UiCtx, useNow, runBack, DayTag } from './components.jsx';
 import { login } from './lib/firebase.js';
 import { fmtClock } from './lib/i18n.js';
-import { signal } from './lib/sound.js';
+import { signal, setLoud } from './lib/sound.js';
 import Home, { homeDayId } from './screens/Home.jsx';
 import { useStart } from './screens/Picker.jsx';
 import Picker from './screens/Picker.jsx';
@@ -34,6 +34,7 @@ function Login() {
 // Rest-end beeps also when the workout screen is minimized
 function RestWatcher() {
   const { active, settings } = useStore();
+  useEffect(() => setLoud(settings.loud !== false), [settings.loud]);
   const now = useNow(250, !!active?.rest);
   const fired = useRef({});
   useEffect(() => {

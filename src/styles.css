@@ -243,3 +243,7 @@ html[dir=rtl] .exname, html[dir=rtl] .exn, html[dir=rtl] .supertabs .n, html[dir
 .ladbar div { flex: 1; height: 8px; border-radius: 4px; background: var(--s3); }
 .ladbar .d { background: #8A5A7A; } .ladbar .c { background: #FF6B9A; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.howto ol, .howto ul { margin: 4px 0 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 4px; line-height: 1.45; }
+.howto li::marker { color: var(--mu); font-weight: 700; }
+.howto h3 { font-size: 14px; margin: 0 0 2px; }

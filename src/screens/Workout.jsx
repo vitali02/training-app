@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { swapOptions, swapInSession, unswap, swapInProgram } from '../lib/swap.js';
+import { MUSCLE_NAMES } from '../data/muscles.js';
+
+const SwapCtx = createContext(null);
 import { useStore } from '../store.jsx';
 import { Icon, Sheet, Stepper, Ring, useNow, useUi, useBack, useSwipe, MuscleMap, useWakeLock } from '../components.jsx';
 import { musclesOf } from '../data/muscles.js';
@@ -41,10 +45,10 @@ export function setText(item, s) {
 }
 
 const PREP_MS = 5000; // "get ready" before a hold / timed exercise
-function GetReady({ n, t }) {
+function GetReady({ n, t, label }) {
   return (
     <div style={{ textAlign: 'center' }}>
-      <div className="lbl" style={{ fontWeight: 800, color: 'var(--warn)' }}>{t('getReady')}</div>
+      <div className="lbl" style={{ fontWeight: 800, color: 'var(--warn)' }}>{label || t('getReady')}</div>
       <div key={n} className="dig prepnum" style={{ fontSize: 96, fontWeight: 800, lineHeight: 1, color: 'var(--warn)' }}>{n}</div>
     </div>
   );
@@ -130,8 +134,10 @@ export default function Workout({ onMinimize, onFinish }) {
           </div>
         )}
 
-        <ItemPanel key={item.id + ':' + ci} item={item} tg={tg} step={step} session={session} day={day} update={update} t={t} lang={lang}
-          onEdit={(idx) => setSheet({ edit: idx, item })} onInfo={() => ui.open('info', { itemId: step.items[sub].id, dayId: day.id, item: step.items[sub] })} sessions={sessions} />
+        <SwapCtx.Provider value={() => setSheet({ swap: step.items[sub] })}>
+        <ItemPanel key={item.id + ':' + ci + ':' + item.name} item={item} tg={tg} step={step} session={session} day={day} update={update} t={t} lang={lang}
+          onEdit={(idx) => setSheet({ edit: idx, item })} onInfo={() => ui.open('info', { itemId: item.swapId || step.items[sub].id, dayId: day.id, item })} sessions={sessions} />
+        </SwapCtx.Provider>
 
         {nextStep && <NextCard step={nextStep} session={session} t={t} onNext={() => update(s => skipStep(s, day))} />}
         {sessions.filter(x => x.status === 'done' && x.source !== 'sheet').length < 3 && <div className="lbl" style={{ textAlign: 'center', fontSize: 12 }}>↔ {t('exSwipeHint')}</div>}
@@ -152,6 +158,7 @@ export default function Workout({ onMinimize, onFinish }) {
         </button>
       )}
 
+      {sheet?.swap && <SwapSheet raw={sheet.swap} item={effItem(sheet.swap, session)} session={session} day={day} sessions={sessions} update={update} t={t} lang={lang} onClose={() => setSheet(null)} />}
       {sheet === 'exit' && <ExitSheet session={session} day={day} t={t} onClose={() => setSheet(null)} onMinimize={onMinimize} onFinish={onFinish} />}
       {sheet === 'overview' && (
         <Sheet onClose={() => setSheet(null)} label={t('overview')}>
@@ -179,6 +186,7 @@ export default function Workout({ onMinimize, onFinish }) {
 }
 
 function Header({ item, step, tg, t, lang, onInfo, session }) {
+  const onSwap = useContext(SwapCtx);
   const rx = item.rx ? tx(item.rx, lang) : null;
   const lad = item.isAlt ? null : ladderOf(item.id);
   const showTarget = tg && tg.dir !== 'none' && targetText(item, tg, t);
@@ -191,6 +199,9 @@ function Header({ item, step, tg, t, lang, onInfo, session }) {
           {item.isAlt && <span className="tag" style={{ background: 'var(--warn)' }}>{t('alt')}</span>}
           {session.deload && <span className="tag" style={{ background: '#6BB8FF' }}>{t('deloadBadge')}</span>}
           <button className="link" onClick={onInfo}>{t('howTo')}</button>
+          {onSwap && !(entryOf(session, item.id).sets || []).some(x => x.done) && ['weighted', 'reps', 'time', 'plain'].includes(item.kind) && (
+            <button className="link row" style={{ gap: 4 }} onClick={onSwap}><Icon name="swap" size={16} />{t('swapEx')}</button>
+          )}
         </div>
         {showTarget && (
           <span className="targetchip num" aria-label={t('target')}>
@@ -249,6 +260,39 @@ function ItemPanel(props) {
   return <StrengthPanel {...props} />;
 }
 
+// Machine busy / spot taken: pick another exercise for the same muscles
+function SwapSheet({ raw, item, session, day, sessions, update, t, lang, onClose }) {
+  const store = useStore();
+  const opts = useMemo(() => swapOptions(item, day, store.program, session.equip), [item.id, item.name]);
+  const swapped = !!session.subs?.[raw.id]?.swapId;
+  const choose = (alt, always) => {
+    update(s => swapInSession(s, raw, alt, sessions));
+    if (always) { store.saveProgram(swapInProgram(store.program, day.id, raw.id, alt)); store.showToast(t('swapSaved', { x: alt.name })); }
+    onClose();
+  };
+  return (
+    <Sheet onClose={onClose} label={t('swapTitle', { x: item.name })}>
+      <h2 className="exn">{t('swapTitle', { x: item.name })}</h2>
+      <span className="lbl">{t('swapSub')}</span>
+      {swapped && <button className="btn ghost" onClick={() => { update(s => unswap(s, raw, sessions)); onClose(); }}>↩ {t('swapBack', { x: raw.name })}</button>}
+      {opts.length === 0 && <div className="lbl">{t('swapNone')}</div>}
+      {opts.map(alt => {
+        const m = musclesOf(alt);
+        return (
+          <div key={alt.id} className="li" style={{ gap: 10, alignItems: 'center' }}>
+            <MuscleMap muscles={m} height={48} maxWidth={56} />
+            <button className="grow" style={{ textAlign: 'start', minWidth: 0 }} onClick={() => choose(alt, false)}>
+              <div className="exn" style={{ fontWeight: 800, fontSize: 16 }}>{alt.name}</div>
+              <div className="lbl" style={{ fontSize: 12 }}>{m.primary.map(k => MUSCLE_NAMES[lang][k]).join(' · ')}</div>
+            </button>
+            <button className="chip" style={{ height: 34, fontSize: 12 }} onClick={() => choose(alt, true)}>{t('swapAlways')}</button>
+          </div>
+        );
+      })}
+    </Sheet>
+  );
+}
+
 function Unavailable({ item, step, session, day, update, t, lang, onInfo, tg }) {
   return (
     <>
@@ -270,6 +314,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
   const [sec, setSec] = useState(item.best ? (lastThis?.sec ?? 0) : (tg?.sec ?? item.hi ?? 30));
   const [rir, setRir] = useState(null);
   const [hold, setHold] = useState(null); // hold timer start (time items)
+  const [side1, setSide1] = useState(null); // per-side holds: seconds of the first side
   useWakeLock(hold != null);
   const [review, setReview] = useState(false); // after stopping a hold: correct the seconds, then finish
   const now = useNow(200, hold != null);
@@ -296,9 +341,18 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
     if (item.kind === 'weighted') set = { w, reps, ...(rir != null ? { rir } : {}) };
     else if (item.kind === 'reps') set = { reps };
     else {
-      if (hold != null && Date.now() < hold) { setHold(null); return; } // stopped during "get ready": cancel
+      if (hold != null && Date.now() < hold) { // stopped during "get ready" / "switch side"
+        if (side1 != null) { setSec(side1); setSide1(null); setHold(null); setReview(true); } else setHold(null);
+        return;
+      }
+      if (hold != null && item.side && side1 == null) { // first side done → switch sides, the second starts by itself
+        setSide1(Math.floor((Date.now() - hold) / 1000));
+        beeped.current = {}; setHold(Date.now() + PREP_MS);
+        return;
+      }
       if (hold != null) { // stop the hold first, let me fix the seconds (reaction delay), then finish
-        setSec(Math.floor((Date.now() - hold) / 1000));
+        const s2 = Math.floor((Date.now() - hold) / 1000);
+        setSec(side1 != null ? Math.min(side1, s2) : s2); setSide1(null);
         setHold(null); setReview(true);
         return;
       }
@@ -360,9 +414,9 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
           )}
           {item.kind === 'reps' && <Stepper label={t('reps') + (item.side ? ` · ${t('sideNote')}` : '')} value={reps} onChange={setReps} />}
           {item.kind === 'time' && (
-            holdPrep != null ? <GetReady n={holdPrep} t={t} /> : hold != null ? (
+            holdPrep != null ? <GetReady n={holdPrep} t={t} label={side1 != null ? t('switchSide') : null} /> : hold != null ? (
               <div style={{ textAlign: 'center' }}>
-                <div className="lbl">{t('seconds')}</div>
+                <div className="lbl">{item.side ? `${t('sideN', { n: side1 != null ? 2 : 1 })} · ` : ''}{t('seconds')}</div>
                 <div className="dig" style={{ fontSize: 96, fontWeight: 800, lineHeight: 1, color: holdSec >= (tg?.sec ?? 0) ? 'var(--day)' : 'var(--tx)' }}>{holdSec}</div>
                 <div className="lbl num" style={holdSec >= (tg?.sec ?? 0) ? { color: 'var(--day)', fontWeight: 800 } : null}>
                   {holdSec >= (tg?.sec ?? 0) ? `✓ ${t('targetReached')} · ` : ''}{t('target')} {tg?.sec} s</div>
@@ -383,7 +437,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
             </div>
           )}
           <button className={"btn big" + (holdPrep != null ? " dark" : "")} onClick={finish}>
-            <span>{holdPrep != null ? t('cancel') : hold != null ? t('stopHold') : t('finishSet', { n })}</span>
+            <span>{holdPrep != null ? t('cancel') : hold != null ? (item.side && side1 == null ? t('stopSide1') : t('stopHold')) : t('finishSet', { n })}</span>
             {hold == null && restAfter && <span className="sub nw">{restAfter}</span>}
           </button>
         </div>
@@ -405,27 +459,36 @@ function PlainPanel({ item, tg, step, session, day, update, t, lang, onEdit, onI
   const e = entryOf(session, item.id);
   const doneN = (e.sets || []).filter(x => x.done).length;
   const total = targetSets(item, session);
-  const [cd, setCd] = useState(null); // countdown end ms
-  useWakeLock(cd != null);
-  const now = useNow(200, cd != null);
-  const left = cd != null ? (cd - now) / 1000 : null;
+  // timed exercise: get ready → (side 1 → switch → side 2 | the whole time)
+  const [run, setRun] = useState(null); // start ms
+  useWakeLock(run != null);
+  const now = useNow(200, run != null);
   const done = itemDone(item, session);
   const markSet = () => { vibrate(30); update(s => finishSet(s, day, item, {})); };
-  const dur = item.dur ? item.dur * (item.side ? 2 : 1) : null;
+  const dur = item.dur || null;
+  const phases = item.side ? [['prep', 5], ['s1', dur], ['sw', 5], ['s2', dur]] : [['prep', 5], ['go', dur]];
+  let ph = null, phLeft = 0;
+  if (run != null) {
+    let el = (now - run) / 1000;
+    for (const [k, d] of phases) { if (el < d) { ph = k; phLeft = d - el; break; } el -= d; }
+    if (!ph) { ph = 'end'; phLeft = 0; }
+  }
   const ticked = useRef(null);
 
   useEffect(() => {
-    if (cd == null) return;
-    const sec = Math.ceil(left);
-    if (left > dur) { const p = Math.ceil(left - dur); if (ticked.current !== 'p' + p) { ticked.current = 'p' + p; signal('tick', { muted: store.settings.muted }); } return; }
-    if (ticked.current !== 'go' && ticked.current !== 'half' && typeof ticked.current !== 'number') { ticked.current = 'go'; signal('phase', { muted: store.settings.muted, vib: store.settings.vib !== false }); }
-    if (left <= 0) {
-      signal('end', { muted: store.settings.muted, vib: store.settings.vib !== false });
-      setCd(null);
-      markSet();
-    } else if (sec <= 3 && ticked.current !== sec) { ticked.current = sec; signal('tick', { muted: store.settings.muted }); }
-    else if (item.side && Math.abs(left - dur / 2) < 0.25 && ticked.current !== 'half') { ticked.current = 'half'; signal('phase', { muted: store.settings.muted }); }
+    if (run == null) return;
+    const m = { muted: store.settings.muted, vib: store.settings.vib !== false };
+    const sec = Math.ceil(phLeft);
+    const key = ph + sec;
+    if (ph === 'end') { signal('end', m); setRun(null); markSet(); return; }
+    if (ticked.current === key) return;
+    const first = !ticked.current || !ticked.current.startsWith(ph);
+    ticked.current = key;
+    if (ph === 'prep' || ph === 'sw') signal('tick', { muted: m.muted });
+    else if (first) signal('phase', m);                          // go / start of a side
+    else if (sec <= 3) signal(ph === 's1' && sec === 0 ? 'phase' : 'tick', { muted: m.muted });
   }, [now]);
+  const left = phLeft;
 
   return (
     <>
@@ -433,16 +496,16 @@ function PlainPanel({ item, tg, step, session, day, update, t, lang, onEdit, onI
       {total > 1 && <SetChips item={item} session={session} onEdit={onEdit} t={t} />}
       {!done && (
         <div className="bigcard">
-          {dur && (cd != null && left > dur ? (
-            <div style={{ textAlign: 'center' }}><GetReady n={Math.ceil(left - dur)} t={t} /><button className="btn ghost" onClick={() => setCd(null)}>{t('cancel')}</button></div>
-          ) : cd != null ? (
+          {dur && (run != null && (ph === 'prep' || ph === 'sw') ? (
+            <div style={{ textAlign: 'center' }}><GetReady n={Math.ceil(left)} t={t} label={ph === 'sw' ? t('switchSide') : null} /><button className="btn ghost" onClick={() => setRun(null)}>{t('cancel')}</button></div>
+          ) : run != null ? (
             <div style={{ textAlign: 'center' }}>
+              {item.side && <div className="lbl" style={{ fontWeight: 800 }}>{t('sideN', { n: ph === 's2' ? 2 : 1 })}</div>}
               <div className="dig" style={{ fontSize: 96, fontWeight: 800, color: 'var(--day)' }}>{fmtClock(Math.max(0, left))}</div>
-              {item.side && <div className="lbl">{left > dur / 2 ? '1 / 2' : '2 / 2'} · {t('sideNote')}</div>}
-              <button className="btn ghost" onClick={() => setCd(null)}>{t('stop')}</button>
+              <button className="btn ghost" onClick={() => setRun(null)}>{t('stop')}</button>
             </div>
           ) : (
-            <button className="btn dark" onClick={() => { ticked.current = null; setCd(Date.now() + PREP_MS + dur * 1000); }}><Icon name="timer" />{t('startTimer', { t: fmtClock(dur) })}</button>
+            <button className="btn dark" onClick={() => { ticked.current = null; setRun(Date.now()); }}><Icon name="timer" />{t('startTimer', { t: fmtClock(dur) + (item.side ? ` × 2` : '') })}</button>
           ))}
           <button className="btn big" onClick={markSet}>
             <span>{total > 1 ? t('markSet', { n: doneN + 1 }) : t('doneNext')}</span>
@@ -615,13 +678,20 @@ function EditSetSheet({ item, idx, session, t, onClose, onSave, onDelete }) {
   const [w, setW] = useState(s.w ?? 0);
   const [reps, setReps] = useState(s.reps ?? 0);
   const [sec, setSec] = useState(s.sec ?? 0);
+  const [rir, setRir] = useState(s.rir ?? null);
   return (
     <Sheet onClose={onClose} label={t('set')}>
       <h2>{item.name} · {t('set')} {idx + 1}</h2>
       {item.kind === 'weighted' && <div className="grid2"><Stepper label={t('weight')} value={w} onChange={setW} step={item.inc || 2.5} decimals /><Stepper label={t('reps')} value={reps} onChange={setReps} /></div>}
       {item.kind === 'reps' && <Stepper label={t('reps')} value={reps} onChange={setReps} />}
       {item.kind === 'time' && <Stepper label={t('seconds')} value={sec} onChange={setSec} step={5} />}
-      {item.kind !== 'plain' && <button className="btn" onClick={() => onSave(item.kind === 'weighted' ? { w, reps } : item.kind === 'reps' ? { reps } : { sec })}>✓</button>}
+      {item.kind === 'weighted' && (
+        <div className="rir">
+          <span className="lbl nw">{t('rir')}</span>
+          {[0, 1, 2, 3].map(v => <button key={v} className={rir === v ? 'on' : ''} onClick={() => setRir(rir === v ? null : v)}><bdi dir="ltr">{v === 3 ? '3+' : v}</bdi></button>)}
+        </div>
+      )}
+      {item.kind !== 'plain' && <button className="btn" onClick={() => onSave(item.kind === 'weighted' ? { w, reps, rir: rir ?? undefined } : item.kind === 'reps' ? { reps } : { sec })}>✓</button>}
       <button className="btn danger" onClick={onDelete}><Icon name="trash" />{t('removeSet')}</button>
     </Sheet>
   );

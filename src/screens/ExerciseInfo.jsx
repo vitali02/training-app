@@ -4,6 +4,7 @@ import { Icon, useBack, BackButton, MuscleMap } from '../components.jsx';
 import { musclesOf, MUSCLE_NAMES } from '../data/muscles.js';
 import { dayVars } from '../lib/color.js';
 import { ladderOf } from '../data/skills.js';
+import { howtoFor } from '../data/howto/index.js';
 import { goalText } from './SkillCard.jsx';
 import { tx } from '../lib/i18n.js';
 import { cueFor, videoUrl } from '../data/cues.js';
@@ -35,7 +36,9 @@ export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, on
   if (!item) return null;
   const cue = cueFor(item);
   const c = cue && (cue[lang] || cue.en);
-  const hist = itemHistory(item.id, sessions);
+  const hist = itemHistory(item.swapId || item.id, sessions);
+  const hw = howtoFor(item);
+  const h = hw && (hw[lang] || hw.en);
   const tg = ['weighted', 'reps', 'time'].includes(item.kind) ? computeTarget(item, hist) : null;
   const mus = musclesOf(item);
   const lad = item.isAlt ? null : ladderOf(item.id);
@@ -84,7 +87,24 @@ export default function ExerciseInfo({ itemId, dayId, item: given, tab: tab0, on
                 </div>
               </div>
             )}
-            {c ? (
+            {h ? (
+              <>
+                <div className="card cue howto">
+                  {c?.do && <p style={{ fontWeight: 600 }}>{c.do}</p>}
+                  <div><h3 style={{ color: 'var(--day)' }}>① {t('htSteps')}</h3><ol>{h.steps.map((x, i) => <li key={i}>{x}</li>)}</ol></div>
+                  <div><h3 style={{ color: '#6BB8FF' }}>≋ {t('htBreath')}</h3><p>{h.breath}</p></div>
+                  <div><h3 style={{ color: 'var(--day)' }}>✓ {t('htCues')}</h3><ul>{h.cues.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
+                </div>
+                <div className="card cue howto">
+                  <div><h3 style={{ color: 'var(--warn)' }}>✗ {t('mistakes')}</h3><ul>{[...(c?.err ? [c.err] : []), ...h.err].map((x, i) => <li key={i}>{x}</li>)}</ul></div>
+                  {(c?.stop && c.stop !== '—' ? c.stop : h.stop) && <div><h3 style={{ color: 'var(--danger)' }}>■ {t('stopIf')}</h3><p>{c?.stop && c.stop !== '—' ? c.stop : h.stop}</p></div>}
+                  <div className="grid2" style={{ gap: 10 }}>
+                    {h.easy && <div><h3 style={{ color: 'var(--mu)' }}>↓ {t('htEasy')}</h3><p>{h.easy}</p></div>}
+                    {h.hard && <div><h3 style={{ color: 'var(--mu)' }}>↑ {t('htHard')}</h3><p>{h.hard}</p></div>}
+                  </div>
+                </div>
+              </>
+            ) : c ? (
               <div className="card cue">
                 <div><h3 style={{ color: 'var(--day)' }}>✓ {t('doIt')}</h3><p>{c.do}</p></div>
                 <div><h3 style={{ color: 'var(--warn)' }}>✗ {t('mistakes')}</h3><p>{c.err}</p></div>

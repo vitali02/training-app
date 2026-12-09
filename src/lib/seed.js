@@ -66,6 +66,8 @@ export function mergeSeedFields(p, days = DAYS) {
     }
   }
   if ((p.version || 0) < 8) migrate8(out);
+  if ((p.version || 0) < 10) for (const d of out.days) for (const b of d.blocks) b.items = b.items.map(it => it.id !== 'b_spanish' ? it : // no band at the gym → Wall Sit
+    { ...it, id: 'b_wallsit', name: 'Wall Sit', cue: 'wall_sit', bring: undefined, rx: { he: '2 × 30 שנ׳', en: '2 × 30 s' }, note: { he: 'ירכיים מקבילות לרצפה, גב צמוד לקיר', en: 'thighs parallel to the floor, back flat on the wall' } });
   if ((p.version || 0) < 9) for (const d of out.days) for (const b of d.blocks) for (const it of b.items) if (it.id === 'lateral' && it.inc === 1) it.inc = 1.25; // cable stack steps
   out.version = PLAN_VERSION;
   return out;
