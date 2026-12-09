@@ -17,5 +17,8 @@ export const PAST_RECORDS = [
   { id: 'bulgarian', name: 'Bulgarian Split Squat', w: 12, reps: 8, src: 'PPL' },
   { id: 'walking_lunge', name: 'Walking Lunges', w: 24, reps: 12, note: '2 × 24', src: 'MAR26' },
   { id: 'kb_swing', name: 'KB Swing', w: 20, reps: 15, src: 'MAR26' },
-  { id: 'situp', name: 'Weighted Sit-up', w: 10, reps: 12, src: 'MAR26' }
+  { id: 'situp', name: 'Weighted Sit-up', w: 10, reps: 12, src: 'MAR26' },
+  { id: 'csr', name: 'Chest Supported Row', w: 43.75, reps: 10, note: 'לכל יד · per arm', src: 'PPL' },
+  { id: 'goblet', name: 'Goblet / KB Squat', w: 40, reps: 10, note: '2 × 20 KB', src: 'MAR26' },
+  { id: 'arnold', name: 'Arnold Press', w: 10, reps: 8, repsTxt: '8–10', note: '8–10 kg', src: 'PPL' }
 ];
