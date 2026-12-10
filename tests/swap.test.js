@@ -39,3 +39,15 @@ test('a new alternative gets a starting weight from the original', () => {
   assert.ok(estimateWeight(rdl, { w: 60, reps: 8 }, legCurl).w <= 25);
   assert.equal(estimateWeight({ id: 'pullups', kind: 'weighted', load: 'added' }, { w: 10, reps: 5 }, legCurl), null);
 });
+
+import { itemHistory, computeTarget } from '../src/lib/targets.js';
+test('a swapped-in exercise builds its own history and gets a next target', () => {
+  const raw = { id: 'csr', name: 'Chest Supported Row', kind: 'weighted', sets: 3, lo: 8, hi: 10, inc: 2 };
+  const alt = { id: 'seated_row', name: 'Seated Cable Row', kind: 'weighted', lo: 8, hi: 12, inc: 2.5 };
+  let s = swapInSession({ id: 's', status: 'done', startedAt: 5, subs: {}, log: { csr: { sets: [] } }, targets: {} }, raw, alt, []);
+  s = { ...s, log: { csr: { ...s.log.csr, sets: [{ w: 47.5, reps: 8, done: true }, { w: 47.5, reps: 10, done: true }, { w: 47.5, reps: 8, done: true }] } } };
+  const h = itemHistory('seated_row', [s]);
+  assert.equal(h.length, 1);
+  assert.equal(itemHistory('csr', [s]).length, 0); // the original stays clean
+  assert.deepEqual([computeTarget({ ...raw, ...alt }, h).w, computeTarget({ ...raw, ...alt }, h).reps], [47.5, 9]);
+});

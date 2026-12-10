@@ -28,12 +28,14 @@ export default function Summary({ sessionId, onClose }) {
       const e = entryOf(session, it.id);
       const sets = doneSets(e);
       if (!sets.length || !['weighted', 'reps', 'time'].includes(it.kind)) return null;
-      const hist = itemHistory(it.id, others);
+      // a swapped-in exercise keeps its own history (outdoor stand-ins don't)
+      const hid = it.swapId || (it.isAlt ? null : it.id);
+      const hist = hid ? itemHistory(hid, others) : [];
       return {
         it, sets,
         hit: hitTarget(it, session.targets?.[it.id], e),
-        pr: it.isAlt ? null : findPR(it, e, hist),
-        next: it.isAlt ? null : computeTarget(it, itemHistory(it.id, withThis))
+        pr: hid ? findPR(it, { ...e, alt: undefined }, hist) : null,
+        next: hid ? computeTarget({ ...it, id: hid }, itemHistory(hid, withThis)) : null
       };
     }).filter(Boolean);
   }, [session, sessions, day]);

@@ -24,11 +24,17 @@ export function parseSheetLog(str, kind) {
 const doneSets = (entry) => (entry?.sets || []).filter(s => s.done && !s.warmup);
 
 // History of one item, newest first. Skips deload sessions, cancelled ones and alternatives.
+// An exercise's own sessions – also the ones where it was swapped in for another slot (machine busy etc.)
+const entryFor = (s, itemId) => {
+  if (s.log?.[itemId] && !s.log[itemId].alt) return s.log[itemId];
+  const slot = Object.keys(s.subs || {}).find(k => s.subs[k]?.swapId === itemId);
+  return slot && s.log?.[slot]?.alt ? { ...s.log[slot], alt: undefined } : null;
+};
 export function itemHistory(itemId, sessions) {
   return sessions
     .filter(s => (s.status === 'done' || s.source === 'sheet') && !s.deload)
-    .map(s => ({ at: s.startedAt, session: s, entry: s.log?.[itemId] }))
-    .filter(h => h.entry && !h.entry.alt && doneSets(h.entry).length)
+    .map(s => ({ at: s.startedAt, session: s, entry: entryFor(s, itemId) }))
+    .filter(h => h.entry && doneSets(h.entry).length)
     .sort((a, b) => b.at - a.at)
     .map(h => ({ ...h, sets: doneSets(h.entry) }));
 }
