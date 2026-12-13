@@ -51,3 +51,19 @@ test('a swapped-in exercise builds its own history and gets a next target', () =
   assert.equal(itemHistory('csr', [s]).length, 0); // the original stays clean
   assert.deepEqual([computeTarget({ ...raw, ...alt }, h).w, computeTarget({ ...raw, ...alt }, h).reps], [47.5, 9]);
 });
+
+import { newSession } from '../src/lib/session.js';
+test('wrist mode: wrist-loading exercises get stand-ins with their own history, stretches on the hands drop out', () => {
+  const p = seedProgram();
+  const A = p.days.find(d => d.id === 'A');
+  const hist = [{ id: 'h', status: 'done', startedAt: 1, dayId: 'A', log: { bench: { sets: [{ w: 60, reps: 5, done: true }] } } }];
+  const s = newSession(A, hist, { wrist: true });
+  const it = (id) => effItem(A.blocks.flatMap(b => b.items).find(i => i.id === id), s);
+  assert.equal(it('bench').name, 'Pec Deck (forearm pads)'); assert.equal(it('bench').swapId, 'pec_deck');
+  assert.ok(s.targets.bench.w > 0 && s.targets.bench.est); // estimated from the bench
+  assert.equal(it('hs_wall').name, 'Hollow Hold');
+  assert.ok(s.log.a_wrist.skipped && s.log.a_wrist.wristSkip);
+  assert.equal(it('facepull').isAlt, undefined); // untouched
+  const normal = newSession(A, hist, {});
+  assert.equal(effItem(A.blocks.flatMap(b => b.items).find(i => i.id === 'bench'), normal).name, 'Bench Press');
+});

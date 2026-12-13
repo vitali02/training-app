@@ -42,7 +42,7 @@ const CLASS = {
   barbell: ['bench', 'squat', 'front_squat', 'deadlift', 'trap_bar', 'rdl', 'ohp', 'barbell_row', 'hipthrust', 'curl', 'skullcrusher', 'landmine'],
   db: ['db_bench', 'incline_db', 'db_neutral', 'one_arm_row', 'csr', 'lunge', 'bulgarian', 'step_up', 'hammer', 'incline_curl', 'rear_delt', 'shrug', 'pullover', 'farmers'],
   kb: ['goblet', 'kb_swing'],
-  machine: ['leg_curl', 'leg_ext', 'lat_pulldown', 'seated_row', 'pushdown', 'cable_fly', 'lateral', 'facepull', 'calf', 'sled_push'],
+  machine: ['pec_deck', 'machine_shoulder', 'cable_y', 'leg_curl', 'leg_ext', 'lat_pulldown', 'seated_row', 'pushdown', 'cable_fly', 'lateral', 'facepull', 'calf', 'sled_push'],
   press: ['leg_press']
 };
 const FACTOR = { barbell: 1, db: 0.4, kb: 0.45, machine: 0.9, press: 1.8 };

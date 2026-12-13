@@ -342,7 +342,7 @@ function Unavailable({ item, step, session, day, update, t, lang, onInfo, tg }) 
   return (
     <>
       <Header item={item} step={step} tg={null} t={t} lang={lang} onInfo={onInfo} session={session} />
-      <div className="card"><span style={{ fontWeight: 800, color: 'var(--warn)' }}>{t('noEquip')}</span></div>
+      <div className="card"><span style={{ fontWeight: 800, color: 'var(--warn)' }}>{item.wristSkip ? t('wristSkip') : t('noEquip')}</span></div>
       <button className="btn ghost" onClick={() => update(s => skipStep(s, day))}>{t('nextEx')}</button>
     </>
   );
@@ -499,7 +499,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
         <button className="btn ghost" onClick={() => update(s => skipStep(s, day))}>{t('nextEx')}</button>
       </div>
 
-      {tg?.dir === 'first' && item.kind === 'weighted' && <div className="lbl">{t('firstTime')}</div>}
+      {tg?.dir === 'first' && item.kind === 'weighted' && !tg.est && <div className="lbl">{t('firstTime')}</div>}
       {tg?.confirm && <div className="lbl">{t('confirmNote')}</div>}
       {tg?.est && <div className="lbl" style={{ color: 'var(--warn)' }}>≈ {t('estNote', { x: tg.est })}</div>}
     </>

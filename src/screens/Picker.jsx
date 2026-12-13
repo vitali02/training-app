@@ -1,3 +1,4 @@
+import { wristOn } from '../data/wrist.js';
 import { useState } from 'react';
 import { estimateMinutes } from '../lib/estimate.js';
 import { useStore, nextDayId, lastDone, queueOrder } from '../store.jsx';
@@ -10,8 +11,9 @@ import { autoDeload } from '../lib/deload.js';
 import { relDays } from './Home.jsx';
 
 export function useStart() {
-  const { program, sessions, saveSession, deleteSession, active, deloadWeek } = useStore();
+  const { program, sessions, saveSession, deleteSession, active, deloadWeek, settings } = useStore();
   return (dayId, opts = {}) => {
+    opts = { ...opts, wrist: opts.wrist ?? wristOn(settings) };
     // deload: explicit choice, otherwise automatic during a deload week
     opts = { ...opts, deload: opts.deload ?? autoDeload(deloadWeek, dayId) };
     const day = program.days.find(d => d.id === dayId);

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useStore, nextDayId, lastDone, queueOrder } from '../store.jsx';
 import { estimateMinutes } from '../lib/estimate.js';
-import { useUi, Icon, useNow, useSwipe, DayTag } from '../components.jsx';
+import { useUi, Icon, useNow, useSwipe, DayTag, Sheet } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { allItems, bringOf, stepsOf } from '../lib/seed.js';
 import { sessionDay, substitutions, effItem } from '../lib/session.js';
 import { computeTarget, itemHistory, warmupLadder } from '../lib/targets.js';
 import { targetText } from './Workout.jsx';
 import { useStart, OUTDOOR } from './Picker.jsx';
+import { wristOn, WRIST_WEEKS } from '../data/wrist.js';
 import { autoDeload } from '../lib/deload.js';
 import { singleDays } from '../lib/programs.js';
 import { weekStats, thenVsNow, prEvents } from '../lib/motivation.js';
@@ -22,13 +23,14 @@ export function relDays(t, ms) {
   return n <= 0 ? t('today') : n === 1 ? t('yesterday') : t('daysAgo', { n });
 }
 
-export function DayCard({ day, onStart, onPick, compact, picked, queued = true, onReset, deloadAuto, onToggleOutdoor, swipe, dots }) {
-  const { t, lang, sessions } = useStore();
+export function DayCard({ day, onStart, onPick, compact, picked, queued = true, onReset, deloadAuto, onToggleOutdoor, onWrist, swipe, dots }) {
+  const { t, lang, sessions, settings } = useStore();
+  const wrist = wristOn(settings);
   const items = allItems(day);
   // Preview: every block except the warm-up, with its exercises (cardio shows its options); max 8 lines
   const MAX = 8;
   let used = 0, hidden = 0;
-  const subs = picked?.equip ? substitutions(day, picked.equip) : {};
+  const subs = substitutions(day, picked?.equip ?? null, wrist);
   const eff = (it) => effItem(it, { subs });
   const blocks = day.blocks.filter(b => b.items.length && !b.items.every(i => i.warm)).map(b => {
     const lines = b.items.map(eff).flatMap(it => (it.kind === 'cardio'
@@ -60,6 +62,12 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
             <Icon name="tree" size={14} stroke={2.6} />{t('outdoorBadge')}{picked?.equip ? ' ✓' : ''}
           </button>
         )}
+        {onWrist && (
+          <button className="minichip" onClick={onWrist} aria-pressed={wrist}
+            style={wrist ? { background: '#6BB8FF', color: '#0F1114', borderColor: '#6BB8FF' } : null}>
+            🖐 {t('wristBadge')}{wrist ? ` ✓ ${t('until')} ${new Date(settings.wrist.until).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'numeric' })}` : ''}
+          </button>
+        )}
         {!onToggleOutdoor && picked?.equip && <span className="minichip" style={{ background: 'var(--warn)', color: '#0F1114', borderColor: 'var(--warn)' }}>{t('outdoorBadge')}</span>}
         {deloadAuto && <span className="minichip" style={{ background: '#6BB8FF', color: '#0F1114', borderColor: '#6BB8FF' }}>{t('deloadBadge')} −10%</span>}
         {bring.length > 0 && <span className="minichip" style={{ color: 'var(--warn)', borderColor: 'var(--warn-line)' }} title={t('bringTitle')}>🎒 {bring.map(b => t('bring_' + b)).join(' · ')}</span>}
@@ -82,7 +90,7 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
                 if (it) {
                   if (it.unavailable || it.isAlt) {
                     name = (it.tag ? `${it.tag} · ` : '') + it.name;
-                    right = it.unavailable ? t('noEquip') : it.lo != null && ['reps', 'time'].includes(it.kind) ? `${it.lo}-${it.hi}` : null;
+                    right = it.unavailable ? (it.wristSkip ? t('wristSkipShort') : t('noEquip')) : it.lo != null && ['reps', 'time'].includes(it.kind) ? `${it.lo}-${it.hi}` : null;
                   } else {
                     const tg = ['weighted', 'reps', 'time'].includes(it.kind) ? computeTarget(it, itemHistory(it.id, sessions), { deload: !!deloadAuto }) : null;
                     name = (it.tag ? `${it.tag} · ` : '') + it.name;
@@ -120,6 +128,11 @@ export default function Home() {
   const name = (user?.displayName || '').split(' ')[0];
   const nextId = nextDayId(sessions, queueOrder(program));
   const day = program.days.find(d => d.id === homeDayId(program, sessions, picked)) || null;
+  const [wristSheet, setWristSheet] = useState(false);
+  const { settings } = useStore();
+  const wristNow = wristOn(settings);
+  const wristEnded = !!settings.wrist && !wristNow;
+  const setWrist = (weeks) => { setSettings({ wrist: weeks ? { until: Math.max(Date.now(), wristNow ? settings.wrist.until : 0) + weeks * 7 * 864e5 } : null }); setWristSheet(false); };
   // Swipe the workout card to browse the program (the queue workout first, then the next ones)
   const order = [...queueOrder(program), ...singleDays(program).map(d => d.id)];
   const showDay = (id) => setPicked(id === nextId && !picked?.equip && picked?.deload == null ? null : { dayId: id, equip: picked?.equip ?? null, deload: picked?.deload ?? null });
@@ -191,6 +204,29 @@ export default function Home() {
           </div>
         </div>
       )}
+      {wristEnded && !active && (
+        <div className="card" style={{ background: '#16222E', border: '1px solid #2B4A66', gap: 10 }}>
+          <span style={{ fontWeight: 800, color: '#6BB8FF' }}>🖐 {t('wristEndedTitle')}</span>
+          <span style={{ fontSize: 14 }}>{t('wristEndedSub')}</span>
+          <div className="grid2">
+            <button className="btn ghost" style={{ minHeight: 46 }} onClick={() => setWrist(1)}>{t('wristMore')}</button>
+            <button className="btn" style={{ background: '#6BB8FF', height: 46, fontSize: 15 }} onClick={() => setWrist(0)}>{t('wristBack')}</button>
+          </div>
+        </div>
+      )}
+      {wristSheet && (
+        <Sheet onClose={() => setWristSheet(false)} label={t('wristTitle')}>
+          <h2>🖐 {t('wristTitle')}</h2>
+          <span className="lbl">{t('wristSub')}</span>
+          {wristNow ? <>
+            <button className="btn ghost" onClick={() => setWrist(1)}>{t('wristMore')}</button>
+            <button className="btn" style={{ background: '#6BB8FF' }} onClick={() => setWrist(0)}>{t('wristOff')}</button>
+          </> : <>
+            <button className="btn" style={{ background: '#6BB8FF' }} onClick={() => setWrist(WRIST_WEEKS)}>{t('wristOn', { n: WRIST_WEEKS })}</button>
+            <button className="btn ghost" onClick={() => setWrist(2)}>{t('wristOn', { n: 2 })}</button>
+          </>}
+        </Sheet>
+      )}
       <div style={{ flex: 1, minHeight: 4 }} />
       {active ? (
         <ActiveCard onOpen={() => ui.open('workout')} />
@@ -205,6 +241,7 @@ export default function Home() {
           onStart={() => { if (start(day.id, { equip: picked?.equip ?? null, deload: picked?.deload ?? undefined })) { setPicked(null); ui.open('workout'); } }}
           deloadAuto={picked?.deload ?? autoDeload(deloadWeek, day.id)}
           onPick={() => ui.open('picker')} onReset={picked ? () => setPicked(null) : null}
+          onWrist={() => setWristSheet(true)}
           onToggleOutdoor={() => {
             const next = { dayId: day.id, equip: picked?.equip ? null : OUTDOOR, deload: picked?.deload ?? null };
             setPicked(next.dayId === nextId && !next.equip && next.deload == null ? null : next);

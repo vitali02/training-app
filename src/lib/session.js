@@ -2,31 +2,53 @@
 
 // The day as it was when the session started (program edits don't change a running or past workout)
 export const sessionDay = (session, program) => session.day || program.days.find(d => d.id === session.dayId);
-import { ALTERNATIVES } from '../data/plan.js';
+import { ALTERNATIVES, DAYS } from '../data/plan.js';
+import { WRIST } from '../data/wrist.js';
+import { buildLibrary } from '../data/library.js';
+import { estimateWeight } from './swap.js';
 import { computeTarget, itemHistory, doneSets } from './targets.js';
 import { stepsOf, allItems } from './seed.js';
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
-export function substitutions(day, equip) {
-  if (!equip) return {};
+// wrist mode: wrist-friendly stand-ins that keep their own history (like a manual swap)
+const STAND_IN_FIELDS = ['name', 'kind', 'lo', 'hi', 'inc', 'load', 'equip', 'note', 'rx', 'dur', 'side', 'climb', 'cap', 'best', 'accessory'];
+let LIB = null;
+export function wristSubs(day) {
+  LIB = LIB || Object.fromEntries(buildLibrary(DAYS).map(i => [i.id, i]));
+  const subs = {};
+  for (const it of allItems(day)) {
+    const to = WRIST[it.id] || WRIST[it.cue];
+    if (!to) continue;
+    if (to === 'skip') { subs[it.id] = { none: true, wrist: true }; continue; }
+    const alt = LIB[to];
+    if (!alt || allItems(day).some(x => x.id === alt.id)) continue;
+    subs[it.id] = { ...Object.fromEntries(STAND_IN_FIELDS.map(k => [k, alt[k]])), cue: alt.cue || alt.id, swapId: alt.id, ramp: false, wrist: true };
+  }
+  return subs;
+}
+
+export function substitutions(day, equip, wrist = false) {
+  const w = wrist ? wristSubs(day) : {};
+  if (!equip) return w;
   const have = new Set(equip);
   const subs = {};
   for (const it of allItems(day)) {
+    if (w[it.id]) { subs[it.id] = w[it.id]; continue; }
     if (!it.equip || it.equip.every(e => have.has(e))) continue;
     const alt = ALTERNATIVES[it.id];
     if (alt && (!alt.needs || alt.needs.every(e => have.has(e)))) subs[it.id] = { ...alt };
     else subs[it.id] = { none: true };
   }
-  return subs;
+  return { ...subs, ...w };
 }
 
 // Item as used in this session (alternative merged in)
 export function effItem(item, session) {
   const sub = session?.subs?.[item.id];
   if (!sub) return item;
-  if (sub.none) return { ...item, unavailable: true };
-  const { needs, none, ...fields } = sub;
+  if (sub.none) return { ...item, unavailable: true, wristSkip: !!sub.wrist };
+  const { needs, none, wrist, ...fields } = sub;
   return { ...item, load: undefined, inc: undefined, equip: undefined, ...fields, isAlt: true };
 }
 
@@ -34,20 +56,24 @@ export function makeTargets(day, session, sessions) {
   const targets = {};
   for (const raw of allItems(day)) {
     const it = effItem(raw, session);
-    const hist = it.isAlt ? [] : itemHistory(it.id, sessions);
+    const hist = it.swapId ? itemHistory(it.swapId, sessions) : it.isAlt ? [] : itemHistory(it.id, sessions);
     targets[it.id] = computeTarget(it, hist, { deload: !!session.deload });
+    if (it.swapId && !hist.length && it.kind === 'weighted') { // stand-in never done → estimate from the original
+      const est = estimateWeight(raw, computeTarget(raw, itemHistory(raw.id, sessions)), it);
+      if (est) targets[it.id] = { ...targets[it.id], ...est, est: raw.name };
+    }
   }
   return targets;
 }
 
-export function newSession(day, sessions, { deload = false, equip = null } = {}) {
+export function newSession(day, sessions, { deload = false, equip = null, wrist = false } = {}) {
   const s = {
     id: newId(), dayId: day.id, source: 'app', status: 'active', startedAt: Date.now(),
-    deload, equip, subs: {}, log: {}, cursor: { step: 0, sub: 0 }, rest: null,
+    deload, equip, wrist, subs: {}, log: {}, cursor: { step: 0, sub: 0 }, rest: null,
     day: JSON.parse(JSON.stringify(day))
   };
-  s.subs = substitutions(day, equip);
-  for (const [id, sub] of Object.entries(s.subs)) s.log[id] = sub.none ? { sets: [], skipped: true, noEquip: true } : { sets: [], alt: sub.name };
+  s.subs = substitutions(day, equip, wrist);
+  for (const [id, sub] of Object.entries(s.subs)) s.log[id] = sub.none ? { sets: [], skipped: true, noEquip: !sub.wrist, wristSkip: !!sub.wrist } : { sets: [], alt: sub.name };
   s.targets = makeTargets(day, s, sessions);
   return s;
 }

@@ -48,7 +48,7 @@ const minOf = (arr) => (arr.length ? Math.min(...arr) : null);
 // Accessory / isolation lifts: small muscles, big relative jumps → the weight goes up only after
 // the top of the range on every set in 2 sessions in a row, and never by a double step.
 const ACCESSORY_IDS = ['lateral', 'facepull', 'pullover', 'hammer', 'curl', 'incline_curl', 'pushdown', 'skullcrusher', 'cable_fly',
-  'rear_delt', 'leg_curl', 'leg_ext', 'calf', 'shrug'];
+  'rear_delt', 'leg_curl', 'leg_ext', 'calf', 'shrug', 'pec_deck', 'cable_y'];
 export const isAccessory = (item) => item.kind === 'weighted' && (item.accessory ?? ACCESSORY_IDS.includes(item.cue || item.id));
 
 export function computeTarget(item, history, opts = {}) {
