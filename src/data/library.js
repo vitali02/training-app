@@ -32,6 +32,7 @@ const EXTRA = [
   W('db_bench', 'DB Bench Press', 3, 8, 10, 2, 120, { g: 'push', equip: ['dumbbells', 'bench'] }),
   W('cable_fly', 'Cable Fly', 3, 12, 15, 2.5, 60, { g: 'push', equip: ['cable'] }),
   W('pec_deck', 'Pec Deck (forearm pads)', 3, 10, 12, 2.5, 90, { g: 'push', equip: ['machine'] }),
+  W('machine_chest', 'Machine Chest Press (neutral)', 3, 8, 12, 2.5, 90, { g: 'push', equip: ['machine'] }),
   W('machine_shoulder', 'Machine Shoulder Press (neutral)', 3, 8, 12, 2.5, 90, { g: 'push', equip: ['machine'] }),
   W('cable_y', 'Cable Y-Raise', 3, 12, 15, 1.25, 60, { g: 'push', equip: ['cable'] }),
   W('pushdown', 'Triceps Pushdown', 3, 10, 15, 2.5, 60, { g: 'push', equip: ['cable'] }),

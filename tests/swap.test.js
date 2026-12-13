@@ -67,3 +67,19 @@ test('wrist mode: wrist-loading exercises get stand-ins with their own history, 
   const normal = newSession(A, hist, {});
   assert.equal(effItem(A.blocks.flatMap(b => b.items).find(i => i.id === 'bench'), normal).name, 'Bench Press');
 });
+
+test('wrist mode never doubles an exercise inside one workout', () => {
+  const p = seedProgram();
+  for (const d of p.days) {
+    const s = newSession(d, [], { wrist: true });
+    const names = d.blocks.flatMap(b => b.items).map(i => effItem(i, s)).filter(i => !i.unavailable).map(i => i.name);
+    assert.equal(new Set(names).size, names.length, d.id + ': ' + names.join(', '));
+  }
+  const E = p.days.find(d => d.id === 'E');
+  const sE = newSession(E, [], { wrist: true });
+  const n = (id) => effItem(E.blocks.flatMap(b => b.items).find(i => i.id === id), sE).name;
+  assert.notEqual(n('shoulder_taps'), 'Wall Shoulder Taps'); assert.notEqual(n('wall_walk'), 'Wall Walk');
+  const A = p.days.find(d => d.id === 'A');
+  const sA = newSession(A, [], { wrist: true });
+  assert.equal(effItem(A.blocks.flatMap(b => b.items).find(i => i.id === 'db_neutral'), sA).name, 'Machine Chest Press (neutral)');
+});

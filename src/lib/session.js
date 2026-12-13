@@ -3,7 +3,7 @@
 // The day as it was when the session started (program edits don't change a running or past workout)
 export const sessionDay = (session, program) => session.day || program.days.find(d => d.id === session.dayId);
 import { ALTERNATIVES, DAYS } from '../data/plan.js';
-import { WRIST } from '../data/wrist.js';
+import { WRIST, WRIST_FALLBACK } from '../data/wrist.js';
 import { buildLibrary } from '../data/library.js';
 import { estimateWeight } from './swap.js';
 import { computeTarget, itemHistory, doneSets } from './targets.js';
@@ -17,12 +17,15 @@ let LIB = null;
 export function wristSubs(day) {
   LIB = LIB || Object.fromEntries(buildLibrary(DAYS).map(i => [i.id, i]));
   const subs = {};
+  const taken = new Set(allItems(day).map(x => x.id)); // no doubles in one workout
   for (const it of allItems(day)) {
     const to = WRIST[it.id] || WRIST[it.cue];
     if (!to) continue;
     if (to === 'skip') { subs[it.id] = { none: true, wrist: true }; continue; }
-    const alt = LIB[to];
-    if (!alt || allItems(day).some(x => x.id === alt.id)) continue;
+    const pick = [to, ...(WRIST_FALLBACK[to] || [])].find(id => LIB[id] && !taken.has(id));
+    if (!pick) { subs[it.id] = { none: true, wrist: true }; continue; }
+    taken.add(pick);
+    const alt = LIB[pick];
     subs[it.id] = { ...Object.fromEntries(STAND_IN_FIELDS.map(k => [k, alt[k]])), cue: alt.cue || alt.id, swapId: alt.id, ramp: false, wrist: true };
   }
   return subs;
