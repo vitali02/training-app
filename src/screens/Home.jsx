@@ -62,11 +62,10 @@ export function DayCard({ day, onStart, onPick, compact, picked, queued = true, 
             <Icon name="tree" size={14} stroke={2.6} />{t('outdoorBadge')}{picked?.equip ? ' ✓' : ''}
           </button>
         )}
-        {onWrist && (
-          <button className="minichip" onClick={onWrist} aria-pressed={wrist}
-            style={wrist ? { background: '#6BB8FF', color: '#0F1114', borderColor: '#6BB8FF' } : null}>
-            🖐 {t('wristBadge')}{wrist ? ` ✓ ${t('until')} ${new Date(settings.wrist.until).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'numeric' })}` : ''}
-          </button>
+        {wrist && (
+          <span className="minichip" style={{ background: '#6BB8FF', color: '#0F1114', borderColor: '#6BB8FF' }}>
+            🖐 {t('wristBadge')} · {t('until')} {new Date(settings.wrist.until).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'numeric' })}
+          </span>
         )}
         {!onToggleOutdoor && picked?.equip && <span className="minichip" style={{ background: 'var(--warn)', color: '#0F1114', borderColor: 'var(--warn)' }}>{t('outdoorBadge')}</span>}
         {deloadAuto && <span className="minichip" style={{ background: '#6BB8FF', color: '#0F1114', borderColor: '#6BB8FF' }}>{t('deloadBadge')} −10%</span>}
@@ -128,11 +127,10 @@ export default function Home() {
   const name = (user?.displayName || '').split(' ')[0];
   const nextId = nextDayId(sessions, queueOrder(program));
   const day = program.days.find(d => d.id === homeDayId(program, sessions, picked)) || null;
-  const [wristSheet, setWristSheet] = useState(false);
   const { settings } = useStore();
   const wristNow = wristOn(settings);
   const wristEnded = !!settings.wrist && !wristNow;
-  const setWrist = (weeks) => { setSettings({ wrist: weeks ? { until: Math.max(Date.now(), wristNow ? settings.wrist.until : 0) + weeks * 7 * 864e5 } : null }); setWristSheet(false); };
+  const setWrist = (weeks) => setSettings({ wrist: weeks ? { until: Math.max(Date.now(), wristNow ? settings.wrist.until : 0) + weeks * 7 * 864e5 } : null });
   // Swipe the workout card to browse the program (the queue workout first, then the next ones)
   const order = [...queueOrder(program), ...singleDays(program).map(d => d.id)];
   const showDay = (id) => setPicked(id === nextId && !picked?.equip && picked?.deload == null ? null : { dayId: id, equip: picked?.equip ?? null, deload: picked?.deload ?? null });
@@ -214,19 +212,6 @@ export default function Home() {
           </div>
         </div>
       )}
-      {wristSheet && (
-        <Sheet onClose={() => setWristSheet(false)} label={t('wristTitle')}>
-          <h2>🖐 {t('wristTitle')}</h2>
-          <span className="lbl">{t('wristSub')}</span>
-          {wristNow ? <>
-            <button className="btn ghost" onClick={() => setWrist(1)}>{t('wristMore')}</button>
-            <button className="btn" style={{ background: '#6BB8FF' }} onClick={() => setWrist(0)}>{t('wristOff')}</button>
-          </> : <>
-            <button className="btn" style={{ background: '#6BB8FF' }} onClick={() => setWrist(WRIST_WEEKS)}>{t('wristOn', { n: WRIST_WEEKS })}</button>
-            <button className="btn ghost" onClick={() => setWrist(2)}>{t('wristOn', { n: 2 })}</button>
-          </>}
-        </Sheet>
-      )}
       <div style={{ flex: 1, minHeight: 4 }} />
       {active ? (
         <ActiveCard onOpen={() => ui.open('workout')} />
@@ -241,7 +226,6 @@ export default function Home() {
           onStart={() => { if (start(day.id, { equip: picked?.equip ?? null, deload: picked?.deload ?? undefined })) { setPicked(null); ui.open('workout'); } }}
           deloadAuto={picked?.deload ?? autoDeload(deloadWeek, day.id)}
           onPick={() => ui.open('picker')} onReset={picked ? () => setPicked(null) : null}
-          onWrist={() => setWristSheet(true)}
           onToggleOutdoor={() => {
             const next = { dayId: day.id, equip: picked?.equip ? null : OUTDOOR, deload: picked?.deload ?? null };
             setPicked(next.dayId === nextId && !next.equip && next.deload == null ? null : next);
