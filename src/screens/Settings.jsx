@@ -70,6 +70,7 @@ export default function Settings() {
             <button className="btn" style={{ background: '#6BB8FF', height: 44, fontSize: 15 }} onClick={() => setWrist(WRIST_WEEKS)}>{t('wristOn', { n: WRIST_WEEKS })}</button></div>
         )}
       </div>
+      <Toggle on={settings.cuePopups !== false} onClick={() => setSettings({ cuePopups: settings.cuePopups === false, cueHide: settings.cuePopups === false ? {} : settings.cueHide })} label={t('cuePopups')} />
       <Toggle on={!settings.muted} onClick={() => setSettings({ muted: !settings.muted })} label={t('timerSound')} />
       <Toggle on={settings.loud !== false} onClick={() => setSettings({ loud: settings.loud === false })} label={t('loudSound')} />
       <Toggle on={settings.vib !== false} onClick={() => setSettings({ vib: settings.vib === false })} label={t('vibration')} />

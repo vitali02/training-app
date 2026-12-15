@@ -250,3 +250,15 @@ html[dir=rtl] .exname, html[dir=rtl] .exn, html[dir=rtl] .supertabs .n, html[dir
 
 .pastbar { height: 8px; border-radius: 4px; background: var(--s3); overflow: hidden; }
 .pastbar div { height: 100%; border-radius: 4px; background: #6BB8FF; }
+
+.hsrules { margin: 0; padding: 10px 12px 10px 12px; padding-inline-start: 30px; border-radius: 12px; background: var(--day-deep); border: 1px solid var(--day-line);
+  color: var(--day-soft); font-size: 14px; font-weight: 600; line-height: 1.4; display: flex; flex-direction: column; gap: 3px; text-align: start; }
+.hsrules li::marker { color: var(--day); font-weight: 800; }
+.hsrules.big { font-size: 16px; margin-bottom: 10px; }
+
+.hsrules ul { margin: 2px 0 0; padding-inline-start: 16px; list-style: disc; }
+.cuelist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 16px; line-height: 1.4; }
+.cuelist li { display: flex; gap: 8px; }
+.cuelist li::before { font-weight: 900; min-width: 16px; }
+.cuelist .ok::before { content: '✓'; color: #7BD88F; }
+.cuelist .no::before { content: '✗'; color: var(--warn); }

@@ -7,6 +7,8 @@ import { useStore } from '../store.jsx';
 import { Icon, Sheet, Stepper, Ring, useNow, useUi, useBack, useSwipe, MuscleMap, useWakeLock } from '../components.jsx';
 import { musclesOf } from '../data/muscles.js';
 import { ladderOf } from '../data/skills.js';
+import { isHandstand, HANDSTAND_RULES } from '../data/handstand.js';
+import { howtoFor } from '../data/howto/index.js';
 import { goalText } from './SkillCard.jsx';
 import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
 import { dayVars } from '../lib/color.js';
@@ -89,8 +91,41 @@ function SideTimerView({ timer, dur, side, t }) {
   return <button className="btn dark" onClick={timer.start}><Icon name="timer" />{t('startTimer', { t: fmtClock(dur) + (side ? ' × 2' : '') })}</button>;
 }
 
+// The key technique cues of an exercise, shown as it starts
+function CueSheet({ item, t, lang, onClose, onMore, onHide }) {
+  const hw = howtoFor(item);
+  const h = hw && (hw[lang] || hw.en);
+  if (!h) return null;
+  return (
+    <Sheet onClose={onClose} label={item.name}>
+      <span className="lbl">{t('cueTitle')}</span>
+      <h2 className="exn" style={{ margin: 0 }}>{item.name}</h2>
+      {isHandstand(item) && <HandstandRules lang={lang} />}
+      <ul className="cuelist">
+        {h.cues.map((x, i) => <li key={i} className="ok">{x}</li>)}
+        {h.err.slice(0, 2).map((x, i) => <li key={'e' + i} className="no">{x}</li>)}
+      </ul>
+      {h.breath && <div className="lbl" style={{ fontSize: 14 }}>≋ {h.breath}</div>}
+      <button className="btn" style={{ background: 'var(--tx)', color: '#0F1114' }} onClick={onClose}>{t('cueGot')}</button>
+      <div className="row between">
+        <button className="link" onClick={onMore}>{t('howTo')}</button>
+        <button className="link" onClick={onHide}>{t('cueHide')}</button>
+      </div>
+    </Sheet>
+  );
+}
+
+// my handstand rules, always in sight on handstand work
+function HandstandRules({ lang, big }) {
+  return (
+    <ol className={'hsrules' + (big ? ' big' : '')}>
+      {(HANDSTAND_RULES[lang] || HANDSTAND_RULES.en).map((r, i) => <li key={i}>{Array.isArray(r) ? <>{r[0]}<ul>{r.slice(1).map((x, j) => <li key={j}>{x}</li>)}</ul></> : r}</li>)}
+    </ol>
+  );
+}
+
 const PREP_MS = 5000; // "get ready" before a hold / timed exercise
-function GetReady({ n, t, label }) {
+function GetReady({ n, t, label, item, lang }) {
   return (
     <div style={{ textAlign: 'center' }}>
       <div className="lbl" style={{ fontWeight: 800, color: 'var(--warn)' }}>{label || t('getReady')}</div>
@@ -134,6 +169,16 @@ export default function Workout({ onMinimize, onFinish }) {
   const fx = `${dirRef.current * (rtl ? -1 : 1) * 56}px`;
   const elapsed = (now - session.startedAt) / 1000;
   const restOn = session.rest && !restHidden;
+  // key cues pop up once per exercise in a workout, before its first set (can be turned off per exercise / in settings)
+  const cueSeen = useRef(new Set());
+  useEffect(() => {
+    if (restOn || sheet || store.settings.cuePopups === false) return;
+    const hw = howtoFor(item);
+    if (!hw || cueSeen.current.has(item.id) || (store.settings.cueHide || {})[item.cue || item.swapId || item.id]) return;
+    if ((entryOf(session, item.id).sets || []).some(x => x.done) || item.unavailable || item.warm || ['cardio', 'timer'].includes(item.kind)) return;
+    cueSeen.current.add(item.id);
+    setSheet({ cues: item });
+  }, [pos, !!restOn]);
   useEffect(() => { if (session.rest && restHidden && now >= session.rest.endsAt) update(s => ({ ...s, rest: null })); }, [now]);
 
   const fbCtx = { dayId: day.id, itemId: item.id, itemName: item.name, set: (entryOf(session, item.id).sets || []).length + 1, screen: restOn ? 'rest' : 'workout' };
@@ -203,6 +248,9 @@ export default function Workout({ onMinimize, onFinish }) {
         </button>
       )}
 
+      {sheet?.cues && <CueSheet item={sheet.cues} t={t} lang={lang} onClose={() => setSheet(null)}
+        onMore={() => { setSheet(null); ui.open('info', { itemId: sheet.cues.swapId || sheet.cues.id, dayId: day.id, item: sheet.cues }); }}
+        onHide={() => { store.setSettings({ cueHide: { ...(store.settings.cueHide || {}), [sheet.cues.cue || sheet.cues.swapId || sheet.cues.id]: true } }); setSheet(null); }} />}
       {sheet?.swap && <SwapSheet raw={sheet.swap} item={effItem(sheet.swap, session)} session={session} day={day} sessions={sessions} update={update} t={t} lang={lang} onClose={() => setSheet(null)} />}
       {sheet === 'exit' && <ExitSheet session={session} day={day} t={t} onClose={() => setSheet(null)} onMinimize={onMinimize} onFinish={onFinish} />}
       {sheet === 'overview' && (
@@ -260,6 +308,7 @@ function Header({ item, step, tg, t, lang, onInfo, session }) {
         <MuscleMap muscles={musclesOf(item)} height={96} maxWidth={124} onClick={onInfo} label={t('howTo')} />
       </div>
       {item.note && <div className="lbl" style={{ fontSize: 14 }}>{tx(item.note, lang)}</div>}
+      {isHandstand(item) && <HandstandRules lang={lang} />}
       {(lad || (item.best && tg)) && (
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           {lad && <span className="skillpill">{t('stageOf', { i: lad.idx + 1, n: lad.ladder.stages.length })}{lad.next ? <> · {t('goalL')} <bdi dir="ltr">{goalText(lad.stage, item.sets)}</bdi></> : ` · ${t('skillFinal')}`}</span>}
@@ -465,7 +514,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
               <SideTimerView timer={sideTimer} dur={sec} side t={t} />
             </>
           ) : item.kind === 'time' && (
-            holdPrep != null ? <GetReady n={holdPrep} t={t} label={side1 != null ? t('switchSide') : null} /> : hold != null ? (
+            holdPrep != null ? <GetReady n={holdPrep} t={t} label={side1 != null ? t('switchSide') : null} item={item} lang={lang} /> : hold != null ? (
               <div style={{ textAlign: 'center' }}>
                 <div className="lbl">{item.side ? `${t('sideN', { n: side1 != null ? 2 : 1 })} · ` : ''}{t('seconds')}</div>
                 <div className="dig" style={{ fontSize: 96, fontWeight: 800, lineHeight: 1, color: holdSec >= (tg?.sec ?? 0) ? 'var(--day)' : 'var(--tx)' }}>{holdSec}</div>
