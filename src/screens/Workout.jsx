@@ -46,46 +46,52 @@ export function setText(item, s) {
   return '✓';
 }
 
-// Countdown with "get ready", and for per-side exercises: side 1 → "switch sides" → side 2
+// Countdown with "get ready". Per side: side 1 → wait for me → (I tap) get ready → side 2.
+// Each side counts only its own time – the get-ready seconds are separate.
 function useSideTimer(dur, side, onEnd) {
   const store = useStore();
-  const [run, setRun] = useState(null); // start ms
-  useWakeLock(run != null);
-  const now = useNow(200, run != null);
-  const phases = side ? [['prep', 5], ['s1', dur], ['sw', 5], ['s2', dur]] : [['prep', 5], ['go', dur]];
-  let ph = null, left = 0;
-  if (run != null) {
-    let el = (now - run) / 1000;
-    for (const [k, d] of phases) { if (el < d) { ph = k; left = d - el; break; } el -= d; }
-    if (!ph) { ph = 'end'; left = 0; }
-  }
+  const [st, setSt] = useState(null); // { phase: 'prep' | 'run' | 'wait', side: 1 | 2, at }
+  useWakeLock(st != null);
+  const now = useNow(200, st != null && st.phase !== 'wait');
+  const left = !st ? 0 : st.phase === 'prep' ? PREP_MS / 1000 - (now - st.at) / 1000 : st.phase === 'run' ? dur - (now - st.at) / 1000 : 0;
   const ticked = useRef(null);
   useEffect(() => {
-    if (run == null) return;
+    if (!st || st.phase === 'wait') return;
     const m = { muted: store.settings.muted, vib: store.settings.vib !== false };
-    const sec = Math.ceil(left);
-    const key = ph + sec;
-    if (ph === 'end') { signal('end', m); setRun(null); onEnd(); return; }
+    if (st.phase === 'prep' && left <= 0) { signal('phase', m); setSt({ phase: 'run', side: st.side, at: st.at + PREP_MS }); return; }
+    if (st.phase === 'run' && left <= 0) {
+      signal('end', m);
+      if (side && st.side === 1) setSt({ phase: 'wait', side: 2 });
+      else { setSt(null); onEnd(); }
+      return;
+    }
+    const key = st.phase + st.side + Math.ceil(left);
     if (ticked.current === key) return;
-    const first = !ticked.current || !ticked.current.startsWith(ph);
     ticked.current = key;
-    if (ph === 'prep' || ph === 'sw') signal('tick', { muted: m.muted });
-    else if (first) signal('phase', m); // go / start of a side
-    else if (sec <= 3) signal('tick', { muted: m.muted });
-  }, [now]);
-  return { run, ph, left, start: () => { ticked.current = null; setRun(Date.now()); }, stop: () => setRun(null) };
+    if (st.phase === 'prep' || Math.ceil(left) <= 3) signal('tick', { muted: m.muted });
+  }, [now, st]);
+  const go = (n) => { ticked.current = null; setSt({ phase: 'prep', side: n, at: Date.now() }); };
+  return { st, left, start: () => go(1), next: () => go(2), stop: () => setSt(null) };
 }
 
 function SideTimerView({ timer, dur, side, t }) {
-  const { run, ph, left } = timer;
-  if (run != null && (ph === 'prep' || ph === 'sw')) return (
-    <div style={{ textAlign: 'center' }}><GetReady n={Math.ceil(left)} t={t} label={ph === 'sw' ? t('switchSide') : null} /><button className="btn ghost" onClick={timer.stop}>{t('cancel')}</button></div>
+  const { st, left } = timer;
+  const sideLbl = side && st ? <div className="lbl" style={{ fontWeight: 800, fontSize: 15 }}>{t('sideN', { n: st.side })}</div> : null;
+  if (st?.phase === 'prep') return (
+    <div style={{ textAlign: 'center' }}>{sideLbl}<GetReady n={Math.ceil(left)} t={t} /><button className="btn ghost" onClick={timer.stop}>{t('cancel')}</button></div>
   );
-  if (run != null) return (
+  if (st?.phase === 'run') return (
     <div style={{ textAlign: 'center' }}>
-      {side && <div className="lbl" style={{ fontWeight: 800 }}>{t('sideN', { n: ph === 's2' ? 2 : 1 })}</div>}
-      <div className="dig" style={{ fontSize: 96, fontWeight: 800, color: 'var(--day)' }}>{fmtClock(Math.max(0, left))}</div>
+      {sideLbl}
+      <div className="dig" style={{ fontSize: 96, fontWeight: 800, color: 'var(--day)' }}>{fmtClock(Math.max(0, Math.ceil(left)))}</div>
       <button className="btn ghost" onClick={timer.stop}>{t('stop')}</button>
+    </div>
+  );
+  if (st?.phase === 'wait') return (
+    <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ fontWeight: 800, fontSize: 18 }}>✓ {t('side1Done')}</div>
+      <button className="btn dark" onClick={timer.next}><Icon name="timer" />{t('startSide2', { t: fmtClock(dur) })}</button>
+      <button className="link" style={{ alignSelf: 'center', minHeight: 40 }} onClick={timer.stop}>{t('cancel')}</button>
     </div>
   );
   return <button className="btn dark" onClick={timer.start}><Icon name="timer" />{t('startTimer', { t: fmtClock(dur) + (side ? ' × 2' : '') })}</button>;
@@ -214,17 +220,22 @@ export default function Workout({ onMinimize, onFinish }) {
             onDone={() => update(s => completeWarm(s, day))} />
         ) : <>
         {step.items.length > 1 && (
-          <div className="supertabs">
-            {step.items.map((raw, j) => {
-              const it = effItem(raw, session);
-              const n = (entryOf(session, it.id).sets || []).filter(x => x.done).length;
-              return (
-                <button key={it.id} className={j === sub ? 'on' : ''} onClick={() => update(s => ({ ...s, cursor: { step: ci, sub: j } }))}>
-                  <span className="n">{it.tag} · {it.name}</span>
-                  <span className="lbl num">{n}/{targetSets(it, session)} {itemDone(it, session) ? '✓' : ''}</span>
-                </button>
-              );
-            })}
+          <div className="superbox">
+            <div className="superhead"><Icon name="swap" size={16} />{t('superset')} · {t('supersetHint', { n: step.items.length })}</div>
+            <div className="supertabs">
+              {step.items.map((raw, j) => {
+                const it = effItem(raw, session);
+                const n = (entryOf(session, it.id).sets || []).filter(x => x.done).length;
+                const done = itemDone(it, session);
+                return (
+                  <button key={it.id} className={(j === sub ? 'on' : '') + (done ? ' done' : '')} onClick={() => update(s => ({ ...s, cursor: { step: ci, sub: j } }))}>
+                    <span className="tg">{it.tag}{j === sub ? ` · ${t('now')}` : ''}</span>
+                    <span className="n">{it.name}</span>
+                    <span className="lbl num">{n}/{targetSets(it, session)} {done ? '✓' : ''}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -515,7 +526,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
           {item.kind === 'reps' && <Stepper label={t('reps') + (item.side ? ` · ${t('sideNote')}` : '')} value={reps} onChange={setReps} />}
           {item.kind === 'time' && item.side && !item.best ? (
             <>
-              {sideTimer.run == null && <Stepper label={t('seconds') + ` · ${t('sideNote')}`} value={sec} onChange={setSec} step={5} />}
+              {!sideTimer.st && <Stepper label={t('seconds') + ` · ${t('sideNote')}`} value={sec} onChange={setSec} step={5} />}
               <SideTimerView timer={sideTimer} dur={sec} side t={t} />
             </>
           ) : item.kind === 'time' && (
@@ -569,7 +580,7 @@ function PlainPanel({ item, tg, step, session, day, update, t, lang, onEdit, onI
   const markSet = () => { vibrate(30); update(s => finishSet(s, day, item, {})); };
   const dur = item.dur || null;
   const timer = useSideTimer(dur, item.side, markSet);
-  const { run, ph, left } = timer;
+  const left = timer.left;
 
   return (
     <>
@@ -683,14 +694,26 @@ function WarmPanel({ step, session, t, lang, onInfo, onDone }) {
 }
 
 function NextCard({ step, session, t, onNext }) {
-  const first = effItem(step.items[0], session);
-  const tg = session.targets?.[first.id];
+  const items = step.items.map(r => effItem(r, session)).filter(i => !i.unavailable);
+  const shown = step.warm ? items.slice(0, 1) : items;
   return (
-    <div className="nextcard" style={{ marginTop: 'auto' }}>
-      <div className="grow">
-        <div className="lbl">{t('upNext')}{step.warm ? ` · ${t('warmBlock')}` : step.items.length > 1 ? ` · ${t('superset')}` : ''}</div>
-        <div className="wrap" style={{ fontSize: 15, fontWeight: 700 }}>{step.items.map(r => effItem(r, session)).map(i => (i.tag ? i.tag + ' ' : '') + i.name).join(' ⇄ ')}</div>
-        {tg && targetText(first, tg, t) && <div className="num" style={{ fontSize: 14, fontWeight: 800, color: 'var(--day)' }}><bdi dir="ltr">{targetText(first, tg, t)}</bdi></div>}
+    <div className="nextcard" style={{ marginTop: 'auto', alignItems: 'center' }}>
+      <MuscleMap muscles={musclesOf(items[0])} height={58} maxWidth={60} />
+      <div className="grow" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className="lbl">{t('upNext')}{step.warm ? ` · ${t('warmBlock')}` : items.length > 1 ? ` · ${t('superset')}` : ''}</div>
+        {shown.map(i => {
+          const tg = session.targets?.[i.id];
+          const tt = tg && targetText(i, tg, t);
+          return (
+            <div key={i.id} style={{ display: 'flex', flexDirection: 'column' }}>
+              <span className="wrap" style={{ fontSize: 16, fontWeight: 800 }}>{i.tag && items.length > 1 ? `${i.tag} · ` : ''}{i.name}</span>
+              <span className="dig" style={{ fontSize: 15, fontWeight: 700, color: 'var(--day-soft)' }}>
+                <bdi dir="ltr">{[tt, i.sets > 1 ? `${i.sets} ${t('setsShort')}` : null].filter(Boolean).join(' · ')}</bdi>
+              </span>
+            </div>
+          );
+        })}
+        {step.warm && <span className="lbl" style={{ fontSize: 12 }}>{t('warmCount', { n: items.length })}</span>}
       </div>
       <button className="ib s2" aria-label={t('nextEx')} onClick={onNext}><Icon name="next" className="flip" /></button>
     </div>

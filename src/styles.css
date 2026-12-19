@@ -107,7 +107,11 @@ h2 { margin: 0; font-size: 18px; font-weight: 800; }
 .nextcard { border-radius: 16px; background: #15181C; border: 1px solid var(--s2); padding: 12px 14px; display: flex; align-items: center; gap: 10px; text-align: start; width: 100%; }
 .supertabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .supertabs button { min-height: 44px; border-radius: 12px; background: var(--s1); padding: 6px 10px; text-align: start; font-size: 13px; font-weight: 700; color: var(--mu); min-width: 0; overflow: hidden; }
-.supertabs button.on { background: var(--s3); color: var(--tx); outline: 2px solid var(--line); }
+.supertabs button.on { background: var(--day-deep); color: var(--tx); outline: 2px solid var(--day); }
+.supertabs button.done:not(.on) { opacity: .6; }
+.supertabs .tg { display: block; font-size: 12px; font-weight: 800; color: var(--day); letter-spacing: .3px; }
+.superbox { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; border: 1.5px dashed var(--day-line); background: color-mix(in srgb, var(--day-deep) 60%, transparent); }
+.superhead { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--day); }
 .supertabs button .n { display: block; overflow-wrap: anywhere; line-height: 1.25; }
 
 /* rest + timer */
