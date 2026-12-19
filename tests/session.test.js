@@ -71,3 +71,17 @@ test('outdoor replaces cardio machines and the kettlebell EMOM', () => {
   // full gym: nothing replaced
   assert.equal(Object.keys(newSession(C, hist).subs).length, 0);
 });
+
+import { completeWarm } from '../src/lib/session.js';
+test('the whole warm-up is one step; "warm-up done" moves on to the workout', async () => {
+  const { seedProgram, stepsOf } = await import('../src/lib/seed.js');
+  const { newSession, stepDone } = await import('../src/lib/session.js');
+  const A = seedProgram().days.find(d => d.id === 'A');
+  const s = newSession(A, []);
+  const steps = stepsOf(s.day);
+  assert.ok(steps[0].warm && steps[0].items.length >= 4);
+  assert.ok(!stepsOf(A)[0].warm); // a session started before this layout keeps one step per exercise
+  const s2 = completeWarm(s, s.day);
+  assert.ok(stepDone(steps[0], s2));
+  assert.equal(s2.cursor.step, 1);
+});

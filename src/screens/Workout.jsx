@@ -16,7 +16,7 @@ import { vibrate } from '../lib/sound.js';
 import { stepsOf } from '../lib/seed.js';
 import { fmtW, warmupLadder, itemHistory } from '../lib/targets.js';
 import {
-  effItem, entryOf, finishSet, finishRamp, restFactor, skipRamp, completeItem, asPlanned, skipStep, goTo, itemDone, stepDone, targetSets,
+  effItem, entryOf, finishSet, completeWarm, finishRamp, restFactor, skipRamp, completeItem, asPlanned, skipStep, goTo, itemDone, stepDone, targetSets,
   anyLogged, setDeload, editSet
 } from '../lib/session.js';
 import { sessionDay } from '../lib/session.js';
@@ -209,6 +209,10 @@ export default function Workout({ onMinimize, onFinish }) {
 
       <div key={pos} className={'screen full' + (dirRef.current ? ' exin' : '')} {...swipe.props} style={{ '--fx': fx, paddingTop: 14, gap: 14, paddingBottom: session.rest && restHidden ? 100 : undefined, touchAction: 'pan-y',
         transform: swipe.dx ? `translateX(${swipe.dx * 0.35}px)` : undefined, transition: swipe.dx ? 'none' : 'transform .2s' }}>
+        {step.warm ? (
+          <WarmPanel step={step} session={session} t={t} lang={lang} onInfo={(it) => ui.open('info', { itemId: it.swapId || it.id, dayId: day.id, item: it })}
+            onDone={() => update(s => completeWarm(s, day))} />
+        ) : <>
         {step.items.length > 1 && (
           <div className="supertabs">
             {step.items.map((raw, j) => {
@@ -228,6 +232,7 @@ export default function Workout({ onMinimize, onFinish }) {
         <ItemPanel key={item.id + ':' + ci + ':' + item.name} item={item} tg={tg} step={step} session={session} day={day} update={update} t={t} lang={lang}
           onEdit={(idx) => setSheet({ edit: idx, item })} onInfo={() => ui.open('info', { itemId: item.swapId || step.items[sub].id, dayId: day.id, item })} sessions={sessions} />
         </SwapCtx.Provider>
+        </>}
 
         {nextStep && <NextCard step={nextStep} session={session} t={t} onNext={() => update(s => skipStep(s, day))} />}
         {sessions.filter(x => x.status === 'done' && x.source !== 'sheet').length < 3 && <div className="lbl" style={{ textAlign: 'center', fontSize: 12 }}>↔ {t('exSwipeHint')}</div>}
@@ -641,13 +646,49 @@ function TimerPanel({ item, step, session, day, update, t, lang, onInfo }) {
   );
 }
 
+// The whole warm-up on one screen: what to do, in order – do it straight through or in rounds
+function WarmPanel({ step, session, t, lang, onInfo, onDone }) {
+  const items = step.items.map(r => effItem(r, session));
+  const rx = (it) => {
+    if (it.unavailable) return it.wristSkip ? t('wristSkipShort') : t('noEquip');
+    if (it.rx) return tx(it.rx, lang);
+    const n = it.sets || 1;
+    if (it.kind === 'reps') return `${n} × ${it.lo === it.hi || !it.hi ? it.lo : `${it.lo}–${it.hi}`}`;
+    if (it.kind === 'time') return `${n} × ${it.hi || it.lo} s`;
+    if (it.dur) return fmtClock(it.dur);
+    return '';
+  };
+  return (
+    <>
+      <div className="row between" style={{ alignItems: 'baseline' }}>
+        <h1 className="exname" style={{ margin: 0 }}>{tx(step.block.title, lang)}</h1>
+        <span className="lbl">{t('warmCount', { n: items.length })}</span>
+      </div>
+      <div className="card warmlist">
+        {items.map((it, i) => (
+          <button key={it.id} className={'wl' + (it.unavailable ? ' off' : '')} onClick={() => !it.unavailable && onInfo(it)}>
+            <span className="i dig">{i + 1}</span>
+            <span className="grow" style={{ minWidth: 0 }}>
+              <span className="exn" style={{ display: 'block', fontWeight: 800, fontSize: 17 }}>{it.name}</span>
+              {it.note && <span className="lbl" style={{ fontSize: 12 }}>{tx(it.note, lang)}</span>}
+            </span>
+            <span className="dig nw" style={{ fontSize: 18, fontWeight: 700, color: 'var(--day-soft)' }}><bdi dir="ltr">{rx(it)}</bdi></span>
+          </button>
+        ))}
+      </div>
+      <span className="lbl" style={{ textAlign: 'center', fontSize: 13 }}>{t('warmHint')}</span>
+      <button className="btn big" onClick={onDone}><span>{t('warmFinish')}</span></button>
+    </>
+  );
+}
+
 function NextCard({ step, session, t, onNext }) {
   const first = effItem(step.items[0], session);
   const tg = session.targets?.[first.id];
   return (
     <div className="nextcard" style={{ marginTop: 'auto' }}>
       <div className="grow">
-        <div className="lbl">{t('upNext')}{step.items.length > 1 ? ` · ${t('superset')}` : ''}</div>
+        <div className="lbl">{t('upNext')}{step.warm ? ` · ${t('warmBlock')}` : step.items.length > 1 ? ` · ${t('superset')}` : ''}</div>
         <div className="wrap" style={{ fontSize: 15, fontWeight: 700 }}>{step.items.map(r => effItem(r, session)).map(i => (i.tag ? i.tag + ' ' : '') + i.name).join(' ⇄ ')}</div>
         {tg && targetText(first, tg, t) && <div className="num" style={{ fontSize: 14, fontWeight: 800, color: 'var(--day)' }}><bdi dir="ltr">{targetText(first, tg, t)}</bdi></div>}
       </div>

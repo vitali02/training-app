@@ -38,6 +38,13 @@ export function stepsOf(day) {
   const steps = [];
   for (const block of day.blocks) {
     for (const item of block.items) {
+      // the whole warm-up as one step (one screen) – only for sessions that started with this layout
+      if (day.warmBlock && item.warm && !item.group) {
+        const last = steps[steps.length - 1];
+        if (last && last.warm) { last.items.push(item); continue; }
+        steps.push({ group: null, warm: true, items: [item], block });
+        continue;
+      }
       if (item.group) {
         const last = steps[steps.length - 1];
         if (last && last.group === item.group) { last.items.push(item); continue; }

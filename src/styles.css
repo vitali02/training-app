@@ -262,3 +262,9 @@ html[dir=rtl] .exname, html[dir=rtl] .exn, html[dir=rtl] .supertabs .n, html[dir
 .cuelist li::before { font-weight: 900; min-width: 16px; }
 .cuelist .ok::before { content: '✓'; color: #7BD88F; }
 .cuelist .no::before { content: '✗'; color: var(--warn); }
+
+.warmlist { padding: 4px 14px; gap: 0; }
+.warmlist .wl { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); text-align: start; width: 100%; }
+.warmlist .wl:last-child { border-bottom: none; }
+.warmlist .wl .i { width: 26px; height: 26px; min-width: 26px; border-radius: 13px; background: var(--day-deep); border: 1px solid var(--day-line); color: var(--day); font-size: 15px; display: flex; align-items: center; justify-content: center; }
+.warmlist .wl.off { opacity: .45; }

@@ -73,7 +73,7 @@ export function newSession(day, sessions, { deload = false, equip = null, wrist 
   const s = {
     id: newId(), dayId: day.id, source: 'app', status: 'active', startedAt: Date.now(),
     deload, equip, wrist, subs: {}, log: {}, cursor: { step: 0, sub: 0 }, rest: null,
-    day: JSON.parse(JSON.stringify(day))
+    day: { ...JSON.parse(JSON.stringify(day)), warmBlock: true }
   };
   s.subs = substitutions(day, equip, wrist);
   for (const [id, sub] of Object.entries(s.subs)) s.log[id] = sub.none ? { sets: [], skipped: true, noEquip: !sub.wrist, wristSkip: !!sub.wrist } : { sets: [], alt: sub.name };
@@ -158,6 +158,17 @@ export const firstOpenSub = (step, s) => {
 };
 
 // Mark an item complete (cardio / timer / plain "done")
+// "Warm-up done": every warm-up exercise of the block counts as done, on to the workout
+export function completeWarm(session, day, now = Date.now()) {
+  const steps = stepsOf(day);
+  const ci = session.cursor.step;
+  let s = session;
+  for (const it of steps[ci].items) s = withLog(s, it.id, e => (e.done || e.skipped ? e : { ...e, done: true, at: now }));
+  let next = steps.findIndex((st, i) => i > ci && !stepDone(st, s));
+  if (next < 0) next = Math.min(ci + 1, steps.length - 1);
+  return { ...s, rest: null, cursor: { step: next, sub: 0 } };
+}
+
 export function completeItem(session, day, item, data = {}, now = Date.now()) {
   const steps = stepsOf(day);
   const ci = session.cursor.step;
