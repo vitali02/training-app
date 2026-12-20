@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, createContext, useContext } from 'react';
+import { Component, useEffect, useRef, useState, createContext, useContext } from 'react';
 
 export function useNow(ms = 250, on = true) {
   const [now, setNow] = useState(Date.now());
@@ -250,10 +250,10 @@ export function MuscleMap({ muscles, heat, height = 80, maxWidth = 130, onClick,
   if (heat) muscles = { primary: Object.keys(heat), secondary: [] }; // heat: muscle → color (stats)
   const fill = (k) => (heat ? heat[k] || 'var(--s3)' : muscles.primary.includes(k) ? primary : muscles.secondary.includes(k) ? secondary : 'var(--s3)');
   const shape = ([k, type, ...a], i) => {
-    const props = { key: i, fill: k === 'base' ? 'var(--s3)' : fill(k), stroke: 'var(--bg)', strokeWidth: 1.2, style: { transition: 'fill .4s' } };
-    if (type === 'e') return <ellipse {...props} cx={a[0]} cy={a[1]} rx={a[2]} ry={a[3]} />;
-    if (type === 'r') return <rect {...props} x={a[0]} y={a[1]} width={a[2]} height={a[3]} rx={a[4]} />;
-    return <path {...props} d={a[0]} />;
+    const props = { fill: k === 'base' ? 'var(--s3)' : fill(k), stroke: 'var(--bg)', strokeWidth: 1.2, style: { transition: 'fill .4s' } };
+    if (type === 'e') return <ellipse key={i} {...props} cx={a[0]} cy={a[1]} rx={a[2]} ry={a[3]} />;
+    if (type === 'r') return <rect key={i} {...props} x={a[0]} y={a[1]} width={a[2]} height={a[3]} rx={a[4]} />;
+    return <path key={i} {...props} d={a[0]} />;
   };
   // zoom in on the half of the body that works (upper / lower), full body when both do
   const on = [...muscles.primary, ...muscles.secondary];
@@ -296,4 +296,32 @@ export function useWakeLock(active) {
     document.addEventListener('visibilitychange', onVis);
     return () => { dead = true; document.removeEventListener('visibilitychange', onVis); lock?.release().catch(() => {}); };
   }, [active]);
+}
+
+// A crash in one screen must not take the whole app down mid-workout: show what happened and a way back.
+// (Workout data is saved after every set, so nothing is lost.)
+export class ErrorBoundary extends Component {
+  state = { err: null };
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err, info) { console.error('[crash]', err, info?.componentStack); }
+  render() {
+    const { err } = this.state;
+    if (!err) return this.props.children;
+    const he = document.documentElement.lang !== 'en';
+    const msg = String(err?.message || err).slice(0, 300);
+    return (
+      <div className={this.props.overlay ? 'overlay crash' : 'screen crash'} role="alert">
+        <div className="card" style={{ gap: 10, border: '1px solid var(--warn-line, #5A4A1E)' }}>
+          <span style={{ fontWeight: 800, fontSize: 18 }}>{he ? 'משהו השתבש במסך הזה' : 'Something went wrong on this screen'}</span>
+          <span style={{ fontSize: 14 }}>{he ? 'האימונים שלך שמורים. אפשר לנסות שוב, או לטעון את האפליקציה מחדש.' : 'Your workouts are saved. Try again, or reload the app.'}</span>
+          <code dir="ltr" style={{ fontSize: 12, color: 'var(--mu)', overflowWrap: 'anywhere' }}>{msg}</code>
+          <div className="grid2">
+            <button className="btn ghost" onClick={() => { this.setState({ err: null }); this.props.onReset?.(); }}>{he ? 'נסה שוב' : 'Try again'}</button>
+            <button className="btn" style={{ background: 'var(--tx)' }} onClick={() => location.reload()}>{he ? 'טען מחדש' : 'Reload'}</button>
+          </div>
+          <button className="link" style={{ alignSelf: 'center', minHeight: 36 }} onClick={() => navigator.clipboard?.writeText(`Training app v${this.props.version || ''}: ${msg}\n${err?.stack || ''}`.slice(0, 1500)).catch(() => {})}>{he ? 'העתק פרטי שגיאה (לשליחה ל-Claude)' : 'Copy error details (to send to Claude)'}</button>
+        </div>
+      </div>
+    );
+  }
 }

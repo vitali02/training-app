@@ -5,6 +5,13 @@ import { VitePWA } from 'vite-plugin-pwa';
 // Served from https://vitali02.github.io/training-app/
 export default defineConfig({
   base: '/training-app/',
+  build: {
+    // libraries in their own files: an app update re-downloads only the small app chunk
+    rollupOptions: { output: { manualChunks(id) {
+      if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) return 'firebase';
+      if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) return 'react';
+    } } }
+  },
   plugins: [
     react(),
     VitePWA({

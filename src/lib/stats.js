@@ -1,7 +1,7 @@
 // Numbers for the Stats tab: muscle volume, weekly load, strength trend, consistency, skills
 import { allItems } from './seed.js';
 import { effItem, sessionDay } from './session.js';
-import { doneSets } from './targets.js';
+import { doneSets, itemHistory } from './targets.js';
 import { musclesOf } from '../data/muscles.js';
 import { weekStart, DAY } from './motivation.js';
 
@@ -53,10 +53,9 @@ export function weeklyLoad(program, sessions, weeks = 12, now = Date.now()) {
 
 // estimated 1-rep max per session for one exercise (sheet weeks included), oldest → newest, PRs marked
 export function strengthSeries(itemId, sessions) {
-  const pts = sessions
-    .filter(s => (s.status === 'done' || s.source === 'sheet') && !s.deload && !s.log?.[itemId]?.alt)
-    .map(s => {
-      const sets = doneSets(s.log?.[itemId]);
+  const pts = itemHistory(itemId, sessions)
+    .map(({ session: s, entry }) => {
+      const sets = doneSets(entry);
       if (!sets.length) return null;
       const best = sets.reduce((a, x) => (e1rm(x.w, x.reps) > e1rm(a.w, a.reps) ? x : a), sets[0]);
       const v = e1rm(best.w, best.reps);
@@ -72,10 +71,10 @@ export function strengthSeries(itemId, sessions) {
 // exercises worth a strength chart: weighted, with at least 2 sessions
 export function strengthItems(program, sessions) {
   const seen = new Map();
-  for (const d of program.days) for (const it of allItems(d)) {
-    if (it.kind !== 'weighted' || seen.has(it.id)) continue;
-    if (strengthSeries(it.id, sessions).length >= 2) seen.set(it.id, it);
-  }
+  const add = (it) => { if (it.kind === 'weighted' && !seen.has(it.id) && strengthSeries(it.id, sessions).length >= 2) seen.set(it.id, it); };
+  for (const d of program.days) for (const it of allItems(d)) add(it);
+  // exercises that were swapped in (busy machine, wrist mode) have a history of their own
+  for (const s of sessions) for (const sub of Object.values(s.subs || {})) if (sub?.swapId) add({ id: sub.swapId, name: sub.name, kind: sub.kind });
   return [...seen.values()];
 }
 

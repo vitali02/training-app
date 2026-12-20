@@ -5,5 +5,7 @@
 - Improvements workflow: Vitali logs bugs / improvements / conclusions / plan requests in the app; they sync to the Google Sheet
   "Training App – Improvements box". Read it, propose fixes, and only apply after he approves. When fixed, set Status = `fixed`
   and write a short note in "Claude note" (it syncs back into the app).
+- His phone shows 360 × 704 CSS px. After any change to the workout screen run `python3 scripts/fit-check.py he` (dev server on 5199):
+  the main button of every set screen must stay above the fold.
 - Program changes go in `src/data/plan.js` (bump `PLAN_VERSION`). Keep `tests/` green: `npm test`.
 - Exercise names stay in English in both languages; wrap numbers shown inside Hebrew text in `<bdi dir="ltr">`.

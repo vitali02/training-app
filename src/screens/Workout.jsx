@@ -139,13 +139,22 @@ function GetReady({ n, t, label, item, lang }) {
     </div>
   );
 }
+// small clocks of their own, so only they tick
+function Elapsed({ from }) {
+  const now = useNow(500);
+  return <bdi dir="ltr">{fmtClock((now - from) / 1000)}</bdi>;
+}
+function RestExpiry({ endsAt, onEnd }) { // rest minimised: clear it when the time is up
+  const now = useNow(500);
+  useEffect(() => { if (now >= endsAt) onEnd(); }, [now]);
+  return null;
+}
 const dirIcon = { up: 'up', down: 'arrowDown', hold: 'equal', deload: 'arrowDown' };
 
 export default function Workout({ onMinimize, onFinish }) {
   const store = useStore();
   const { t, lang, active: session, program, sessions, saveSession, settings, setSettings } = store;
   const ui = useUi();
-  const now = useNow(500);
   const day = sessionDay(session, program);
   const steps = useMemo(() => stepsOf(day), [day]);
   const [sheet, setSheet] = useState(null); // 'exit' | 'overview' | {edit}
@@ -173,7 +182,6 @@ export default function Workout({ onMinimize, onFinish }) {
   if (pos !== prevPos.current) { dirRef.current = pos > prevPos.current ? 1 : -1; prevPos.current = pos; }
   const rtl = document.documentElement.dir === 'rtl';
   const fx = `${dirRef.current * (rtl ? -1 : 1) * 56}px`;
-  const elapsed = (now - session.startedAt) / 1000;
   const restOn = session.rest && !restHidden;
   // key cues pop up once per exercise in a workout, before its first set (can be turned off per exercise / in settings)
   const cueSeen = useRef(new Set());
@@ -185,7 +193,6 @@ export default function Workout({ onMinimize, onFinish }) {
     cueSeen.current.add(item.id);
     setSheet({ cues: item });
   }, [pos, !!restOn]);
-  useEffect(() => { if (session.rest && restHidden && now >= session.rest.endsAt) update(s => ({ ...s, rest: null })); }, [now]);
 
   const fbCtx = { dayId: day.id, itemId: item.id, itemName: item.name, set: (entryOf(session, item.id).sets || []).length + 1, screen: restOn ? 'rest' : 'workout' };
 
@@ -208,12 +215,12 @@ export default function Workout({ onMinimize, onFinish }) {
             </div>
             <span className="dig nw ltr" style={{ fontSize: 16, color: 'var(--day-soft)' }}>{ci + 1}/{steps.length}</span>
           </button>
-          <span className="dig nw" style={{ fontSize: 18, fontWeight: 700 }}><bdi dir="ltr">{fmtClock(elapsed)}</bdi></span>
+          <span className="dig nw" style={{ fontSize: 18, fontWeight: 700 }}><Elapsed from={session.startedAt} /></span>
           <button aria-label={t('fbTitle')} onClick={() => ui.open('feedback', fbCtx)} style={{ color: 'var(--day-soft)', minWidth: 36, minHeight: 36, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="note" size={18} /></button>
         </div>
       </div>
 
-      <div key={pos} className={'screen full' + (dirRef.current ? ' exin' : '')} {...swipe.props} style={{ '--fx': fx, paddingTop: 14, gap: 14, paddingBottom: session.rest && restHidden ? 100 : undefined, touchAction: 'pan-y',
+      <div key={pos} className={'screen full' + (dirRef.current ? ' exin' : '')} {...swipe.props} style={{ '--fx': fx, paddingTop: 'var(--wk-pad)', gap: 'var(--wk-gap)', paddingBottom: session.rest && restHidden ? 100 : undefined, touchAction: 'pan-y',
         transform: swipe.dx ? `translateX(${swipe.dx * 0.35}px)` : undefined, transition: swipe.dx ? 'none' : 'transform .2s' }}>
         {step.warm ? (
           <WarmPanel step={step} session={session} t={t} lang={lang} onInfo={(it) => ui.open('info', { itemId: it.swapId || it.id, dayId: day.id, item: it })}
@@ -229,9 +236,8 @@ export default function Workout({ onMinimize, onFinish }) {
                 const done = itemDone(it, session);
                 return (
                   <button key={it.id} className={(j === sub ? 'on' : '') + (done ? ' done' : '')} onClick={() => update(s => ({ ...s, cursor: { step: ci, sub: j } }))}>
-                    <span className="tg">{it.tag}{j === sub ? ` · ${t('now')}` : ''}</span>
+                    <span className="tg"><span>{it.tag}{j === sub ? ` · ${t('now')}` : ''}</span><span className="num">{n}/{targetSets(it, session)}{done ? ' ✓' : ''}</span></span>
                     <span className="n">{it.name}</span>
-                    <span className="lbl num">{n}/{targetSets(it, session)} {done ? '✓' : ''}</span>
                   </button>
                 );
               })}
@@ -252,7 +258,8 @@ export default function Workout({ onMinimize, onFinish }) {
         )}
       </div>
 
-      {restOn && <RestView dayColor={day.color} session={session} item={item} tg={tg} t={t} now={now} elapsed={elapsed} settings={settings} setSettings={setSettings}
+      {session.rest && restHidden && <RestExpiry endsAt={session.rest.endsAt} onEnd={() => update(s => ({ ...s, rest: null }))} />}
+      {restOn && <RestView dayColor={day.color} session={session} item={item} tg={tg} t={t} settings={settings} setSettings={setSettings}
         onHide={() => setRestHidden(true)} onDone={() => update(s => ({ ...s, rest: null }))}
         onAdjust={(d) => update(s => ({ ...s, rest: { ...s.rest, endsAt: Math.max(Date.now(), s.rest.endsAt + d * 1000), total: Math.max(1, s.rest.total + d) } }))}
         onNextExercise={() => update(s => skipStep({ ...s, rest: null }, day))}
@@ -300,16 +307,17 @@ function Header({ item, step, tg, t, lang, onInfo, session }) {
   const lad = item.isAlt ? null : ladderOf(item.id);
   const showTarget = tg && tg.dir !== 'none' && targetText(item, tg, t);
   const arrow = tg && { up: 'up', down: 'arrowDown', deload: 'arrowDown' }[tg.dir];
+  const pills = lad || (item.best && tg);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className="row" style={{ alignItems: 'center' }}>
-        <div className="row grow" style={{ flexWrap: 'wrap', rowGap: 6 }}>
-          <span className="tag" style={{ background: 'transparent', color: 'var(--day)', border: '1px solid var(--day-line)' }}>{tx(step.block.title, lang)}</span>
+    <div className="exhdr">
+      <div className="row hdrrow" style={{ alignItems: 'center' }}>
+        <div className="row grow" style={{ minWidth: 0 }}>
+          {step.items.length < 2 && <span className="tag blk" style={{ background: 'transparent', color: 'var(--day)', border: '1px solid var(--day-line)' }}>{tx(step.block.title, lang).split(/ \+ | – /)[0]}</span>}
           {item.isAlt && <span className="tag" style={{ background: 'var(--warn)' }}>{t('alt')}</span>}
           {session.deload && <span className="tag" style={{ background: '#6BB8FF' }}>{t('deloadBadge')}</span>}
-          <button className="link" onClick={onInfo}>{t('howTo')}</button>
+          <button className="link nw" onClick={onInfo}>{t('howTo')}</button>
           {onSwap && !(entryOf(session, item.id).sets || []).some(x => x.done) && ['weighted', 'reps', 'time', 'plain'].includes(item.kind) && (
-            <button className="link row" style={{ gap: 4 }} onClick={onSwap}><Icon name="swap" size={16} />{t('swapEx')}</button>
+            <button className="link row nw" style={{ gap: 4 }} onClick={onSwap}><Icon name="swap" size={16} />{t('swapEx')}</button>
           )}
         </div>
         {showTarget && (
@@ -320,13 +328,14 @@ function Header({ item, step, tg, t, lang, onInfo, session }) {
         )}
       </div>
       <div className="row" style={{ gap: 12, alignItems: 'center' }}>
-        <h1 className="exname grow">{item.name}</h1>
-        <MuscleMap muscles={musclesOf(item)} height={96} maxWidth={124} onClick={onInfo} label={t('howTo')} />
+        <h1 className={'exname grow' + (item.name.length > 24 ? ' long' : '')}>{item.name}</h1>
+        <MuscleMap muscles={musclesOf(item)} height={72} maxWidth={94} onClick={onInfo} label={t('howTo')} />
       </div>
-      {item.note && <div className="lbl" style={{ fontSize: 14 }}>{tx(item.note, lang)}</div>}
+      {item.note && !pills && <div className="lbl" style={{ fontSize: 14 }}>{tx(item.note, lang)}</div>}
       {isHandstand(item) && <HandstandRules lang={lang} />}
-      {(lad || (item.best && tg)) && (
+      {pills && (
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          {item.note && <span className="lbl" style={{ fontSize: 14 }}>{tx(item.note, lang)}</span>}
           {lad && <span className="skillpill">{t('stageOf', { i: lad.idx + 1, n: lad.ladder.stages.length })}{lad.next ? <> · {t('goalL')} <bdi dir="ltr">{goalText(lad.stage, item.sets)}</bdi></> : ` · ${t('skillFinal')}`}</span>}
           {item.best && tg && <span className="skillpill">{tg.best ? t('bestHold', { s: tg.best }) : t('firstTime').split(' –')[0]} · {t('goalL')} <bdi dir="ltr">{tg.sec} s</bdi></span>}
         </div>
@@ -341,18 +350,19 @@ function SetChips({ item, session, onEdit, t, prevSets, warming }) {
   const sets = (e.sets || []).filter(x => x.done);
   const n = Math.max(targetSets(item, session), sets.length + (itemDone(item, session) ? 0 : 1));
   const tg = session.targets?.[item.id];
-  const cols = Math.min(n, 4);
+  const many = n > 4;
+  const cols = Math.min(n, many ? 6 : 4);
   return (
-    <div className="setchips" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+    <div className={'setchips' + (many ? ' many' : '')} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
       {[...Array(n)].map((_, i) => {
         const s = sets[i];
         const cur = !s && i === sets.length && !warming;
         return (
           <button key={i + (s ? 'd' : '')} className={'setchip' + (cur ? ' cur' : s ? ' done' + (Date.now() - (s.at || 0) < 1500 ? ' fresh' : '') : ' future')} onClick={() => s && onEdit(e.sets.indexOf(s))} aria-disabled={!s}>
-            <div className="lbl">{t('set')} {i + 1}{s ? ' ✓' : cur ? ` · ${t('now')}` : ''}</div>
+            <div className="lbl">{many ? '' : `${t('set')} `}{i + 1}{s ? ' ✓' : cur && !many ? ` · ${t('now')}` : ''}</div>
             <div className="v num"><bdi dir="ltr">{s ? setText(item, s) : item.kind === 'plain' || item.best ? '—' : (cur ? '—' : targetText(item, tg, t).replace(' kg', '') || '—')}</bdi></div>
             {prevSets?.[i] && (
-              <div className="prevset num"><span>{t('prevShort')}</span> <bdi dir="ltr">{setText(item, prevSets[i])}</bdi></div>
+              <div className="prevset num">{!many && <><span>{t('prevShort')}</span> </>}<bdi dir="ltr">{setText(item, prevSets[i])}</bdi></div>
             )}
           </button>
         );
@@ -417,7 +427,8 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
   const e = entryOf(session, item.id);
   const doneSets = (e.sets || []).filter(x => x.done);
   const lastThis = doneSets[doneSets.length - 1];
-  const hist = useMemo(() => (item.isAlt ? [] : itemHistory(item.id, sessions.filter(s => s.id !== session.id))), [item.id, sessions.length]);
+  const histId = item.swapId || (item.isAlt ? null : item.id);
+  const hist = useMemo(() => (histId ? itemHistory(histId, sessions.filter(s => s.id !== session.id)) : []), [histId, sessions.length]);
   const prev = hist[0];
   const [w, setW] = useState(lastThis?.w ?? tg?.w ?? prev?.sets?.[0]?.w ?? 0);
   const [reps, setReps] = useState(tg?.reps ?? item.hi ?? 8);
@@ -540,8 +551,12 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
             ) : (
               <>
                 <Stepper label={t('seconds') + (item.side ? ` · ${t('sideNote')}` : '')} value={sec} onChange={setSec} step={review || item.best ? 1 : 5} />
-                {review ? <div className="lbl" style={{ textAlign: 'center', color: 'var(--warn)' }}>{t('holdFix')}</div>
-                  : <button className="btn dark" onClick={() => { beeped.current = {}; setHold(Date.now() + PREP_MS); }}><Icon name="timer" />{t('holdTimer')}</button>}
+                {review ? <div className="lbl" style={{ textAlign: 'center', color: 'var(--warn)' }}>{t('holdFix')}</div> : (
+                  <div className="grid2 holdbtns">
+                    <button className="btn big dark" onClick={() => { beeped.current = {}; setHold(Date.now() + PREP_MS); }}><Icon name="timer" /><span>{t('holdTimer')}</span></button>
+                    <button className="btn big" onClick={finish}><span>{t('finishSet', { n })}</span>{restAfter && <span className="sub nw">{restAfter}</span>}</button>
+                  </div>
+                )}
               </>
             )
           )}
@@ -552,10 +567,10 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
               <span className="lbl" style={{ marginInlineStart: 'auto' }}>{t('optional')}</span>
             </div>
           )}
-          <button className={"btn big" + (holdPrep != null ? " dark" : "")} onClick={finish}>
+          {!(item.kind === 'time' && !(item.side && !item.best) && hold == null && !review) && <button className={"btn big" + (holdPrep != null ? " dark" : "")} onClick={finish}>
             <span>{holdPrep != null ? t('cancel') : hold != null ? (item.side && side1 == null ? t('stopSide1') : t('stopHold')) : t('finishSet', { n })}</span>
             {hold == null && restAfter && <span className="sub nw">{restAfter}</span>}
-          </button>
+          </button>}
         </div>
       )}
 
@@ -720,7 +735,8 @@ function NextCard({ step, session, t, onNext }) {
   );
 }
 
-function RestView({ session, item, tg, t, now, elapsed, settings, setSettings, onHide, onDone, onAdjust, onNextExercise, onFeedback, dayColor }) {
+function RestView({ session, item, tg, t, settings, setSettings, onHide, onDone, onAdjust, onNextExercise, onFeedback, dayColor }) {
+  const now = useNow(250);
   const r = session.rest;
   const left = (r.endsAt - now) / 1000;
   const over = left <= 0;
@@ -747,7 +763,7 @@ function RestView({ session, item, tg, t, now, elapsed, settings, setSettings, o
           style={settings.muted ? { color: 'var(--warn)' } : null}><Icon name={settings.muted ? 'mute' : 'vol'} /></button>
         <div className="wtitle">{item.name}</div>
         <button className="ib" aria-label={t('fbTitle')} onClick={onFeedback}><Icon name="note" /></button>
-        <span className="dig nw" style={{ fontSize: 18, fontWeight: 700, paddingInline: 4 }}><bdi dir="ltr">{fmtClock(elapsed)}</bdi></span>
+        <span className="dig nw" style={{ fontSize: 18, fontWeight: 700, paddingInline: 4 }}><Elapsed from={session.startedAt} /></span>
       </div>
       <div className="screen full" style={{ paddingTop: 8, gap: 18 }}>
         <h1 style={{ textAlign: 'center' }}>{over ? t('goNow') : t('restTitle')}</h1>

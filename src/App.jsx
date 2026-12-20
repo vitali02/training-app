@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { useStore } from './store.jsx';
-import { Icon, Toast, UiCtx, useNow, runBack, DayTag } from './components.jsx';
+import { useStore, APP_VERSION } from './store.jsx';
+import { Icon, Toast, UiCtx, useNow, runBack, DayTag, ErrorBoundary } from './components.jsx';
 import { login } from './lib/firebase.js';
 import { fmtClock } from './lib/i18n.js';
 import { signal, setLoud } from './lib/sound.js';
@@ -145,11 +145,13 @@ export default function App() {
       <div className="app">
         <RestWatcher />
         {!online && <div className="offline">{t('offline')}</div>}
-        {tab === 'home' && <Home />}
-        {tab === 'history' && <History />}
-        {tab === 'improve' && <Improvements />}
-        {tab === 'settings' && <Settings />}
-        {tab === 'plan' && <Plan />}
+        <ErrorBoundary key={tab} version={APP_VERSION}>
+          {tab === 'home' && <Home />}
+          {tab === 'history' && <History />}
+          {tab === 'improve' && <Improvements />}
+          {tab === 'settings' && <Settings />}
+          {tab === 'plan' && <Plan />}
+        </ErrorBoundary>
 
         {active && !ov.workout && tab !== 'home' && <MiniBar onOpen={() => open('workout')} />}
 
@@ -162,12 +164,14 @@ export default function App() {
           ) : <Fab key="fab" onStart={startHome} onResume={() => open('workout')} />)}
         </nav>
 
+        <ErrorBoundary overlay version={APP_VERSION} onReset={() => ['info', 'summary', 'timer', 'feedback', 'picker', 'workout'].forEach(k => ov[k] && close(k))}>
         {ov.picker && <Picker onClose={() => close('picker')} onStarted={() => { close('picker'); open('workout'); }} switching={ov.picker === 'switch'} />}
         {ov.workout && active && <Workout onMinimize={() => close('workout')} onFinish={(id) => { close('workout'); open('summary', id); }} />}
         {ov.summary && <Summary sessionId={ov.summary} onClose={() => close('summary')} />}
         {ov.info && <ExerciseInfo {...ov.info} onClose={() => close('info')} />}
         {ov.timer && <TimerScreen {...ov.timer} onClose={() => close('timer')} />}
         {ov.feedback && <FeedbackSheet ctx={ov.feedback} onClose={() => close('feedback')} />}
+        </ErrorBoundary>
         <Toast toast={toast} onDone={() => setToast(null)} />
       </div>
     </UiCtx.Provider>

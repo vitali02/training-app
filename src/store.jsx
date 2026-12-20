@@ -7,7 +7,7 @@ import { PLAN_VERSION } from './data/plan.js';
 import { makeT } from './lib/i18n.js';
 import { deloadWeekState, deloadSuggestion } from './lib/deload.js';
 
-export const APP_VERSION = '0.16.1';
+export const APP_VERSION = '0.17.0';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);
@@ -66,6 +66,7 @@ export function StoreProvider({ children }) {
           demoExtra.push({ id: 'demo-s' + w + d, dayId: d, status: 'done', source: 'app', startedAt: at, durationSec: 3000 + Math.round(rnd() * 1500), score: 60 + Math.round(rnd() * 35), log });
         }
       }
+      if (new URLSearchParams(location.search).has('wrist')) setSettingsState(x => ({ ...x, wrist: { until: Date.now() + 14 * 864e5 } }));
       setProgram(seedProgram()); setSessions([...sheetSessions(), ...demoExtra]); setLoaded(true);
       const lang = new URLSearchParams(location.search).get('lang'); if (lang) setSettingsState(p => ({ ...p, lang }));
       return;
