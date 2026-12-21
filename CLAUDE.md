@@ -7,5 +7,6 @@
   and write a short note in "Claude note" (it syncs back into the app).
 - His phone shows 360 × 704 CSS px. After any change to the workout screen run `python3 scripts/fit-check.py he` (dev server on 5199):
   the main button of every set screen must stay above the fold.
+- Before every deploy also run `node scripts/lint-undef.cjs` (undefined names crash the screen only at runtime).
 - Program changes go in `src/data/plan.js` (bump `PLAN_VERSION`). Keep `tests/` green: `npm test`.
 - Exercise names stay in English in both languages; wrap numbers shown inside Hebrew text in `<bdi dir="ltr">`.

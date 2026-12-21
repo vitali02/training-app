@@ -144,6 +144,10 @@ function Elapsed({ from }) {
   const now = useNow(500);
   return <bdi dir="ltr">{fmtClock((now - from) / 1000)}</bdi>;
 }
+function RestLeft({ endsAt }) {
+  const now = useNow(500);
+  return <bdi dir="ltr">{fmtClock(Math.max(0, (endsAt - now) / 1000))}</bdi>;
+}
 function RestExpiry({ endsAt, onEnd }) { // rest minimised: clear it when the time is up
   const now = useNow(500);
   useEffect(() => { if (now >= endsAt) onEnd(); }, [now]);
@@ -267,7 +271,7 @@ export default function Workout({ onMinimize, onFinish }) {
       {session.rest && restHidden && (
         <button className="minibar" style={{ bottom: 'calc(16px + var(--safe-b))' }} onClick={() => setRestHidden(false)}>
           <span className="grow" style={{ textAlign: 'start', fontWeight: 800 }}>{t('restTitle')}</span>
-          <span className="num" style={{ fontSize: 22, fontWeight: 900, color: 'var(--day)' }}>{fmtClock((session.rest.endsAt - now) / 1000)}</span>
+          <span className="num" style={{ fontSize: 22, fontWeight: 900, color: 'var(--day)' }}><RestLeft endsAt={session.rest.endsAt} /></span>
         </button>
       )}
 
