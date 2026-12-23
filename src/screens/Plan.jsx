@@ -6,6 +6,7 @@ import { useStore } from '../store.jsx';
 import { Icon, Sheet, Stepper, useBack, BackButton, DayTag } from '../components.jsx';
 import { tx, fmtClock, isSetsRx } from '../lib/i18n.js';
 import { allItems } from '../lib/seed.js';
+import { dayVars } from '../lib/color.js';
 import { buildLibrary, GROUPS } from '../data/library.js';
 import { BRING } from '../data/plan.js';
 import { assignDay, programDays, singleDays, programOfDay } from '../lib/programs.js';
@@ -40,10 +41,10 @@ export default function Plan() {
     <button className="li" onClick={() => setEditing(d.id)}>
       <DayTag day={d} />
       <span className="grow">
-        <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
-        <span className="lbl">{allItems(d).length} {t('exercises')} · {estimateMinutes(d)} {t('min')}</span>
+        <span className="t big wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
+        <span className="lbl">{allItems(d).length} {t('exercises')}, {estimateMinutes(d)} {t('min')}</span>
       </span>
-      <Icon name="next" className="flip" />
+      <Icon name="next" className="flip" style={{ color: 'var(--dim)' }} />
     </button>
   );
   const singles = singleDays(program);
@@ -56,18 +57,18 @@ export default function Plan() {
       {program.programs.map(pr => {
         const isActive = pr.id === program.activeProgram;
         return (
-          <div key={pr.id} className="card" style={{ padding: 12, gap: 8, outline: isActive ? '2px solid var(--day)' : undefined }}>
-            <div className="row" style={{ padding: '2px 4px' }}>
-              <span className="grow wrap" style={{ fontWeight: 800, fontSize: 17 }}>{tx(pr.name, lang)}</span>
-              {isActive ? <span className="tag" style={{ background: 'var(--day)' }}>{t('activeBadge')}</span>
-                : <button className="chip" style={{ height: 32 }} onClick={() => saveProgram({ ...program, activeProgram: pr.id })}>{t('makeActive')}</button>}
-              <button className="ib s2" style={{ width: 36, height: 36, minWidth: 36 }} aria-label={t('programName')} onClick={() => setProgSheet(pr.id)}><Icon name="dots" size={18} /></button>
+          <div key={pr.id} style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 8 }}>
+            <div className="row">
+              <h2 className="grow wrap">{tx(pr.name, lang)}</h2>
+              {isActive ? <span className="tag">{t('activeBadge')}</span>
+                : <button className="chip" onClick={() => saveProgram({ ...program, activeProgram: pr.id })}>{t('makeActive')}</button>}
+              <button className="ib" aria-label={t('programName')} onClick={() => setProgSheet(pr.id)}><Icon name="dots" size={18} /></button>
             </div>
-            {programDays(program, pr).map(d => <DayRow key={d.id} d={d} />)}
-            <button className="btn ghost" style={{ minHeight: 44, borderStyle: 'dashed' }} onClick={() => addDay(pr.id)}>+ {t('addToProgram')}</button>
+            <div>{programDays(program, pr).map(d => <DayRow key={d.id} d={d} />)}</div>
+            <button className="btn ghost" style={{ minHeight: 46 }} onClick={() => addDay(pr.id)}>+ {t('addToProgram')}</button>
             {isActive && pr.dayIds.length > 0 && (deloadWeek?.programId === pr.id
-              ? <button className="btn ghost" style={{ minHeight: 44, color: '#6BB8FF', borderColor: '#2B4A66' }} onClick={endDeloadWeek}>{t('deloadWeekOn')} <bdi dir="ltr">{deloadWeek.done}/{deloadWeek.total}</bdi> · {t('deloadWeekEnd')}</button>
-              : <button className="btn ghost" style={{ minHeight: 44, color: '#6BB8FF', borderColor: '#2B4A66' }} onClick={() => { if (confirm(t('deloadWeekConfirm'))) startDeloadWeek(pr.id); }}>{t('deloadWeekStart')}</button>)}
+              ? <button className="btn ghost" style={{ minHeight: 46 }} onClick={endDeloadWeek}>{t('deloadWeekOn')} <bdi dir="ltr">{deloadWeek.done}/{deloadWeek.total}</bdi>, {t('deloadWeekEnd')}</button>
+              : <button className="btn ghost" style={{ minHeight: 46 }} onClick={() => { if (confirm(t('deloadWeekConfirm'))) startDeloadWeek(pr.id); }}>{t('deloadWeekStart')}</button>)}
           </div>
         );
       })}
@@ -192,7 +193,7 @@ function DayEditor({ dayId, onClose }) {
 
   const sumMin = estimateMinutes(day);
   return (
-    <div className="overlay" onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
+    <div className="overlay" style={dayVars(day.color)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
       <div className="wtop">
         <BackButton label={t('back')} onClick={close} />
         <div className="wtitle">{t('editWorkout')}</div>
@@ -205,7 +206,7 @@ function DayEditor({ dayId, onClose }) {
             <input value={tx(day.title, lang)} onChange={e => change(d => { d.title = { ...d.title, [lang]: e.target.value }; return d; })} /></label>
         </div>
         <div className="row between"><span className="lbl">{t('estMinutes')}</span>
-          <span className="num" style={{ fontWeight: 800, fontSize: 20 }}>{sumMin} {t('min')}</span></div>
+          <span className="dig" style={{ fontWeight: 800, fontSize: 26 }}>{sumMin} {t('min')}</span></div>
         <div className="lbl">{t('belongsTo')}</div>
         <div className="chips">
           {program.programs.map(pr => <button key={pr.id} className={'chip' + (owner === pr.id ? ' on' : '')} onClick={() => { setOwner(pr.id); setDirty(true); }}>{tx(pr.name, lang)}</button>)}
@@ -216,8 +217,8 @@ function DayEditor({ dayId, onClose }) {
         {day.blocks.map((b, bi) => (
           <div key={bi} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <button ref={el => (rows.current[`h${bi}`] = el)} className="row between" style={{ padding: '10px 2px 2px', width: '100%' }} onClick={() => setSheet({ block: bi })}>
-              <span style={{ fontWeight: 800, fontSize: 16 }}>{tx(b.title, lang)}</span>
-              <span className="lbl row" style={{ gap: 4 }}>{b.items.length} · ✎</span>
+              <h2>{tx(b.title, lang)}</h2>
+              <span className="lbl row" style={{ gap: 6 }}>{b.items.length} ✎</span>
             </button>
             {b.items.map((it, ii) => {
               const isDragged = drag && drag.from.bi === bi && drag.from.ii === ii;
@@ -226,7 +227,7 @@ function DayEditor({ dayId, onClose }) {
                 <div key={it.id + ii}>
                   {showLine && <div style={{ height: 3, borderRadius: 2, background: 'var(--day)', margin: '2px 0 6px' }} />}
                   <div ref={el => (rows.current[`${bi}:${ii}`] = el)} className="li"
-                    style={{ padding: '8px 8px 8px 12px', gap: 8, marginInlineStart: it.link ? 18 : 0, borderInlineStart: it.link ? '3px solid var(--day)' : undefined,
+                    style={{ padding: '6px 0', paddingInlineStart: it.link ? 12 : 0, gap: 8, background: isDragged ? 'var(--s2)' : 'var(--bg)', borderRadius: isDragged ? 14 : 0, borderTop: '1px solid var(--line)', borderInlineStart: it.link ? '4px solid var(--day)' : undefined,
                       transform: isDragged ? `translateY(${drag.y - drag.startY + drag.scroll - drag.startScroll}px)` : undefined, zIndex: isDragged ? 5 : undefined, position: 'relative',
                       boxShadow: isDragged ? '0 8px 24px rgba(0,0,0,.5)' : undefined, opacity: isDragged ? 0.95 : 1 }}>
                     <button className="grow" style={{ textAlign: 'start', minWidth: 0 }} onClick={() => setSheet({ item: { bi, ii } })}>
@@ -242,7 +243,7 @@ function DayEditor({ dayId, onClose }) {
               );
             })}
             {drag && drag.to.bi === bi && drag.to.ii === b.items.length && <div style={{ height: 3, borderRadius: 2, background: 'var(--day)' }} />}
-            <button className="btn ghost" style={{ minHeight: 44, borderStyle: 'dashed' }} onClick={() => setSheet({ add: bi })}>+ {t('addExercise')}</button>
+            <button className="btn ghost" style={{ minHeight: 46 }} onClick={() => setSheet({ add: bi })}>+ {t('addExercise')}</button>
           </div>
         ))}
         <button className="btn ghost" onClick={() => change(d => { d.blocks.push({ title: { he: 'בלוק חדש', en: 'New block' }, items: [] }); return d; })}>+ {t('addBlock')}</button>
@@ -285,7 +286,7 @@ function ItemSheet({ item, first, onClose, onChange, onDelete }) {
     onChange(patch);
   };
   const Toggle = ({ on, label, onClick }) => (
-    <button className="li" style={{ background: 'var(--s2)' }} onClick={onClick} aria-pressed={on}>
+    <button className="li" onClick={onClick} aria-pressed={on}>
       <span className={'check' + (on ? ' on' : '')}>{on ? '✓' : ''}</span><span className="grow t" style={{ fontSize: 15 }}>{label}</span>
     </button>
   );
@@ -375,11 +376,11 @@ function LibrarySheet({ library, onClose, onPick }) {
             <button className={'chip' + (!g ? ' on' : '')} onClick={() => setG(null)}>{t('all')}</button>
             {GROUPS.map(x => <button key={x} className={'chip' + (g === x ? ' on' : '')} onClick={() => setG(x)}>{t('g_' + x)}</button>)}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div>
             {list.map(x => (
-              <button key={x.id} className="li" style={{ background: 'var(--s2)' }} onClick={() => onPick(x)}>
+              <button key={x.id} className="li" onClick={() => onPick(x)}>
                 <span className="grow"><span className="t wrap exn" style={{ display: 'block' }}>{x.name}</span><span className="lbl">{t('kind_' + x.kind)}</span></span>
-                <span style={{ fontSize: 22, color: 'var(--day)' }}>+</span>
+                <span className="disp" style={{ fontSize: 30, lineHeight: 1 }}>+</span>
               </button>
             ))}
             {list.length === 0 && <button className="btn ghost" onClick={() => { setManual(true); setName(q); }}>+ {t('manualAdd')}: {q}</button>}

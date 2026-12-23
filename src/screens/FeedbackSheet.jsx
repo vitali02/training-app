@@ -15,7 +15,7 @@ export default function FeedbackSheet({ ctx, onClose }) {
   const [text, setText] = useState('');
   const c = typeof ctx === 'object' ? ctx : null;
   const stamp = new Date();
-  const ctxText = c ? [c.dayId, c.itemName, c.set ? `${t('set')} ${c.set}` : null, c.screen].filter(Boolean).join(' · ') : '';
+  const ctxText = c ? [c.dayId, c.itemName, c.set ? `${t('set')} ${c.set}` : null, c.screen].filter(Boolean).join(', ') : '';
   const restLeft = active?.rest ? (active.rest.endsAt - now) / 1000 : null;
 
   const save = () => {
@@ -29,9 +29,9 @@ export default function FeedbackSheet({ ctx, onClose }) {
   return (
     <Sheet onClose={onClose} label={t('fbTitle')}>
       {restLeft != null && (
-        <div className="row" style={{ background: 'var(--day-deep)', borderRadius: 12, padding: '8px 12px' }}>
-          <span className="grow" style={{ color: 'var(--day-soft)', fontWeight: 700 }}>{t('fbRestRunning')}</span>
-          <span className="num" style={{ fontWeight: 900, color: 'var(--day)' }}>{fmtClock(restLeft)}</span>
+        <div className="row" style={{ background: 'var(--s3)', borderRadius: 12, padding: '8px 14px' }}>
+          <span className="grow" style={{ fontWeight: 600 }}>{t('fbRestRunning')}</span>
+          <span className="dig" style={{ fontWeight: 800, fontSize: 26, lineHeight: 1 }}>{fmtClock(restLeft)}</span>
         </div>
       )}
       <div className="row between"><h2>{t('fbTitle')}</h2><button className="link" onClick={() => { onClose(); ui.setTab('improve'); }}>{t('fbList')}</button></div>
@@ -41,10 +41,7 @@ export default function FeedbackSheet({ ctx, onClose }) {
       <label className="field">
         <textarea autoFocus rows={4} value={text} onChange={e => setText(e.target.value)} placeholder={type === 'plan' ? t('fbPlanPh') : t('fbPh')} />
       </label>
-      <div className="chips">
-        {ctxText && <span className="chip" style={{ height: 32, fontSize: 12 }}>{ctxText}</span>}
-        <span className="chip num" style={{ height: 32, fontSize: 12 }}>{stamp.toLocaleDateString()} {stamp.toTimeString().slice(0, 5)}</span>
-      </div>
+      <span className="lbl num">{ctxText ? `${ctxText}, ` : ''}{stamp.toLocaleDateString()} {stamp.toTimeString().slice(0, 5)}</span>
       <button className="btn" disabled={!text.trim()} onClick={save}>{t('fbSave')}</button>
     </Sheet>
   );

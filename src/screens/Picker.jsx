@@ -61,7 +61,7 @@ export default function Picker({ onClose, onStarted, switching }) {
         <div className="lbl">{switching ? t('switchSub') : t('queueNote')}</div>
 
         <div className="card">
-          <div className="row"><Icon name="tree" /><span style={{ fontWeight: 800 }}>{t('outdoor')}</span></div>
+          <div className="row"><Icon name="tree" /><h2>{t('outdoor')}</h2></div>
           <div className="lbl">{t('outdoorSub')}</div>
           <div className="chips">
             <button className={'chip' + (!equip ? ' on' : '')} onClick={() => setEquip(null)}>{t('allGym')}</button>
@@ -79,52 +79,52 @@ export default function Picker({ onClose, onStarted, switching }) {
           <span className={'check' + (deloadOn ? ' on' : '')}>{deloadOn ? '✓' : ''}</span>
           <span className="grow"><span className="t" style={{ display: 'block' }}>{t('deloadToggle')}</span><span className="lbl">{deloadWeek && deload == null ? t('deloadWeekAuto') : t('deloadSub')}</span></span>
         </button>
-        {active && <div className="lbl" style={{ fontWeight: 800, color: 'var(--tx)', fontSize: 15 }}>{tx(active.name, lang)}</div>}
+        {active && <h2>{tx(active.name, lang)}</h2>}
         {programDays(program, active).map(d => {
           const last = lastDone(sessions, d.id);
           const skipped = !last || last.startedAt < weekAgo;
           return (
-            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === (picked?.dayId || nextId) ? { outline: '2px solid var(--day)' } : null}>
+            <button key={d.id} className={'li' + (d.id === (picked?.dayId || nextId) ? ' sel' : '')} onClick={() => go(d.id)}>
               <DayTag day={d} />
               <span className="grow">
-                <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
-                <span className="lbl">{estimateMinutes(d)} {t('min')}{last ? ` · ${relDays(t, last.startedAt)}` : ''}</span>
+                <span className="t big wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
+                <span className="lbl">{estimateMinutes(d)} {t('min')}{last ? `, ${relDays(t, last.startedAt)}` : ''}</span>
               </span>
-              {d.id === nextId ? <span className="tag" style={{ background: 'var(--day)' }}>{t('recommended')}</span>
+              {d.id === nextId ? <span className="tag">{t('recommended')}</span>
                 : skipped && last ? <span className="lbl">⟲</span> : null}
             </button>
           );
         })}
-        {singles.length > 0 && <div className="lbl" style={{ fontWeight: 800, color: 'var(--tx)', fontSize: 15, marginTop: 6 }}>{t('singles')}</div>}
+        {singles.length > 0 && <h2 style={{ marginTop: 6 }}>{t('singles')}</h2>}
         {singles.map(d => {
           const last = lastDone(sessions, d.id);
           const skipped = !last || last.startedAt < weekAgo;
           return (
-            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === (picked?.dayId || nextId) ? { outline: '2px solid var(--day)' } : null}>
+            <button key={d.id} className={'li' + (d.id === (picked?.dayId || nextId) ? ' sel' : '')} onClick={() => go(d.id)}>
               <DayTag day={d} />
               <span className="grow">
-                <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
-                <span className="lbl">{estimateMinutes(d)} {t('min')}{last ? ` · ${relDays(t, last.startedAt)}` : ''}</span>
+                <span className="t big wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
+                <span className="lbl">{estimateMinutes(d)} {t('min')}{last ? `, ${relDays(t, last.startedAt)}` : ''}</span>
               </span>
-              {d.id === nextId ? <span className="tag" style={{ background: 'var(--day)' }}>{t('recommended')}</span>
+              {d.id === nextId ? <span className="tag">{t('recommended')}</span>
                 : skipped && last ? <span className="lbl">⟲</span> : null}
             </button>
           );
         })}
         {others.map(pr => (
-          <div key={pr.id} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div className="lbl" style={{ fontWeight: 800, color: 'var(--tx)', fontSize: 15, marginTop: 6 }}>{tx(pr.name, lang)}</div>
+          <div key={pr.id}>
+            <h2 style={{ marginTop: 6 }}>{tx(pr.name, lang)}</h2>
             {programDays(program, pr).map(d => {
           const last = lastDone(sessions, d.id);
           const skipped = !last || last.startedAt < weekAgo;
           return (
-            <button key={d.id} className="li" onClick={() => go(d.id)} style={d.id === (picked?.dayId || nextId) ? { outline: '2px solid var(--day)' } : null}>
+            <button key={d.id} className={'li' + (d.id === (picked?.dayId || nextId) ? ' sel' : '')} onClick={() => go(d.id)}>
               <DayTag day={d} />
               <span className="grow">
-                <span className="t wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
-                <span className="lbl">{estimateMinutes(d)} {t('min')}{last ? ` · ${relDays(t, last.startedAt)}` : ''}</span>
+                <span className="t big wrap" style={{ display: 'block' }}>{tx(d.title, lang)}</span>
+                <span className="lbl">{estimateMinutes(d)} {t('min')}{last ? `, ${relDays(t, last.startedAt)}` : ''}</span>
               </span>
-              {d.id === nextId ? <span className="tag" style={{ background: 'var(--day)' }}>{t('recommended')}</span>
+              {d.id === nextId ? <span className="tag">{t('recommended')}</span>
                 : skipped && last ? <span className="lbl">⟲</span> : null}
             </button>
           );

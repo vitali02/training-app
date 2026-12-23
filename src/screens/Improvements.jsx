@@ -23,8 +23,6 @@ export function useSync() {
   };
 }
 
-const typeColor = { bug: '#FF7A7A', improve: '#6BB8FF', conclusion: '#C49BFF', plan: '#FFC48A' };
-
 export default function Improvements() {
   const { t, feedback, updateFeedback, settings, showToast } = useStore();
   const ui = useUi();
@@ -47,12 +45,12 @@ export default function Improvements() {
     <div className="li" style={{ alignItems: 'flex-start' }}>
       <button className={'check' + (isOpen(f) ? '' : ' on')} aria-label="✓" onClick={() => toggle(f)}>{isOpen(f) ? '' : '✓'}</button>
       <div className="grow">
-        <div className="wrap" style={{ fontWeight: 600, fontSize: 15, textDecoration: isOpen(f) ? undefined : 'line-through', color: isOpen(f) ? undefined : 'var(--mu)' }}>{f.text}</div>
+        <div className="wrap" style={{ fontWeight: 600, fontSize: 16, textDecoration: isOpen(f) ? undefined : 'line-through', color: isOpen(f) ? undefined : 'var(--mu)' }}>{f.text}</div>
         <div className="row" style={{ flexWrap: 'wrap', marginTop: 4 }}>
-          <span className="tag" style={{ background: typeColor[f.type] }}>{t('fb_' + f.type)}</span>
-          <span className="lbl num">{f.ctxText ? f.ctxText + ' · ' : ''}{new Date(f.createdAt).toLocaleDateString()}</span>
-          {!isOpen(f) && <span className="lbl">· {t('st_' + (f.status || 'open'))}</span>}
-          {!f.synced && <span className="lbl">· ⟳</span>}
+          <span className="tag" style={f.type === 'bug' ? { background: 'var(--danger)' } : { background: 'var(--s3)', color: 'var(--tx)' }}>{t('fb_' + f.type)}</span>
+          <span className="lbl num">{f.ctxText ? f.ctxText + ', ' : ''}{new Date(f.createdAt).toLocaleDateString()}</span>
+          {!isOpen(f) && <span className="lbl">{t('st_' + (f.status || 'open'))}</span>}
+          {!f.synced && <span className="lbl">⟳</span>}
         </div>
         {f.claudeNote && <div className="lbl wrap" style={{ marginTop: 4, color: 'var(--day-soft)' }}>{t('claudeNote')}: {f.claudeNote}</div>}
       </div>
@@ -63,8 +61,8 @@ export default function Improvements() {
     <div className="screen">
       <div className="row between">
         <div><h1>{t('impTitle')}</h1>
-          <div className="lbl">{open.length} {t('impOpen')} · {closed.length} {t('impFixed')}{settings.lastSync ? ` · ${t('synced')} ✓` : ''}</div></div>
-        <button className="ib" style={{ background: 'var(--ac)', color: '#0F1114' }} aria-label={t('fbTitle')} onClick={() => ui.open('feedback', true)}><Icon name="note" /></button>
+          <div className="lbl">{open.length} {t('impOpen')}, {closed.length} {t('impFixed')}{settings.lastSync ? `, ${t('synced')} ✓` : ''}</div></div>
+        <button className="ib" style={{ background: 'var(--ac)', color: 'var(--ink)', width: 52, height: 52, borderRadius: 26 }} aria-label={t('fbTitle')} onClick={() => ui.open('feedback', true)}><Icon name="note" /></button>
       </div>
       <div className="chips">
         {['open', 'bug', 'improve', 'conclusion', 'plan'].map(k => (
@@ -73,7 +71,7 @@ export default function Improvements() {
       </div>
       {shown.length === 0 && <div className="empty">{t('empty')}</div>}
       {shown.map(f => <Item key={f.id} f={f} />)}
-      {closed.length > 0 && filter === 'open' && (<><div className="lbl" style={{ fontWeight: 700, marginTop: 6 }}>{t('impFixed')}</div>{closed.map(f => <Item key={f.id} f={f} />)}</>)}
+      {closed.length > 0 && filter === 'open' && (<><h2 style={{ marginTop: 6 }}>{t('impFixed')}</h2>{closed.map(f => <Item key={f.id} f={f} />)}</>)}
       <div className="grid2" style={{ marginTop: 6 }}>
         <button className="btn ghost" onClick={doSync} disabled={busy}>{busy ? t('syncing') : t('syncSheet')}</button>
         <button className="btn ghost" onClick={copy} disabled={!open.length}>{t('copyOpen')}</button>

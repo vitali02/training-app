@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store.jsx';
-import { Icon, Ring, Stepper, useNow, useBack, BackButton, useWakeLock } from '../components.jsx';
+import { Icon, PlateRing, Stepper, useNow, useBack, BackButton, useWakeLock } from '../components.jsx';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { PRESETS, phasesOf, elapsedOf, stateAt, describe } from '../lib/timerEngine.js';
 import { signal } from '../lib/sound.js';
@@ -56,8 +56,8 @@ export default function TimerScreen({ cfg: preset, title, onDone, onClose }) {
           {!preset && (
             <div className="chips">{MODES.map(m => <button key={m} className={'chip' + (cfg.mode === m ? ' on' : '')} onClick={() => setCfg(PRESETS[m])}>{t(m)}</button>)}</div>
           )}
-          <div className="card">
-            <div style={{ fontWeight: 800, fontSize: 18 }}>{describe(cfg, t)}</div>
+          <div className="sec" style={{ paddingBlock: 10 }}>
+            <h2>{describe(cfg, t)}</h2>
             {cfg.stations && cfg.stations.map((s, i) => <div key={i} className="lbl">{t('minute')} {i + 1}: {tx(s, lang)}</div>)}
             {(cfg.mode === 'emom' || cfg.mode === 'amrap') && <Stepper label={t('minutesL')} value={cfg.minutes} onChange={v => set('minutes', Math.max(1, v))} />}
             {(cfg.mode === 'tabata' || cfg.mode === 'intervals') && (
@@ -79,7 +79,7 @@ export default function TimerScreen({ cfg: preset, title, onDone, onClose }) {
   const countUp = p.up;
   const big = st.done ? t('timeUp') : p.kind === 'prep' ? fmtClock(st.left) : countUp ? fmtClock(st.total) : fmtClock(st.left);
   const frac = st.done ? 1 : countUp ? (isFinite(p.dur) ? st.inPhase / p.dur : (st.inPhase % 60) / 60) : st.left / p.dur;
-  const color = p.kind === 'rest' ? '#6BB8FF' : p.kind === 'prep' ? 'var(--warn)' : 'var(--day)';
+  const color = p.kind === 'rest' ? 'var(--dim)' : p.kind === 'prep' ? 'var(--warn)' : 'var(--day)';
   const label = p.kind === 'prep' ? t('getReady')
     : cfg.mode === 'emom' ? `${t('minute')} ${p.round} / ${p.of}`
     : p.kind === 'rest' ? `${t('restL')} · ${t('round')} ${p.round} / ${p.of}`
@@ -90,14 +90,14 @@ export default function TimerScreen({ cfg: preset, title, onDone, onClose }) {
       <div className="wtop">
         <button className="ib" aria-label={settings.muted ? t('muted') : t('sound')} onClick={() => setSettings({ muted: !settings.muted })} style={settings.muted ? { color: 'var(--warn)' } : null}><Icon name={settings.muted ? 'mute' : 'vol'} /></button>
         <div className="wtitle">{title || describe(cfg, t)}</div>
-        {active && <div className="pill num"><Icon name="clock" size={16} style={{ color: 'var(--day)' }} />{fmtClock((now - active.startedAt) / 1000)}</div>}
+        {active && <div className="pill num"><Icon name="clock" size={16} />{fmtClock((now - active.startedAt) / 1000)}</div>}
       </div>
       <div className="screen full" style={{ gap: 18, paddingTop: 8 }}>
-        <h1 style={{ textAlign: 'center', color }}>{label}</h1>
-        {p.station && !st.done && <div className="wrap" style={{ textAlign: 'center', fontSize: 26, fontWeight: 900 }}>{tx(p.station, lang)}</div>}
-        <Ring frac={frac} color={color} label={big}>
-          <div className="big num" style={{ fontSize: st.done ? 44 : undefined }}>{big}</div>
-        </Ring>
+        <h1 style={{ textAlign: 'center' }}>{label}</h1>
+        {p.station && !st.done && <div className="wrap" style={{ textAlign: 'center', fontSize: 24, fontWeight: 700 }}>{tx(p.station, lang)}</div>}
+        <PlateRing frac={frac} color={color} label={big}>
+          <div className={'big' + (st.done ? ' txt' : big.length > 4 ? ' l5' : '')}>{big}</div>
+        </PlateRing>
         {cfg.mode === 'amrap' && (
           <button className="btn dark big" onClick={() => setRounds(r => r + 1)}><span>{t('addRound')}</span><span className="sub num">{t('roundsDone')}: {rounds}</span></button>
         )}

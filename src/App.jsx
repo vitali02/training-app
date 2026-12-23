@@ -3,6 +3,7 @@ import { useStore, APP_VERSION } from './store.jsx';
 import { Icon, Toast, UiCtx, useNow, runBack, DayTag, ErrorBoundary } from './components.jsx';
 import { login } from './lib/firebase.js';
 import { fmtClock } from './lib/i18n.js';
+import { dayVars } from './lib/color.js';
 import { signal, setLoud } from './lib/sound.js';
 import Home, { homeDayId } from './screens/Home.jsx';
 import { useStart } from './screens/Picker.jsx';
@@ -22,7 +23,7 @@ function Login() {
   const [err, setErr] = useState(null);
   return (
     <div className="screen full" style={{ justifyContent: 'center', alignItems: 'stretch', gap: 20 }}>
-      <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="88" height="88" style={{ alignSelf: 'center', borderRadius: 22 }} />
+      <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="120" height="120" style={{ alignSelf: 'center', borderRadius: 30 }} />
       <h1 style={{ textAlign: 'center' }}>{t('appName')}</h1>
       <p className="lbl" style={{ textAlign: 'center', fontSize: 15, margin: 0 }}>{t('loginSub')}</p>
       <button className="btn" onClick={() => login().catch(e => setErr(e.code || e.message))}>{t('login')}</button>
@@ -49,7 +50,7 @@ function RestWatcher() {
   return null;
 }
 
-function Fab({ onStart, onResume }) {
+function Fab({ onStart, onResume, color }) {
   const { active, t, deleteSession, saveSession, showToast } = useStore();
   const now = useNow(500, !!active);
   const [holdStart, setHoldStart] = useState(null);
@@ -57,7 +58,7 @@ function Fab({ onStart, onResume }) {
   const timer = useRef(null);
   const fired = useRef(false);
   if (!active) {
-    return <button className="fab" aria-label={t('start')} onClick={onStart}><Icon name="play" size={26} /><span className="s">{t('workoutLabel')}</span></button>;
+    return <button className="fab" style={dayVars(color)} aria-label={t('start')} onClick={onStart}><Icon name="play" size={30} /><span className="s">{t('workoutLabel')}</span></button>;
   }
   const cancelHold = () => { clearTimeout(timer.current); setHoldStart(null); };
   const down = (e) => {
@@ -82,12 +83,12 @@ function Fab({ onStart, onResume }) {
   const r = active.rest;
   const restLeft = r ? (r.endsAt - now) / 1000 : null;
   const frac = holding ? Math.min(1, (holdNow - holdStart) / 3000) : r && restLeft > 0 ? restLeft / r.total : 1;
-  const c = 2 * Math.PI * 34;
+  const c = 2 * Math.PI * 35;
   return (
     <button className="fab live" aria-label={`${t('resume')} · ${t('fabHoldCancel')}`} onPointerDown={down} onPointerUp={up} onPointerLeave={cancelHold} onPointerCancel={cancelHold}
       onContextMenu={e => e.preventDefault()} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onResume(); }}
-      style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', ...(holding ? { color: 'var(--danger)' } : null) }}>
-      <svg className="ring" viewBox="0 0 74 74"><circle cx="37" cy="37" r="34" fill="none" stroke={holding ? 'var(--danger)' : 'var(--ac)'} strokeWidth="4" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 37 37)" strokeLinecap="round" /></svg>
+      style={{ ...dayVars(color), touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', ...(holding ? { color: 'var(--danger)' } : null) }}>
+      <svg className="ring" viewBox="0 0 78 78"><circle cx="39" cy="39" r="35" fill="none" stroke="var(--s2)" strokeWidth="8" /><circle cx="39" cy="39" r="35" fill="none" stroke={holding ? 'var(--danger)' : 'var(--day)'} strokeWidth="8" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 39 39)" /></svg>
       <span className="t num">{holding ? Math.ceil(3 - (holdNow - holdStart) / 1000) : r && restLeft > 0 ? fmtClock(restLeft) : fmtClock((now - active.startedAt) / 1000)}</span>
       <span className="s">{holding ? t('cancelling') : active.dayId}</span>
     </button>
@@ -104,6 +105,8 @@ export default function App() {
   const close = useCallback((name) => setOv(o => { const n = { ...o }; delete n[name]; return n; }), []);
   const ui = useMemo(() => ({ open, close, setTab }), [open, close]);
   const start = useStart();
+  // the center plate wears the color of the workout it starts (or the one that is running)
+  const fabDay = program && program.days.find(d => d.id === (active ? active.dayId : homeDayId(program, store.sessions, store.picked)));
   const startHome = () => {
     const id = homeDayId(program, store.sessions, store.picked);
     if (!id) { open('picker'); return; }
@@ -161,7 +164,7 @@ export default function App() {
               <Icon name={x[1]} size={22} />{x[2]}
               {x[0] === 'improve' && openCount > 0 && <span className="badge">{openCount}</span>}
             </button>
-          ) : <Fab key="fab" onStart={startHome} onResume={() => open('workout')} />)}
+          )   : <Fab key="fab" color={(active?.day || fabDay)?.color} onStart={startHome} onResume={() => open('workout')} />)}
         </nav>
 
         <ErrorBoundary overlay version={APP_VERSION} onReset={() => ['info', 'summary', 'timer', 'feedback', 'picker', 'workout'].forEach(k => ov[k] && close(k))}>
@@ -185,10 +188,10 @@ function MiniBar({ onOpen }) {
   const r = active.rest;
   const left = r ? (r.endsAt - now) / 1000 : null;
   return (
-    <button className="minibar" onClick={onOpen}>
+    <button className="minibar" style={dayVars(day?.color)} onClick={onOpen}>
       {day ? <DayTag day={day} size={36} /> : null}
       <span className="grow" style={{ textAlign: 'start' }}>
-        <span style={{ display: 'block', fontWeight: 800 }}>{t('resume')}</span>
+        <span className="disp" style={{ display: 'block', fontWeight: 800, fontSize: 21, lineHeight: 1.1 }}>{t('resume')}</span>
         <span className="lbl num">{fmtClock((now - active.startedAt) / 1000)}{r && left > 0 ? ` · ${t('rest')} ${fmtClock(left)}` : ''}</span>
       </span>
       <Icon name="next" className="flip" />

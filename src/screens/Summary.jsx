@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { SkillReadyCards } from './SkillCard.jsx';
 import { useStore } from '../store.jsx';
-import { Icon, useBack, BackButton } from '../components.jsx';
+import { Icon, useBack, BackButton, useThemeColor } from '../components.jsx';
+import { dayVars } from '../lib/color.js';
 import { tx, fmtClock } from '../lib/i18n.js';
 import { allItems } from '../lib/seed.js';
 import { effItem, entryOf, sessionStats } from '../lib/session.js';
@@ -40,6 +41,7 @@ export default function Summary({ sessionId, onClose }) {
     }).filter(Boolean);
   }, [session, sessions, day]);
 
+  useThemeColor(day?.color);
   const backRef = { fn: null };
   useBack(() => backRef.fn && backRef.fn());
   const prCount = rows.filter(r => r.pr).length;
@@ -63,50 +65,53 @@ export default function Summary({ sessionId, onClose }) {
   backRef.fn = isActive ? back : onClose;
 
   return (
-    <div className="overlay">
-      <div className="screen full">
-        <div className="row between">
-          <div className="grow"><div className="lbl num">{new Date(session.startedAt).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB')} · {fmtClock(dur)}</div>
-            <h1 className="wrap">{t('summaryDone', { x: `${day.id} · ${tx(day.title, lang)}` })}</h1></div>
-          {!isActive && <BackButton label={t('back')} onClick={onClose} />}
-        </div>
-        <div className="grid3">
-          {[
-            [t('setsDone'), stats.sets],
-            stats.volume > 0 ? [t('volume'), stats.volume.toLocaleString()] : [t('duration'), Math.round(dur / 60)],
-            judged.length > 0 ? [t('targetsHit'), `${judged.filter(r => r.hit).length}/${judged.length}`] : null
-          ].filter(Boolean).map(([k, v]) => (
-            <div key={k} className="card" style={{ padding: 12 }}><div className="lbl">{k}</div><div className="num" style={{ fontSize: 28, fontWeight: 900 }}>{v}</div></div>
-          ))}
+    <div className="overlay" style={dayVars(day.color)}>
+      <div className="screen full" style={{ gap: 22 }}>
+        <div className="hero slab" style={{ touchAction: 'auto' }}>
+          <div className="row between" style={{ alignItems: 'flex-start' }}>
+            <div className="grow"><div className="slabnote num">{new Date(session.startedAt).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB')}, <bdi dir="ltr">{fmtClock(dur)}</bdi></div>
+              <h1 className="wrap" style={{ marginTop: 6 }}>{t('summaryDone', { x: tx(day.title, lang) })}</h1></div>
+            {!isActive && <BackButton label={t('back')} onClick={onClose} />}
+          </div>
+          <div className="grid3">
+            {[
+              [t('setsDone'), stats.sets],
+              stats.volume > 0 ? [t('volume'), stats.volume.toLocaleString()] : [t('duration'), Math.round(dur / 60)],
+              judged.length > 0 ? [t('targetsHit'), `${judged.filter(r => r.hit).length}/${judged.length}`] : null
+            ].filter(Boolean).map(([k, v]) => (
+              <div key={k} className="tile"><span className="big"><bdi dir="ltr">{v}</bdi></span><span className="k">{k}</span></div>
+            ))}
+          </div>
         </div>
         <ScoreCard sc={sc} t={t} />
         <SkillReadyCards />
         {prs.map(r => (
           <div key={r.it.id} className="card accent pr-pop" style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <span style={{ fontSize: 26 }}>🏆</span>
-            <div><div style={{ fontWeight: 800 }}>{t('newPR')}</div><div className="num lbl" style={{ color: 'var(--day-soft)' }}><bdi dir="ltr">{r.it.name} · {setText(r.it, r.pr)}</bdi></div></div>
+            <Icon name="trophy" size={34} />
+            <div className="grow"><h2>{t('newPR')}</h2><div className="exn" style={{ fontWeight: 600 }}>{r.it.name}</div></div>
+            <span className="dig nw" style={{ fontSize: 34, fontWeight: 800, lineHeight: 1 }}><bdi dir="ltr">{setText(r.it, r.pr)}</bdi></span>
           </div>
         ))}
         {rows.length > 0 && (
-          <div className="card table">
+          <div className="table">
             <div className="r h"><span>{t('exercise')}</span><span>{t('did')}</span><span>{t('nextTarget')}</span></div>
             {rows.map(r => (
-              <div key={r.it.id} className="r num">
+              <div key={r.it.id} className="r">
                 <span className="wrap exn" style={{ fontWeight: 700 }}>{r.it.name}{r.hit ? ' ✓' : ''}</span>
-                <span className="wrap"><bdi dir="ltr">{r.it.kind === 'weighted' ? `${r.it.load === 'added' ? '+' : ''}${r.sets.map(s => s.w).filter((v, i, a) => a.indexOf(v) === i).join('/')} × ${r.sets.map(s => s.reps).join(',')}` : r.it.kind === 'time' ? `${r.sets.map(s => s.sec).join(', ')} s` : r.sets.map(s => s.reps).join(', ')}</bdi></span>
-                <span className="wrap" style={{ color: r.next?.dir === 'up' ? 'var(--day)' : r.next?.dir === 'down' ? 'var(--warn)' : undefined }}>
+                <span className="dig wrap"><bdi dir="ltr">{r.it.kind === 'weighted' ? `${r.it.load === 'added' ? '+' : ''}${r.sets.map(s => s.w).filter((v, i, a) => a.indexOf(v) === i).join('/')} × ${r.sets.map(s => s.reps).join(',')}` : r.it.kind === 'time' ? `${r.sets.map(s => s.sec).join(', ')} s` : r.sets.map(s => s.reps).join(', ')}</bdi></span>
+                <span className="dig wrap" style={{ color: r.next?.dir === 'up' ? 'var(--day)' : undefined }}>
                   <bdi dir="ltr">{r.next ? (r.next.dir === 'up' ? '↑ ' : r.next.dir === 'down' ? '↓ ' : '= ') + targetText(r.it, r.next, t) : '—'}</bdi>
                 </span>
               </div>
             ))}
           </div>
         )}
-        <div className="card">
-          <div style={{ fontWeight: 800 }}>{t('howFelt')}</div>
-          <div className="grid3" style={{ gridTemplateColumns: 'repeat(5, minmax(0,1fr))' }}>
-            {[1, 2, 3, 4, 5].map(v => <button key={v} className={'chip' + (rating === v ? ' on' : '')} style={{ justifyContent: 'center', padding: 0 }} onClick={() => setRating(v)}>{v}</button>)}
+        <div className="sec">
+          <h2>{t('howFelt')}</h2>
+          <div className="grid3" style={{ gridTemplateColumns: 'repeat(5, minmax(0,1fr))', gap: 8 }}>
+            {[1, 2, 3, 4, 5].map(v => <button key={v} className={'chip' + (rating === v ? ' on' : '')} style={{ justifyContent: 'center', padding: 0, minHeight: 50, borderRadius: 14, fontFamily: 'var(--disp)', fontSize: 24, fontWeight: 800 }} onClick={() => setRating(v)}>{v}</button>)}
           </div>
-          <div className="row between lbl"><span>1 · {t('hard')}</span><span>5 · {t('easy')}</span></div>
+          <div className="row between lbl"><span>1 = {t('hard')}</span><span>5 = {t('easy')}</span></div>
         </div>
         <label className="field"><span className="lbl">{t('sessionNote')}</span>
           <input value={note} onChange={e => setNote(e.target.value)} placeholder={t('notePh')} /></label>
@@ -117,22 +122,22 @@ export default function Summary({ sessionId, onClose }) {
   );
 }
 
-export function scoreColor(v) { return v >= 85 ? 'var(--ac)' : v >= 65 ? '#E5E36B' : v >= 40 ? 'var(--warn)' : 'var(--danger)'; }
+export function scoreColor(v) { return v >= 85 ? 'var(--good)' : v >= 65 ? 'var(--tx)' : v >= 40 ? 'var(--warn)' : 'var(--danger)'; }
 
 function ScoreCard({ sc, t }) {
-  const c = 2 * Math.PI * 34;
   return (
-    <div className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-      <div style={{ position: 'relative', width: 84, height: 84, minWidth: 84 }}>
-        <svg viewBox="0 0 84 84" width="84" height="84"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--s3)" strokeWidth="8" />
-          <circle cx="42" cy="42" r="34" fill="none" stroke={scoreColor(sc.score)} strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - sc.score / 100)} transform="rotate(-90 42 42)" /></svg>
-        <div className="num" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 900 }}>{sc.score}</div>
+    <div className="row" style={{ gap: 18 }}>
+      <div style={{ position: 'relative', width: 108, height: 108, minWidth: 108 }}>
+        <svg viewBox="0 0 108 108" width="108" height="108" fill="none"><circle cx="54" cy="54" r="43" stroke="var(--s2)" strokeWidth="20" />
+          <circle cx="54" cy="54" r="43" stroke={scoreColor(sc.score)} strokeWidth="20" pathLength="100" strokeDasharray={`${sc.score} 100`} transform="rotate(-90 54 54)" />
+          <circle cx="54" cy="54" r="48" stroke="rgb(0 0 0 / .3)" strokeWidth="1.5" /></svg>
+        <div className="dig" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 38, fontWeight: 800 }}>{sc.score}</div>
       </div>
       <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <span style={{ fontWeight: 800, fontSize: 17 }}>{t('scoreTitle')}</span>
-        {sc.targets != null && <span className="lbl num">{t('scoreTargets')} <bdi dir="ltr">{Math.round(sc.targets * 100)}%</bdi></span>}
-        <span className="lbl num">{t('scoreDone')} <bdi dir="ltr">{Math.round(sc.completion * 100)}%</bdi></span>
-        {sc.prs > 0 && <span className="lbl num" style={{ color: 'var(--day)' }}>🏆 {sc.prs} {t('newPR')}</span>}
+        <h2 style={{ marginBottom: 2 }}>{t('scoreTitle')}</h2>
+        {sc.targets != null && <span className="num" style={{ color: 'var(--mu)' }}>{t('scoreTargets')} <bdi dir="ltr">{Math.round(sc.targets * 100)}%</bdi></span>}
+        <span className="num" style={{ color: 'var(--mu)' }}>{t('scoreDone')} <bdi dir="ltr">{Math.round(sc.completion * 100)}%</bdi></span>
+        {sc.prs > 0 && <span style={{ fontWeight: 700 }}>{sc.prs} {t('newPR')}</span>}
       </div>
     </div>
   );

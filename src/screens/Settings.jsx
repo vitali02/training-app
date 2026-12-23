@@ -34,40 +34,38 @@ export default function Settings() {
   const Toggle = ({ on, onClick, label }) => (
     <button className="li" onClick={onClick} aria-pressed={on}>
       <span className="grow t">{label}</span>
-      <span style={{ width: 52, height: 30, borderRadius: 15, background: on ? 'var(--day)' : 'var(--s3)', position: 'relative', transition: '.2s' }}>
-        <span style={{ position: 'absolute', top: 3, insetInlineStart: on ? 25 : 3, width: 24, height: 24, borderRadius: 12, background: on ? '#0F1114' : 'var(--mu)', transition: '.2s' }} />
-      </span>
+      <span className={'toggle' + (on ? ' on' : '')}><i /></span>
     </button>
   );
 
   return (
     <div className="screen">
       <div className="row" style={{ gap: 12 }}><BackButton label={t('back')} onClick={() => ui.setTab('home')} /><h1>{t('settings')}</h1></div>
-      <div className="card">
-        <span className="lbl">{t('language')}</span>
+      <div className="sec">
+        <h2>{t('language')}</h2>
         <div className="seg2">
           <button className={settings.lang === 'en' ? 'on' : ''} onClick={() => setSettings({ lang: 'en' })}>English</button>
           <button className={settings.lang === 'he' ? 'on' : ''} onClick={() => setSettings({ lang: 'he' })}>עברית</button>
         </div>
       </div>
-      <div className="li" style={{ justifyContent: 'space-between' }}>
-        <span className="t">{t('weeklyGoal')}</span>
+      <div className="row between">
+        <h2>{t('weeklyGoal')}</h2>
         <div className="row" style={{ direction: 'ltr' }}>
-          <button className="ib s2" onClick={() => setSettings({ weeklyGoal: Math.max(1, (settings.weeklyGoal || 4) - 1) })}>−</button>
-          <span className="num" style={{ fontWeight: 900, fontSize: 20, minWidth: 28, textAlign: 'center' }}>{settings.weeklyGoal || 4}</span>
-          <button className="ib s2" onClick={() => setSettings({ weeklyGoal: Math.min(7, (settings.weeklyGoal || 4) + 1) })}>+</button>
+          <button className="ib" style={{ fontFamily: 'var(--disp)', fontSize: 28, fontWeight: 700 }} onClick={() => setSettings({ weeklyGoal: Math.max(1, (settings.weeklyGoal || 4) - 1) })}>−</button>
+          <span className="dig" style={{ fontWeight: 800, fontSize: 38, lineHeight: 1, minWidth: 34, textAlign: 'center' }}>{settings.weeklyGoal || 4}</span>
+          <button className="ib" style={{ fontFamily: 'var(--disp)', fontSize: 28, fontWeight: 700 }} onClick={() => setSettings({ weeklyGoal: Math.min(7, (settings.weeklyGoal || 4) + 1) })}>+</button>
         </div>
       </div>
-      <div className="card" style={{ gap: 8, border: wristNow ? '1px solid #2B4A66' : undefined }}>
-        <div className="row between"><span style={{ fontWeight: 800 }}>🖐 {t('wristTitle')}</span>
-          {wristNow && <span className="minichip" style={{ background: '#6BB8FF', color: '#0F1114', borderColor: '#6BB8FF' }}>{t('until')} {until}</span>}</div>
-        <span className="lbl" style={{ fontSize: 13 }}>{t('wristSub')}</span>
+      <div className="card">
+        <div className="row between"><h2>{t('wristTitle')}</h2>
+          {wristNow && <span className="minichip on">{t('until')} {until}</span>}</div>
+        <span className="lbl">{t('wristSub')}</span>
         {wristNow ? (
-          <div className="grid2"><button className="btn ghost" style={{ minHeight: 44 }} onClick={() => setWrist(1)}>{t('wristMore')}</button>
-            <button className="btn" style={{ background: '#6BB8FF', height: 44, fontSize: 15 }} onClick={() => setWrist(0)}>{t('wristOff')}</button></div>
+          <div className="grid2"><button className="btn ghost" onClick={() => setWrist(1)}>{t('wristMore')}</button>
+            <button className="btn" style={{ height: 50, fontSize: 19 }} onClick={() => setWrist(0)}>{t('wristOff')}</button></div>
         ) : (
-          <div className="grid2"><button className="btn ghost" style={{ minHeight: 44 }} onClick={() => setWrist(2)}>{t('wristOn', { n: 2 })}</button>
-            <button className="btn" style={{ background: '#6BB8FF', height: 44, fontSize: 15 }} onClick={() => setWrist(WRIST_WEEKS)}>{t('wristOn', { n: WRIST_WEEKS })}</button></div>
+          <div className="grid2"><button className="btn ghost" onClick={() => setWrist(2)}>{t('wristOn', { n: 2 })}</button>
+            <button className="btn" style={{ height: 50, fontSize: 19 }} onClick={() => setWrist(WRIST_WEEKS)}>{t('wristOn', { n: WRIST_WEEKS })}</button></div>
         )}
       </div>
       <Toggle on={settings.cuePopups !== false} onClick={() => setSettings({ cuePopups: settings.cuePopups === false, cueHide: settings.cuePopups === false ? {} : settings.cueHide })} label={t('cuePopups')} />

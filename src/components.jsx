@@ -1,4 +1,5 @@
 import { Component, useEffect, useRef, useState, createContext, useContext } from 'react';
+import { plate } from './lib/color.js';
 
 export function useNow(ms = 250, on = true) {
   const [now, setNow] = useState(Date.now());
@@ -75,6 +76,31 @@ export function runBack() {
   return true;
 }
 
+// "12 חזרות", "1 × 5 לכל צד": the words follow the UI, the numbers keep their left-to-right order
+const NUMS = /([+\-−]?\d[\d.,:]*(?:\s*[×x–-]\s*\d[\d.,:]*)*)/;
+export function Rx({ text }) {
+  if (!text) return null;
+  if (!/[\u0590-\u05FF]/.test(text)) return <bdi dir="ltr">{text}</bdi>;
+  return <bdi dir="rtl">{String(text).split(NUMS).map((p, i) => (i % 2 ? <bdi key={i} dir="ltr">{p}</bdi> : p))}</bdi>;
+}
+
+// The phone's status bar takes the color of the screen under it (newest open screen wins)
+const themeStack = [];
+const applyTheme = () => {
+  const top = themeStack[themeStack.length - 1];
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top?.color || '#000000');
+};
+export function useThemeColor(color) {
+  const h = useRef({});
+  h.current.color = color ? plate(color) : '#000000';
+  useEffect(() => {
+    const me = h.current;
+    themeStack.push(me); applyTheme();
+    return () => { const i = themeStack.indexOf(me); if (i >= 0) themeStack.splice(i, 1); applyTheme(); };
+  }, []);
+  useEffect(applyTheme, [color]);
+}
+
 export function BackButton({ onClick, label }) {
   return <button className="ib" aria-label={label} onClick={onClick}><Icon name="back" className="flip" /></button>;
 }
@@ -133,11 +159,13 @@ export function Stepper({ label, value, onChange, step = 1, min = 0, decimals = 
     onContextMenu: (e) => e.preventDefault(),
     onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bump(d); } }
   });
+  const shown = text ?? fmt(value);
+  const len = shown.replace('.', '').length + (shown.includes('.') ? 0.5 : 0); // long numbers get a smaller size
   return (
     <div className={'stepper' + (small ? ' small' : '')}>
       <span className="lbl">{label}</span>
-      <input className="val" inputMode={decimals ? 'decimal' : 'numeric'} aria-label={label}
-        value={text ?? fmt(value)} onFocus={e => { setText(value == null ? '' : fmt(value)); setTimeout(() => e.target.select(), 0); }}
+      <input className={'val' + (len >= 4 ? ' w5' : len >= 3.5 ? ' w4' : '') + (shown === '—' ? ' nil' : '')} inputMode={decimals ? 'decimal' : 'numeric'} aria-label={label}
+        value={shown} onFocus={e => { setText(value == null ? '' : fmt(value)); setTimeout(() => e.target.select(), 0); }}
         onChange={e => setText(e.target.value)} onBlur={commit} onKeyDown={e => e.key === 'Enter' && e.target.blur()} />
       <div className="pm">
         <button aria-label="−" {...pmProps(-step)} style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>−</button>
@@ -147,19 +175,44 @@ export function Stepper({ label, value, onChange, step = 1, min = 0, decimals = 
   );
 }
 
-export function Ring({ frac, size = 280, stroke = 16, color = 'var(--day)', track = 'var(--s2)', children, label }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
+// The rest / timer clock: a bumper plate that empties as time passes, with the time in its hub
+export function PlateRing({ frac, color = 'var(--day)', children, label }) {
+  const S = 316, R = 129, W = 54; // band from r=102 to r=156
+  const c = 2 * Math.PI * R;
   const f = Math.max(0, Math.min(1, frac));
   return (
-    <div className="ringwrap">
-      <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c * (1 - f)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+    <div className="platewrap">
+      <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label={label}>
+        <g transform={`translate(${S / 2} ${S / 2}) rotate(-90)`} fill="none">
+          <circle r={R} stroke="var(--s1)" strokeWidth={W} />
+          <circle r={R} stroke={color} strokeWidth={W} strokeDasharray={`${c * f} ${c}`} style={{ transition: 'stroke-dasharray .25s linear' }} />
+          <circle r={R + 17} stroke="rgb(0 0 0 / .3)" strokeWidth="2" />
+          <circle r={R - 15} stroke="rgb(0 0 0 / .3)" strokeWidth="2" />
+        </g>
       </svg>
-      <div className="ringcenter">{children}</div>
+      <div className="platecenter">{children}</div>
     </div>
+  );
+}
+
+// The big plate on Home. Printed like a real one, but with the workout's minutes instead of kilos. It rolls when you swipe.
+export function BigPlate({ value, unit, dx = 0, turn = 0, rtl }) {
+  const L = rtl ? unit : value, R = rtl ? value : unit;
+  const size = (s) => (/^\d+$/.test(String(s)) ? (String(s).length > 2 ? 34 : 44) : 28);
+  return (
+    <svg className={'bigplate' + (dx ? ' drag' : '')} viewBox="0 0 200 200" aria-hidden="true" style={{ transform: `rotate(${turn * 360 + dx * 0.9}deg)` }}>
+      <mask id="hub"><rect width="200" height="200" fill="#fff" /><circle cx="100" cy="100" r="15" fill="#000" /></mask>
+      <g mask="url(#hub)">
+        <circle cx="100" cy="100" r="99" fill="#000" />
+        <circle cx="100" cy="100" r="90" fill="none" stroke="var(--day)" strokeWidth="2.5" />
+        <circle cx="100" cy="100" r="34" fill="none" stroke="var(--day)" strokeWidth="2.5" />
+        <circle cx="100" cy="100" r="23" fill="var(--day)" opacity=".28" />
+        <g fill="var(--day)" textAnchor="middle">
+          <text x="38" y="102" dominantBaseline="central" fontSize={size(L)}>{L}</text>
+          <text x="162" y="102" dominantBaseline="central" fontSize={size(R)}>{R}</text>
+        </g>
+      </g>
+    </svg>
   );
 }
 
@@ -215,7 +268,6 @@ export function useSwipe({ onNext, onPrev, onUp, onDown, threshold = 60 }) {
   };
 }
 
-// Two-frame exercise picture shown as a slow loop (like a GIF). Hidden if the picture can't load.
 // Body map (front + back): the exercise's main muscles in the day color, helpers dimmer
 const BODY = {
   front: [
@@ -245,12 +297,12 @@ const BODY = {
   ]
 };
 const LOWER = ['glutes', 'quads', 'hams', 'calves', 'adductors'];
-export function MuscleMap({ muscles, heat, height = 80, maxWidth = 130, onClick, label, primary = 'var(--day)', secondary = 'var(--day-dim)' }) {
+export function MuscleMap({ muscles, heat, height = 80, maxWidth = 130, onClick, label, primary = 'var(--mm1, var(--day))', secondary = 'var(--mm2, var(--day-dim))' }) {
   if (!muscles && !heat) return null;
   if (heat) muscles = { primary: Object.keys(heat), secondary: [] }; // heat: muscle → color (stats)
-  const fill = (k) => (heat ? heat[k] || 'var(--s3)' : muscles.primary.includes(k) ? primary : muscles.secondary.includes(k) ? secondary : 'var(--s3)');
+  const fill = (k) => (heat ? heat[k] || 'var(--mm0, var(--s3))' : muscles.primary.includes(k) ? primary : muscles.secondary.includes(k) ? secondary : 'var(--mm0, var(--s3))');
   const shape = ([k, type, ...a], i) => {
-    const props = { fill: k === 'base' ? 'var(--s3)' : fill(k), stroke: 'var(--bg)', strokeWidth: 1.2, style: { transition: 'fill .4s' } };
+    const props = { fill: k === 'base' ? 'var(--mm0, var(--s3))' : fill(k), stroke: 'var(--mmline, var(--bg))', strokeWidth: 1.2, style: { transition: 'fill .4s' } };
     if (type === 'e') return <ellipse key={i} {...props} cx={a[0]} cy={a[1]} rx={a[2]} ry={a[3]} />;
     if (type === 'r') return <rect key={i} {...props} x={a[0]} y={a[1]} width={a[2]} height={a[3]} rx={a[4]} />;
     return <path key={i} {...props} d={a[0]} />;
@@ -259,12 +311,14 @@ export function MuscleMap({ muscles, heat, height = 80, maxWidth = 130, onClick,
   const on = [...muscles.primary, ...muscles.secondary];
   const low = on.some(k => LOWER.includes(k)), up = on.some(k => !LOWER.includes(k));
   const [y0, y1] = up && low ? [1, 194] : low ? [86, 194] : [1, 110];
+  // legs only: leave out the hands and forearms that would hang in the air
+  const inView = ([k, type, , y]) => up || !low || !(k === 'forearms' || (k === 'base' && type === 'e' && y === 97));
   const vw = 170, vh = y1 - y0;
   const w = Math.min(maxWidth, height * vw / vh), h = w * vh / vw;
   const svg = (
     <svg viewBox={`12 ${y0} ${vw} ${vh}`} style={{ height: h, width: w, display: 'block' }} aria-hidden="true">
-      <g>{BODY.front.map(shape)}</g>
-      <g transform="translate(96 0)">{BODY.back.map(shape)}</g>
+      <g>{BODY.front.filter(inView).map(shape)}</g>
+      <g transform="translate(96 0)">{BODY.back.filter(inView).map(shape)}</g>
     </svg>
   );
   return onClick
@@ -272,12 +326,11 @@ export function MuscleMap({ muscles, heat, height = 80, maxWidth = 130, onClick,
     : <div role="img" aria-label={label} style={{ flexShrink: 0 }}>{svg}</div>;
 }
 
-// A workout's badge: its icon (when set) on its color, else its letter
-export function DayTag({ day, size = 44, radius }) {
-  const r = radius ?? Math.round(size * 0.28);
+// A workout's badge: a small plate in its color, with its icon (when set) or its letter
+export function DayTag({ day, size = 46 }) {
   return (
-    <span className="daytag" style={{ background: day.color, width: size, height: size, minWidth: size, borderRadius: r, fontSize: Math.round(size * 0.45) }} aria-label={day.id}>
-      {day.icon ? <Icon name={day.icon} size={Math.round(size * 0.55)} stroke={2.4} /> : day.id}
+    <span className={'daytag' + (size >= 34 ? ' groove' : '')} style={{ background: plate(day.color), width: size, height: size, minWidth: size, fontSize: Math.round(size * 0.5) }} aria-label={day.id}>
+      {size < 14 ? null : day.icon && size >= 24 ? <Icon name={day.icon} size={Math.round(size * 0.5)} stroke={2.6} /> : day.id}
     </span>
   );
 }
@@ -311,13 +364,13 @@ export class ErrorBoundary extends Component {
     const msg = String(err?.message || err).slice(0, 300);
     return (
       <div className={this.props.overlay ? 'overlay crash' : 'screen crash'} role="alert">
-        <div className="card" style={{ gap: 10, border: '1px solid var(--warn-line, #5A4A1E)' }}>
+        <div className="card" style={{ gap: 10, }}>
           <span style={{ fontWeight: 800, fontSize: 18 }}>{he ? 'משהו השתבש במסך הזה' : 'Something went wrong on this screen'}</span>
           <span style={{ fontSize: 14 }}>{he ? 'האימונים שלך שמורים. אפשר לנסות שוב, או לטעון את האפליקציה מחדש.' : 'Your workouts are saved. Try again, or reload the app.'}</span>
           <code dir="ltr" style={{ fontSize: 12, color: 'var(--mu)', overflowWrap: 'anywhere' }}>{msg}</code>
           <div className="grid2">
             <button className="btn ghost" onClick={() => { this.setState({ err: null }); this.props.onReset?.(); }}>{he ? 'נסה שוב' : 'Try again'}</button>
-            <button className="btn" style={{ background: 'var(--tx)' }} onClick={() => location.reload()}>{he ? 'טען מחדש' : 'Reload'}</button>
+            <button className="btn" onClick={() => location.reload()}>{he ? 'טען מחדש' : 'Reload'}</button>
           </div>
           <button className="link" style={{ alignSelf: 'center', minHeight: 36 }} onClick={() => navigator.clipboard?.writeText(`Training app v${this.props.version || ''}: ${msg}\n${err?.stack || ''}`.slice(0, 1500)).catch(() => {})}>{he ? 'העתק פרטי שגיאה (לשליחה ל-Claude)' : 'Copy error details (to send to Claude)'}</button>
         </div>

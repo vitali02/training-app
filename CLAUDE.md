@@ -10,3 +10,7 @@
 - Before every deploy also run `node scripts/lint-undef.cjs` (undefined names crash the screen only at runtime).
 - Program changes go in `src/data/plan.js` (bump `PLAN_VERSION`). Keep `tests/` green: `npm test`.
 - Exercise names stay in English in both languages; wrap numbers shown inside Hebrew text in `<bdi dir="ltr">`.
+- Design language ("plates on black rubber", v0.18): each workout is a solid plate color with black print (`.slab`, colors via `plate()` in
+  `src/lib/color.js`); color never means anything but the workout (exception: yellow heat on the muscle map, green/red for good/bad).
+  Chalk white = what you press. Lists are rows with a divider, not boxes. Big text = Barlow Condensed + Noto Sans Hebrew condensed (self-hosted, `src/fonts.css`).
+  Show Hebrew text with numbers through `<Rx text>` so the order stays right. Keep the bottom-nav icons as they are.
