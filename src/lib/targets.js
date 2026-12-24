@@ -173,7 +173,7 @@ export function findPR(item, entry, history) {
 }
 
 // Warm-up ladder before the working sets of the main heavy lifts: light → close to the target, fewer reps each step,
-// in round 5 kg weights (quick to load).
+// in round 5 kg weights (quick to load). Below 80 kg three sets are enough; from 80 kg the full five-step ladder.
 // On by default for heavy barbell lifts (long rest, not in a superset); item.ramp = true / false overrides.
 // item.ramp = { after: id }: the body is already warm from that lift → one warm-up set, and only when this lift is heavier.
 export const rampOn = (item) => item.kind === 'weighted' && !!(item.ramp ?? (item.rest >= 150 && !item.group));
@@ -189,7 +189,7 @@ export function warmupLadder(item, w, { prior = null } = {}) {
   const push = (x, reps) => { if (x < w && (!out.length || x > out[out.length - 1].w)) out.push({ w: x, reps }); };
   if (w < 40) { push(Math.max(bar, mround(w * 0.5, 5)), 8); push(mround(w * 0.75, 5), 4); return out; }
   push(bar, 10);
-  const steps = w >= 80 ? [[0.4, 6], [0.6, 4], [0.75, 3], [0.9, 1]] : [[0.5, 6], [0.7, 4], [0.85, 2]];
+  const steps = w >= 80 ? [[0.4, 6], [0.6, 4], [0.75, 3], [0.9, 1]] : [[0.6, 5], [0.8, 3]];
   for (const [p, r] of steps) push(mround(w * p, 5), r);
   return out;
 }

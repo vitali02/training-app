@@ -74,9 +74,9 @@ test('deload keeps warm-up sets', () => {
   assert.equal(computeTarget(items.hs_wall, [], { deload: true }).sets, 2);
 });
 
-test('warm-up ladder: bench 57.5 → bar, then ~50/70/85 %', () => {
+test('warm-up ladder: bench 57.5 → bar, then ~60/80 %', () => {
   const it = { kind: 'weighted', rest: 180 };
-  assert.deepEqual(warmupLadder(it, 57.5), [{ w: 20, reps: 10 }, { w: 30, reps: 6 }, { w: 40, reps: 4 }, { w: 50, reps: 2 }]);
+  assert.deepEqual(warmupLadder(it, 57.5), [{ w: 20, reps: 10 }, { w: 35, reps: 5 }, { w: 45, reps: 3 }]);
   assert.deepEqual(warmupLadder({ ...it, group: 'X' }, 60), []);
   assert.deepEqual(warmupLadder({ ...it, ramp: false }, 60), []);
   assert.deepEqual(warmupLadder({ kind: 'weighted', rest: 0, group: 'B1', ramp: true }, 30), [{ w: 20, reps: 8 }, { w: 25, reps: 4 }]);
@@ -113,7 +113,9 @@ test('reps target climbs one rep at a time; a drop is at least one step down', (
 
 test('warm-up weights are round 5 kg steps, always climbing and below the working weight', () => {
   const it = { kind: 'weighted', rest: 180 };
-  assert.deepEqual(warmupLadder(it, 55).map(x => x.w), [20, 30, 40, 45]);
+  assert.deepEqual(warmupLadder(it, 55).map(x => x.w), [20, 35, 45]);
+  for (let w = 40; w < 80; w += 1.25) assert.equal(warmupLadder(it, w).length, 3, `${w} kg: three sets`);
+  assert.equal(warmupLadder(it, 80).length, 5);
   for (let w = 20; w <= 140; w += 1.25) for (const load of [undefined, 'added']) {
     const l = warmupLadder({ ...it, load }, w);
     assert.ok(l.every((x, i) => x.w % 5 === 0 && x.w < w && (i === 0 || x.w > l[i - 1].w)), `${w} ${load}: ${JSON.stringify(l)}`);
