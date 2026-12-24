@@ -22,6 +22,7 @@ import {
 import { sessionDay } from '../lib/session.js';
 import { signal } from '../lib/sound.js';
 import { describe } from '../lib/timerEngine.js';
+import { log } from '../lib/log.js';
 
 export function targetText(item, tg, t) {
   if (!tg) return '';
@@ -196,6 +197,7 @@ export default function Workout({ onMinimize, onFinish }) {
 
   const fbCtx = { dayId: day.id, itemId: item.id, itemName: item.name, set: (entryOf(session, item.id).sets || []).length + 1, screen: restOn ? 'rest' : 'workout' };
 
+  useEffect(() => { log('exercise', item.warm ? 'Warm-up' : item.name); }, [pos]);
   useThemeColor(day.color);
   const nextStep = steps.slice(ci + 1).find(s => !stepDone(s, session)) || null;
 
@@ -474,6 +476,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
     }
     setReview(false);
     vibrate(30);
+    log('set', `${item.name} ${setText(item, set)}${rir != null ? ` RIR ${rir}` : ''}`);
     update(s => finishSet(s, day, item, set));
   };
 

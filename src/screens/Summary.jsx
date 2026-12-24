@@ -10,11 +10,16 @@ import { sessionDay } from '../lib/session.js';
 import { computeTarget, itemHistory, hitTarget, findPR, doneSets } from '../lib/targets.js';
 import { targetText, setText } from './Workout.jsx';
 import { sessionScore } from '../lib/motivation.js';
+import { hasSheetsToken } from '../lib/firebase.js';
+import { log } from '../lib/log.js';
+import TimeCard from './TimeCard.jsx';
+import { useSync } from './Improvements.jsx';
 import { signal } from '../lib/sound.js';
 import { useEffect } from 'react';
 
 export default function Summary({ sessionId, onClose }) {
-  const { t, lang, sessions, program, saveSession } = useStore();
+  const { t, lang, sessions, program, settings, saveSession } = useStore();
+  const sync = useSync();
   const session = sessions.find(s => s.id === sessionId);
   const [rating, setRating] = useState(session?.rating ?? null);
   const [note, setNote] = useState(session?.note ?? '');
@@ -59,7 +64,9 @@ export default function Summary({ sessionId, onClose }) {
   const sc = sessionScore(session, day, sessions);
   const save = () => {
     saveSession({ ...session, status: 'done', endedAt: session.endedAt || Date.now(), durationSec: Math.round(dur), rest: null, rating, note, score: sc.score });
+    log('workout-end', `${session.dayId} ${Math.round(dur / 60)} min, score ${sc.score}`);
     onClose();
+    if (isActive && settings.sheetId && hasSheetsToken()) setTimeout(() => sync({ interactive: false, quiet: true }), 800); // never opens a Google window here
   };
   const back = () => { saveSession({ ...session, cursor: { ...session.cursor, finished: false } }); onClose(); };
   backRef.fn = isActive ? back : onClose;
@@ -106,6 +113,7 @@ export default function Summary({ sessionId, onClose }) {
             ))}
           </div>
         )}
+        <TimeCard session={session.endedAt ? session : { ...session, endedAt: Date.now() }} />
         <div className="sec">
           <h2>{t('howFelt')}</h2>
           <div className="grid3" style={{ gridTemplateColumns: 'repeat(5, minmax(0,1fr))', gap: 8 }}>

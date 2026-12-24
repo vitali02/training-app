@@ -4,6 +4,7 @@ import { Icon, Toast, UiCtx, useNow, runBack, DayTag, ErrorBoundary, useWakeLock
 import { login } from './lib/firebase.js';
 import { fmtClock } from './lib/i18n.js';
 import { dayVars } from './lib/color.js';
+import { log, logScreen, installLog } from './lib/log.js';
 import { signal, setLoud, scheduleRest, keepAudioAwake } from './lib/sound.js';
 import Home, { homeDayId } from './screens/Home.jsx';
 import { useStart } from './screens/Picker.jsx';
@@ -69,6 +70,7 @@ function RestWatcher() {
       if (ended || Date.now() < r.endsAt) return;
       ended = true;
       const played = plan?.played();
+      log('rest-end', `${Math.round((Date.now() - r.endsAt) / 100) / 10}s late, sound ${muted ? 'muted' : played ? 'on time' : 'late'}, screen ${document.visibilityState}`);
       if (!played) plan?.cancel();
       const late = Date.now() - r.endsAt > 60000; // the phone froze the page and woke up much later: buzz only
       signal('end', { muted: muted || played || late, vib });
@@ -78,7 +80,7 @@ function RestWatcher() {
       keepAudioAwake(hidden && !muted);
       if (!hidden && Date.now() < r.endsAt) line(); // back on: line the sound up with the clock again
     };
-    if (Date.now() < r.endsAt) line();
+    if (Date.now() < r.endsAt) { line(); log('rest', `${Math.round((r.endsAt - Date.now()) / 1000)} s`); }
     endRef.current = end;
     document.addEventListener('visibilitychange', onVis);
     return () => {
@@ -170,6 +172,10 @@ export default function App() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  // action log: which screen is on top
+  const topScreen = ['feedback', 'info', 'timer', 'summary', 'picker', 'workout'].find(k => ov[k]) || tab;
+  useEffect(() => { installLog(APP_VERSION); logScreen(topScreen); }, [topScreen]);
 
   // Workout finished → summary; cancelled → close
   useEffect(() => {

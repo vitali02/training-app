@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState, createContext, useContext } from 'react';
 import { plate } from './lib/color.js';
+import { log } from './lib/log.js';
 
 export function useNow(ms = 250, on = true) {
   const [now, setNow] = useState(Date.now());
@@ -339,15 +340,19 @@ export function DayTag({ day, size = 46 }) {
 export function useWakeLock(active) {
   useEffect(() => {
     if (!active || typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
-    let lock = null, dead = false, asking = false;
+    let lock = null, dead = false, asking = false, failed = false, dropped = false;
     const get = async () => {
       if (dead || asking || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
       asking = true;
       try {
         lock = await navigator.wakeLock.request('screen');
         if (dead) lock.release().catch(() => {});
-        else lock.addEventListener('release', () => { if (!dead) setTimeout(get, 300); }); // the phone took it back → ask again
-      } catch { /* battery saver etc. – tried again below */ }
+        else {
+          if (failed || dropped) log('screen-lock', 'on again');
+          failed = dropped = false;
+          lock.addEventListener('release', () => { if (dead) return; dropped = true; log('screen-lock', `dropped by the phone (${document.visibilityState})`); setTimeout(get, 300); }); // → ask again
+        }
+      } catch (e) { if (!failed) log('screen-lock', `refused: ${e?.name || e}`); failed = true; } // battery saver etc. – tried again below
       asking = false;
     };
     get();
@@ -368,7 +373,7 @@ export function useWakeLock(active) {
 export class ErrorBoundary extends Component {
   state = { err: null };
   static getDerivedStateFromError(err) { return { err }; }
-  componentDidCatch(err, info) { console.error('[crash]', err, info?.componentStack); }
+  componentDidCatch(err, info) { console.error('[crash]', err, info?.componentStack); log('crash', `${err?.message || err} ${(info?.componentStack || '').trim().split('\n')[0]}`); }
   render() {
     const { err } = this.state;
     if (!err) return this.props.children;

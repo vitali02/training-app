@@ -1,9 +1,9 @@
 // Estimated workout length, computed from the exercises (sets, reps / seconds, rest, timers)
 import { phasesOf, totalOf } from './timerEngine.js';
 
-const SETUP = 20;      // seconds to get into position per set
-const PER_REP = 3.5;   // seconds per rep
-const SWITCH = 40;     // moving to the next exercise / station
+export const SETUP = 20;      // seconds to get into position per set
+export const PER_REP = 3.5;   // seconds per rep
+export const SWITCH = 40;     // moving to the next exercise / station
 
 function itemSeconds(it) {
   const sides = it.side ? 2 : 1;
@@ -28,6 +28,12 @@ function itemSeconds(it) {
     default:
       return 60;
   }
+}
+
+// planned seconds of one exercise, split into sets and rests
+export function itemPlan(it) {
+  const rest = ['weighted', 'reps', 'time', 'plain'].includes(it.kind) ? (it.rest || 0) * Math.max(0, (it.sets || 1) - 1) : 0;
+  return { work: itemSeconds(it) - rest, rest };
 }
 
 export function estimateMinutes(day) {

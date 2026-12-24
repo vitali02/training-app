@@ -72,7 +72,7 @@ export function makeTargets(day, session, sessions) {
 export function newSession(day, sessions, { deload = false, equip = null, wrist = false } = {}) {
   const s = {
     id: newId(), dayId: day.id, source: 'app', status: 'active', startedAt: Date.now(),
-    deload, equip, wrist, subs: {}, log: {}, cursor: { step: 0, sub: 0 }, rest: null,
+    deload, equip, wrist, timed: true, rests: [], subs: {}, log: {}, cursor: { step: 0, sub: 0 }, rest: null,
     day: { ...JSON.parse(JSON.stringify(day)), warmBlock: true }
   };
   s.subs = substitutions(day, equip, wrist);
@@ -149,7 +149,7 @@ function advanceAfter(s, steps, ci, step, item, now, factor = 1) {
     cursor = { step: ci, sub: next };
     if (next > sub) restSec = 0; // 1a → 1b straight away
   }
-  const rest = restSec > 0 ? { startedAt: now, endsAt: now + restSec * 1000, total: restSec, after: item.id } : null;
+  const rest = restSec > 0 ? { startedAt: now, endsAt: now + restSec * 1000, total: restSec, plan: restSec, after: item.id } : null;
   return { ...s, cursor, rest };
 }
 
@@ -158,7 +158,7 @@ export function finishRamp(session, item, set, total, now = Date.now()) {
   const s = withLog(session, item.id, e => ({ ...e, ramp: [...(e.ramp || []), { ...set, at: now }] }));
   // straight on through the warm-up; a short rest only before the first heavy set
   if (s.log[item.id].ramp.length < total) return s;
-  return { ...s, rest: { startedAt: now, endsAt: now + 75000, total: 75, after: item.id, warm: true } };
+  return { ...s, rest: { startedAt: now, endsAt: now + 75000, total: 75, plan: 75, after: item.id, warm: true } };
 }
 export const skipRamp = (session, item) => withLog(session, item.id, e => ({ ...e, rampSkip: true }));
 

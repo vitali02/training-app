@@ -1,3 +1,4 @@
+import { log } from '../lib/log.js';
 import { wristOn } from '../data/wrist.js';
 import { useState } from 'react';
 import { estimateMinutes } from '../lib/estimate.js';
@@ -22,6 +23,7 @@ export function useStart() {
       deleteSession(active.id); // switching before anything was logged leaves no trace
     }
     const s = newSession(day, sessions.filter(x => x.id !== active?.id), opts);
+    log('workout-start', day.id);
     saveSession(s);
     return true;
   };

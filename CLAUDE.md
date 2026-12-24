@@ -7,6 +7,8 @@
   and write a short note in "Claude note" (it syncs back into the app).
 - Notes fixed by a version go in `src/data/fixes.js` (`textKey(note)` → short Hebrew note): the app then marks them `fixed` by itself and writes it
   to the Sheet on the next sync. Fixed notes leave the app after a day; the Sheet keeps them.
+- Logs: the Sheet also has `Workout times` (one row per exercise, seconds; from src/lib/timing.js) and `App log` (taps, screens, errors, screen-lock and
+  rest-sound events; 30 days; src/lib/log.js, never typed text). Goal: a workout fits in 60 minutes. No Sheet link → he can paste the log from the Improvements screen.
 - No explanatory captions on the workout screens (he asked to remove them).
 - His phone shows 360 × 704 CSS px. After any change to the workout screen run `python3 scripts/fit-check.py he` (dev server on 5199):
   the main button of every set screen must stay above the fold.

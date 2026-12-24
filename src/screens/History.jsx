@@ -7,6 +7,8 @@ import { effItem, entryOf, sessionStats, sessionDay } from '../lib/session.js';
 import { doneSets, fmtW } from '../lib/targets.js';
 import { setText } from './Workout.jsx';
 import { scoreColor } from './Summary.jsx';
+import TimeCard from './TimeCard.jsx';
+import { dayVars } from '../lib/color.js';
 import { prEvents } from '../lib/motivation.js';
 import Stats from './Stats.jsx';
 import { pastVsNow } from '../lib/stats.js';
@@ -78,6 +80,7 @@ export default function History() {
             );
           })}
           {sel.note && <div className="lbl">“{sel.note}”</div>}
+          <div style={dayVars(dayOfS(sel)?.color)}><TimeCard session={sel} /></div>
         </Sheet>
       )}
     </div>

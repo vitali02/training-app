@@ -335,6 +335,18 @@ button.link::after { content: ''; position: absolute; inset: -12px -8px; } /* th
 .pr-pop { animation: prpop .6s ease-out both; }
 @keyframes prpop { 0% { transform: scale(.85); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
 
+/* where the time went */
+.timebar { position: relative; padding-top: 20px; }
+.timebar .segsbar { display: flex; gap: 2px; height: 26px; border-radius: 7px; overflow: hidden; background: var(--s2); }
+.timebar .segsbar i { flex: none; min-width: 0; }
+.timebar .goal { position: absolute; top: 0; bottom: -4px; width: 0; border-inline-start: 2px solid var(--tx); }
+.timebar .goal b { position: absolute; top: -1px; inset-inline-end: 6px; font-family: var(--disp); font-size: 15px; line-height: 1; }
+.timerows > div { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-weight: 600; line-height: 1.25; }
+.timerows > div + div { border-top: 1px solid var(--line); }
+.sheet .timerows > div + div { border-top-color: var(--s3); }
+.timerows i { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.timerows .dig { font-size: 24px; font-weight: 800; line-height: 1; min-width: 32px; text-align: end; }
+
 /* ---- stats ---- */
 .statcard { display: flex; flex-direction: column; gap: 12px; padding-top: 22px; border-top: 1px solid var(--line); }
 .chart { width: 100%; height: auto; display: block; touch-action: pan-y; direction: ltr; }

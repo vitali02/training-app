@@ -7,8 +7,9 @@ import { PLAN_VERSION } from './data/plan.js';
 import { makeT } from './lib/i18n.js';
 import { deloadWeekState, deloadSuggestion } from './lib/deload.js';
 import { autoFixes, tidyFeedback } from './lib/feedback.js';
+import { trackRest } from './lib/timing.js';
 
-export const APP_VERSION = '0.19.0';
+export const APP_VERSION = '0.20.0';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);
@@ -134,7 +135,11 @@ export function StoreProvider({ children }) {
     if (user && !DEMO) setDoc(userDoc(user.uid, 'meta', 'settings'), patch, { merge: true }).catch(() => {});
   }, [user]);
 
-  const saveSession = useCallback((s) => {
+  const sesRef = useRef(sessions);
+  sesRef.current = sessions;
+  const getSessions = useCallback(() => sesRef.current, []);
+  const saveSession = useCallback((s0) => {
+    const s = trackRest(sesRef.current.find(x => x.id === s0.id), s0); // how long the rest really was
     setSessions(prev => { const i = prev.findIndex(x => x.id === s.id); const n = [...prev]; if (i >= 0) n[i] = s; else n.push(s); return n; });
     if (user && !DEMO) setDoc(userDoc(user.uid, 'sessions', s.id), s).catch(e => console.warn('save session', e));
   }, [user]);
@@ -208,7 +213,7 @@ export function StoreProvider({ children }) {
 
   const value = {
     user, program, sessions, feedback: shownFeedback, settings, loaded, online, t, lang: settings.lang, active, toast, picked, setPicked, deloadWeek, deloadSuggest, startDeloadWeek, endDeloadWeek,
-    setSettings, saveSession, deleteSession, saveProgram, resetProgram, addFeedback, updateFeedback, getFeedback, getSettings, importData, showToast, setToast
+    setSettings, saveSession, deleteSession, saveProgram, resetProgram, addFeedback, updateFeedback, getFeedback, getSettings, getSessions, importData, showToast, setToast
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useStore } from '../store.jsx';
 import { Icon, useUi } from '../components.jsx';
-import { syncFeedback } from '../lib/sheets.js';
+import { syncFeedback, syncLogs } from '../lib/sheets.js';
+import { log, logEntries, logRow, stamp } from '../lib/log.js';
+import { timeRows, TIMES_HEADER } from '../lib/timing.js';
 
 let syncing = false;
 export function useSync() {
-  const { getFeedback, getSettings, setSettings, updateFeedback, showToast, t, online } = useStore();
+  const { getFeedback, getSettings, getSessions, program, setSettings, updateFeedback, showToast, t, online } = useStore();
   return async ({ interactive = true, quiet = false } = {}) => {
     if (syncing || !online) return false;
     syncing = true;
@@ -13,10 +15,13 @@ export function useSync() {
       const res = await syncFeedback(getFeedback(), getSettings(), { interactive });
       if (res.sheet) setSettings({ sheetId: res.sheet.sheetId, sheetUrl: res.sheet.sheetUrl });
       for (const u of res.updates) updateFeedback(u.id, u.patch);
+      await syncLogs(res.sheet?.sheetId || getSettings().sheetId, getSessions(), program);
       setSettings({ lastSync: res.syncedAt });
+      log('sync', 'ok');
       if (!quiet) showToast(t('synced'));
       return true;
     } catch (e) {
+      log('sync', `failed: ${e.code || e.message || e}`);
       if (!quiet) showToast(t('syncFailed', { e: e.code === 401 ? 'auth' : (e.code || e.message || '').toString().slice(0, 60) }));
       return false;
     } finally { syncing = false; }
@@ -24,7 +29,7 @@ export function useSync() {
 }
 
 export default function Improvements() {
-  const { t, feedback, updateFeedback, settings, showToast } = useStore();
+  const { t, feedback, updateFeedback, settings, showToast, sessions, program } = useStore();
   const ui = useUi();
   const sync = useSync();
   const [filter, setFilter] = useState('open');
@@ -38,6 +43,18 @@ export default function Improvements() {
   const copy = async () => {
     const txt = open.map(f => `- [${t('fb_' + f.type)}] ${f.text}${f.ctxText ? ` (${f.ctxText})` : ''}`).join('\n');
     try { await navigator.clipboard.writeText(txt); showToast(t('copied')); } catch { /* ignore */ }
+  };
+  // the log as text, for pasting in the chat when no Sheet is connected: times of the last 4 workouts + the last 300 events
+  const copyLog = async () => {
+    const times = sessions.filter(s => s.timed && s.status === 'done').sort((a, b) => b.startedAt - a.startedAt).slice(0, 4).reverse()
+      .flatMap(s => timeRows(s, program, stamp(s.startedAt).slice(0, 16)));
+    const ev = logEntries().slice(-300);
+    if (!times.length && !ev.length) { showToast(t('logEmpty')); return; }
+    const line = (r) => r.join('\t');
+    try {
+      await navigator.clipboard.writeText([...(times.length ? ['Workout times', line(TIMES_HEADER.slice(1)), ...times.map(r => line(r.slice(1))), ''] : []), 'App log', ...ev.map(e => line(logRow(e)))].join('\n'));
+      showToast(t('copied'));
+    } catch { /* ignore */ }
   };
   const toggle = (f) => updateFeedback(f.id, isOpen(f) ? { status: 'fixed', fixedAt: Date.now(), statusDirty: true } : { status: 'open', fixedAt: null, reopened: true, statusDirty: true });
 
@@ -76,6 +93,7 @@ export default function Improvements() {
         <button className="btn ghost" onClick={doSync} disabled={busy}>{busy ? t('syncing') : t('syncSheet')}</button>
         <button className="btn ghost" onClick={copy} disabled={!open.length}>{t('copyOpen')}</button>
       </div>
+      <button className="btn ghost" onClick={copyLog}>{t('copyLog')}</button>
       {settings.sheetUrl && <a className="link" href={settings.sheetUrl} target="_blank" rel="noreferrer">{t('openSheet')} ↗</a>}
     </div>
   );
