@@ -84,6 +84,16 @@ export function newSession(day, sessions, { deload = false, equip = null, wrist 
 export const entryOf = (session, id) => session.log?.[id] || { sets: [] };
 export const targetSets = (item, session) => session.targets?.[item.id]?.sets ?? item.sets;
 
+// Weight of the lift that already warmed the body up for this one (item.ramp.after): what was lifted today, else today's target
+export function priorWeight(item, session) {
+  const id = item.ramp?.after;
+  if (!id) return null;
+  const e = entryOf(session, id);
+  if (e.skipped || e.alt) return null;
+  const ws = doneSets(e).map(s => s.w).filter(w => w != null);
+  return ws.length ? Math.max(...ws) : session.targets?.[id]?.w ?? null;
+}
+
 export function itemDone(item, session) {
   const e = entryOf(session, item.id);
   if (e.done || e.skipped) return true;

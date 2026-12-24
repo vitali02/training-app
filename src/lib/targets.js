@@ -43,6 +43,17 @@ const workWeight = (sets) => {
   const ws = sets.map(s => s.w).filter(w => w != null);
   return ws.length ? Math.max(...ws) : null;
 };
+// Fixed-weight exercises (item.hold): one heavier set is not a new working weight. The weight moves only after
+// every set of a session was done at it; otherwise the lower weight of the last sessions stays.
+export function holdWeight(item, history, i = 0) {
+  const ws = (history[i]?.sets || []).map(s => s.w).filter(w => w != null);
+  if (!ws.length) return i + 1 < history.length ? holdWeight(item, history, i + 1) : null;
+  const full = [...new Set(ws)].filter(w => ws.filter(x => x === w).length >= item.sets);
+  if (full.length) return Math.max(...full);
+  const low = Math.min(...ws);
+  const before = i + 1 < history.length && i < 4 ? holdWeight(item, history, i + 1) : null;
+  return before == null ? low : Math.min(low, before);
+}
 const minOf = (arr) => (arr.length ? Math.min(...arr) : null);
 
 // Accessory / isolation lifts: small muscles, big relative jumps → the weight goes up only after
@@ -65,7 +76,7 @@ export function computeTarget(item, history, opts = {}) {
     const reps = cur.map(s => s.reps).filter(r => r != null);
     let t;
     if (!reps.length) t = { w, reps: item.lo, dir: 'hold' };
-    else if (item.hold) t = { w, reps: item.hi, dir: 'hold' };
+    else if (item.hold) t = { w: holdWeight(item, history) ?? w, reps: item.hi, dir: 'hold' };
     else {
       // only the sets done at the working (heaviest) weight count: a set finished after dropping the weight
       // doesn't earn a weight increase
@@ -161,19 +172,25 @@ export function findPR(item, entry, history) {
   return null;
 }
 
-// Warm-up ladder before the working sets of the main heavy lifts: light → close to the target, fewer reps each step.
+// Warm-up ladder before the working sets of the main heavy lifts: light → close to the target, fewer reps each step,
+// in round 5 kg weights (quick to load).
 // On by default for heavy barbell lifts (long rest, not in a superset); item.ramp = true / false overrides.
-export const rampOn = (item) => item.kind === 'weighted' && (item.ramp ?? (item.rest >= 150 && !item.group));
-export function warmupLadder(item, w) {
+// item.ramp = { after: id }: the body is already warm from that lift → one warm-up set, and only when this lift is heavier.
+export const rampOn = (item) => item.kind === 'weighted' && !!(item.ramp ?? (item.rest >= 150 && !item.group));
+export function warmupLadder(item, w, { prior = null } = {}) {
   if (!rampOn(item) || w == null || w <= 0) return [];
-  if (item.load === 'added') return w >= 5 ? [{ w: 0, reps: 5 }, { w: mround(w * 0.5, 2.5), reps: 3 }] : [{ w: 0, reps: 5 }];
+  if (item.ramp?.after) {
+    const one = mround(w * 0.7, 5);
+    return prior != null && w <= prior ? [] : one > 0 && one < w ? [{ w: one, reps: 5 }] : [];
+  }
+  if (item.load === 'added') { const half = mround(w * 0.5, 5); return [{ w: 0, reps: 5 }, ...(half > 0 && half < w ? [{ w: half, reps: 3 }] : [])]; }
   const bar = 20;
   const out = [];
   const push = (x, reps) => { if (x < w && (!out.length || x > out[out.length - 1].w)) out.push({ w: x, reps }); };
-  if (w < 40) { push(Math.max(bar, mround(w * 0.5, 2.5)), 8); push(mround(w * 0.75, 2.5), 4); return out; }
+  if (w < 40) { push(Math.max(bar, mround(w * 0.5, 5)), 8); push(mround(w * 0.75, 5), 4); return out; }
   push(bar, 10);
   const steps = w >= 80 ? [[0.4, 6], [0.6, 4], [0.75, 3], [0.9, 1]] : [[0.5, 6], [0.7, 4], [0.85, 2]];
-  for (const [p, r] of steps) push(mround(w * p, 2.5), r);
+  for (const [p, r] of steps) push(mround(w * p, 5), r);
   return out;
 }
 

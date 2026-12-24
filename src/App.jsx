@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useStore, APP_VERSION } from './store.jsx';
-import { Icon, Toast, UiCtx, useNow, runBack, DayTag, ErrorBoundary } from './components.jsx';
+import { Icon, Toast, UiCtx, useNow, runBack, DayTag, ErrorBoundary, useWakeLock } from './components.jsx';
 import { login } from './lib/firebase.js';
 import { fmtClock } from './lib/i18n.js';
 import { dayVars } from './lib/color.js';
-import { signal, setLoud } from './lib/sound.js';
+import { signal, setLoud, scheduleRest, keepAudioAwake } from './lib/sound.js';
 import Home, { homeDayId } from './screens/Home.jsx';
 import { useStart } from './screens/Picker.jsx';
 import Picker from './screens/Picker.jsx';
@@ -32,21 +32,64 @@ function Login() {
   );
 }
 
-// Rest-end beeps also when the workout screen is minimized
+// The screen stays on for the whole workout – sets, rest, also when it is minimized.
+// A workout left open and untouched for 45 minutes (longer than any cardio block) lets the phone sleep again.
+const IDLE_MS = 45 * 60e3;
+function WorkoutAwake() {
+  const { active } = useStore();
+  const [awake, setAwake] = useState(true);
+  const touched = useRef(Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const touch = () => { touched.current = Date.now(); setAwake(true); };
+    const check = () => { if (Date.now() - touched.current > IDLE_MS) setAwake(false); };
+    touch();
+    document.addEventListener('pointerdown', touch, { passive: true });
+    const id = setInterval(check, 30000);
+    return () => { document.removeEventListener('pointerdown', touch); clearInterval(id); };
+  }, [active?.id]);
+  useWakeLock(!!active && awake);
+  return null;
+}
+
+// Rest countdown sound + vibration, also when the workout screen is minimized or the phone's screen is off.
+// The end signal fires exactly once per rest – also when another part of the app clears the rest first.
 function RestWatcher() {
   const { active, settings } = useStore();
   useEffect(() => setLoud(settings.loud !== false), [settings.loud]);
-  const now = useNow(250, !!active?.rest);
-  const fired = useRef({});
+  const r = active?.rest;
+  const now = useNow(250, !!r);
+  const endRef = useRef(null);
   useEffect(() => {
-    const r = active?.rest;
     if (!r) return;
-    const left = Math.ceil((r.endsAt - now) / 1000);
-    const key = r.startedAt;
-    const f = fired.current[key] || (fired.current[key] = {});
-    if (left <= 3 && left > 0 && !f[left]) { f[left] = 1; signal('tick', { muted: settings.muted }); }
-    if (left <= 0 && !f.end) { f.end = 1; signal('end', { muted: settings.muted, vib: settings.vib !== false }); }
-  }, [now, active, settings]);
+    const { muted } = settings, vib = settings.vib !== false;
+    let plan = null, ended = false;
+    const line = () => { plan?.cancel(); plan = muted ? null : scheduleRest(r.endsAt); };
+    const end = () => {
+      if (ended || Date.now() < r.endsAt) return;
+      ended = true;
+      const played = plan?.played();
+      if (!played) plan?.cancel();
+      const late = Date.now() - r.endsAt > 60000; // the phone froze the page and woke up much later: buzz only
+      signal('end', { muted: muted || played || late, vib });
+    };
+    const onVis = () => {
+      const hidden = document.visibilityState === 'hidden';
+      keepAudioAwake(hidden && !muted);
+      if (!hidden && Date.now() < r.endsAt) line(); // back on: line the sound up with the clock again
+    };
+    if (Date.now() < r.endsAt) line();
+    endRef.current = end;
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      keepAudioAwake(false);
+      end(); // finished → make sure it was heard
+      if (!ended) plan?.cancel(); // skipped or changed → silent
+      endRef.current = null;
+    };
+  }, [r?.startedAt, r?.endsAt, settings.muted, settings.loud, settings.vib]);
+  useEffect(() => { endRef.current?.(); }, [now]);
   return null;
 }
 
@@ -147,6 +190,7 @@ export default function App() {
     <UiCtx.Provider value={ui}>
       <div className="app">
         <RestWatcher />
+        <WorkoutAwake />
         {!online && <div className="offline">{t('offline')}</div>}
         <ErrorBoundary key={tab} version={APP_VERSION}>
           {tab === 'home' && <Home />}

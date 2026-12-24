@@ -6,8 +6,9 @@ import { normalizeProgram, activeProgramOf } from './lib/programs.js';
 import { PLAN_VERSION } from './data/plan.js';
 import { makeT } from './lib/i18n.js';
 import { deloadWeekState, deloadSuggestion } from './lib/deload.js';
+import { autoFixes, tidyFeedback } from './lib/feedback.js';
 
-export const APP_VERSION = '0.18.0';
+export const APP_VERSION = '0.19.0';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);
@@ -168,6 +169,21 @@ export function StoreProvider({ children }) {
     if (user && !DEMO) setDoc(userDoc(user.uid, 'feedback', id), patch, { merge: true }).catch(() => {});
   }, [user]);
 
+  // notes this version fixed get marked, and fixed notes leave the box after a day (the Sheet keeps them)
+  const [minute, setMinute] = useState(0);
+  useEffect(() => { const id = setInterval(() => setMinute(m => m + 1), 60000); return () => clearInterval(id); }, []);
+  const tidy = useMemo(() => tidyFeedback(feedback, { sheet: !!settings.sheetId }), [feedback, settings.sheetId, minute]);
+  useEffect(() => {
+    if (!loaded || !user) return;
+    for (const x of autoFixes(feedback)) updateFeedback(x.id, { ...x.patch, fixedAt: Date.now() });
+    for (const id of tidy.stamp) updateFeedback(id, { fixedAt: Date.now() });
+    if (tidy.remove.length) {
+      setFeedback(prev => prev.filter(f => !tidy.remove.includes(f.id)));
+      if (!DEMO) for (const id of tidy.remove) deleteDoc(userDoc(user.uid, 'feedback', id)).catch(() => {});
+    }
+  }, [feedback, tidy, loaded, user]);
+  const shownFeedback = useMemo(() => (tidy.hide.size ? feedback.filter(f => !tidy.hide.has(f.id)) : feedback), [feedback, tidy]);
+
   const importData = useCallback(async (data) => {
     if (!user) return 0;
     let n = 0;
@@ -191,7 +207,7 @@ export function StoreProvider({ children }) {
   const endDeloadWeek = useCallback(() => setSettings({ deloadWeek: null }), [setSettings]);
 
   const value = {
-    user, program, sessions, feedback, settings, loaded, online, t, lang: settings.lang, active, toast, picked, setPicked, deloadWeek, deloadSuggest, startDeloadWeek, endDeloadWeek,
+    user, program, sessions, feedback: shownFeedback, settings, loaded, online, t, lang: settings.lang, active, toast, picked, setPicked, deloadWeek, deloadSuggest, startDeloadWeek, endDeloadWeek,
     setSettings, saveSession, deleteSession, saveProgram, resetProgram, addFeedback, updateFeedback, getFeedback, getSettings, importData, showToast, setToast
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

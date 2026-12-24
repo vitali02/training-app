@@ -79,7 +79,7 @@ test('warm-up ladder: bench 57.5 → bar, then ~50/70/85 %', () => {
   assert.deepEqual(warmupLadder(it, 57.5), [{ w: 20, reps: 10 }, { w: 30, reps: 6 }, { w: 40, reps: 4 }, { w: 50, reps: 2 }]);
   assert.deepEqual(warmupLadder({ ...it, group: 'X' }, 60), []);
   assert.deepEqual(warmupLadder({ ...it, ramp: false }, 60), []);
-  assert.deepEqual(warmupLadder({ kind: 'weighted', rest: 0, group: 'B1', ramp: true }, 30), [{ w: 20, reps: 8 }, { w: 22.5, reps: 4 }]);
+  assert.deepEqual(warmupLadder({ kind: 'weighted', rest: 0, group: 'B1', ramp: true }, 30), [{ w: 20, reps: 8 }, { w: 25, reps: 4 }]);
   assert.deepEqual(warmupLadder({ ...it, load: 'added' }, 10), [{ w: 0, reps: 5 }, { w: 5, reps: 3 }]);
   const heavy = warmupLadder(it, 100);
   assert.equal(heavy.length, 5); assert.ok(heavy.every((x, i) => i === 0 || x.w > heavy[i - 1].w)); assert.ok(heavy.at(-1).w < 100);
@@ -109,4 +109,34 @@ test('reps target climbs one rep at a time; a drop is at least one step down', (
   assert.equal(computeTarget(lat, [{ sets: [{ w: 5, reps: 13 }, { w: 5, reps: 13 }, { w: 5, reps: 14 }] }]).reps, 14);
   const low = { sets: [{ w: 3.75, reps: 9 }, { w: 3.75, reps: 8 }, { w: 3.75, reps: 8 }] };
   assert.equal(computeTarget({ ...lat, inc: 1 }, [low, low]).w, 2.75);
+});
+
+test('warm-up weights are round 5 kg steps, always climbing and below the working weight', () => {
+  const it = { kind: 'weighted', rest: 180 };
+  assert.deepEqual(warmupLadder(it, 55).map(x => x.w), [20, 30, 40, 45]);
+  for (let w = 20; w <= 140; w += 1.25) for (const load of [undefined, 'added']) {
+    const l = warmupLadder({ ...it, load }, w);
+    assert.ok(l.every((x, i) => x.w % 5 === 0 && x.w < w && (i === 0 || x.w > l[i - 1].w)), `${w} ${load}: ${JSON.stringify(l)}`);
+  }
+  assert.deepEqual(warmupLadder({ ...it, load: 'added' }, 5), [{ w: 0, reps: 5 }]);
+});
+
+test('Hip Thrust after RDL: no warm-up unless it is heavier, then one set', () => {
+  const ht = items.hipthrust;
+  assert.deepEqual(warmupLadder(ht, 60, { prior: 60 }), []);
+  assert.deepEqual(warmupLadder(ht, 40, { prior: 60 }), []);
+  assert.deepEqual(warmupLadder(ht, 80, { prior: 60 }), [{ w: 55, reps: 5 }]);
+  assert.equal(warmupLadder(ht, 80).length, 1); // RDL was skipped
+});
+
+test('Face Pull (fixed weight): one heavier set does not move the weight', () => {
+  const fp = items.facepull, S = (...ws) => ({ sets: ws.map(w => ({ w, reps: 15, done: true })) });
+  const w = (...h) => computeTarget(fp, h).w;
+  assert.equal(w(S(6.75, 6.75, 8), S(6.75, 6.75, 6.75)), 6.75);
+  assert.equal(w(S(8, 6.75, 6.75)), 6.75);
+  assert.equal(w(S(8, 8), S(6.75, 6.75, 6.75)), 6.75);      // a set is missing
+  assert.equal(w(S(8, 8, 8), S(6.75, 6.75, 6.75)), 8);       // all sets → the new weight
+  assert.equal(w(S(5, 6.75, 6.75, 6.75)), 6.75);             // extra light set first
+  assert.equal(w(S(5, 5, 5), S(6.75, 6.75, 6.75)), 5);       // went lighter on purpose
+  assert.equal(computeTarget(fp, [S(8, 8, 6.75)]).reps, 15);
 });

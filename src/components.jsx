@@ -339,15 +339,27 @@ export function DayTag({ day, size = 46 }) {
 export function useWakeLock(active) {
   useEffect(() => {
     if (!active || typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
-    let lock = null, dead = false;
+    let lock = null, dead = false, asking = false;
     const get = async () => {
-      if (dead || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
-      try { lock = await navigator.wakeLock.request('screen'); if (dead) lock.release().catch(() => {}); } catch { /* battery saver etc. */ }
+      if (dead || asking || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+      asking = true;
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        if (dead) lock.release().catch(() => {});
+        else lock.addEventListener('release', () => { if (!dead) setTimeout(get, 300); }); // the phone took it back → ask again
+      } catch { /* battery saver etc. – tried again below */ }
+      asking = false;
     };
     get();
-    const onVis = () => get();
-    document.addEventListener('visibilitychange', onVis);
-    return () => { dead = true; document.removeEventListener('visibilitychange', onVis); lock?.release().catch(() => {}); };
+    const retry = setInterval(get, 10000);
+    document.addEventListener('visibilitychange', get);
+    document.addEventListener('pointerdown', get, { passive: true });
+    return () => {
+      dead = true; clearInterval(retry);
+      document.removeEventListener('visibilitychange', get);
+      document.removeEventListener('pointerdown', get);
+      lock?.release().catch(() => {});
+    };
   }, [active]);
 }
 

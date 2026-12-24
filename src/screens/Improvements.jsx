@@ -39,7 +39,7 @@ export default function Improvements() {
     const txt = open.map(f => `- [${t('fb_' + f.type)}] ${f.text}${f.ctxText ? ` (${f.ctxText})` : ''}`).join('\n');
     try { await navigator.clipboard.writeText(txt); showToast(t('copied')); } catch { /* ignore */ }
   };
-  const toggle = (f) => updateFeedback(f.id, { status: isOpen(f) ? 'fixed' : 'open', statusDirty: true });
+  const toggle = (f) => updateFeedback(f.id, isOpen(f) ? { status: 'fixed', fixedAt: Date.now(), statusDirty: true } : { status: 'open', fixedAt: null, reopened: true, statusDirty: true });
 
   const Item = ({ f }) => (
     <div className="li" style={{ alignItems: 'flex-start' }}>

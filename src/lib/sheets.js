@@ -55,7 +55,7 @@ export async function syncFeedback(items, settings, { interactive = false } = {}
     const sheetStatus = (hit.r[6] || 'open').trim();
     const note = hit.r[7] || '';
     if (f.statusDirty) {
-      data.push({ range: `${TAB}!G${hit.row}`, values: [[f.status]] });
+      data.push(f.claudeNote ? { range: `${TAB}!G${hit.row}:H${hit.row}`, values: [[f.status, f.claudeNote]] } : { range: `${TAB}!G${hit.row}`, values: [[f.status]] });
       updates.push({ id: f.id, patch: { synced: true, statusDirty: false } });
     } else if (sheetStatus !== (f.status || 'open') || note !== (f.claudeNote || '')) {
       updates.push({ id: f.id, patch: { status: sheetStatus, claudeNote: note, synced: true } });

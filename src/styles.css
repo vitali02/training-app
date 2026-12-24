@@ -279,7 +279,6 @@ button.link::after { content: ''; position: absolute; inset: -12px -8px; } /* th
 .nextcard .tg { font-family: var(--disp); font-stretch: 62.5%; font-size: 19px; font-weight: 700; color: var(--day); line-height: 1.15; }
 
 /* superset: on the slab, two halves of one block; the current one is black */
-.superhead { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
 .supertabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; border-radius: 14px; overflow: hidden; }
 .supertabs button { min-height: 50px; background: rgb(0 0 0 / .12); padding: 7px 11px; display: flex; flex-direction: column; justify-content: center; text-align: start; min-width: 0; overflow: hidden; color: var(--ink); }
 .supertabs button.on { background: var(--ink); color: var(--day); }

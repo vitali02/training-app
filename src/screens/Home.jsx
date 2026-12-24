@@ -111,7 +111,9 @@ function Preview({ day, picked, deloadAuto }) {
               } else {
                 const tg = ['weighted', 'reps', 'time'].includes(it.kind) ? computeTarget(it, itemHistory(it.id, sessions), { deload: !!deloadAuto }) : null;
                 right = tg ? targetText(it, tg, t).replace(' kg', '') : null; // only clean targets on the side
-                warm = warmupLadder(it, tg?.w).length > 0;
+                const first = it.ramp?.after && allItems(day).find(x => x.id === it.ramp.after);
+                const prior = first ? computeTarget(first, itemHistory(first.id, sessions), { deload: !!deloadAuto }).w : null;
+                warm = warmupLadder(it, tg?.w, { prior }).length > 0;
               }
             }
             return (

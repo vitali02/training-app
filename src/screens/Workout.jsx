@@ -4,7 +4,7 @@ import { MUSCLE_NAMES } from '../data/muscles.js';
 
 const SwapCtx = createContext(null);
 import { useStore } from '../store.jsx';
-import { Icon, Sheet, Stepper, PlateRing, useNow, useUi, useBack, useSwipe, MuscleMap, useWakeLock, useThemeColor, Rx } from '../components.jsx';
+import { Icon, Sheet, Stepper, PlateRing, useNow, useUi, useBack, useSwipe, MuscleMap, useThemeColor, Rx } from '../components.jsx';
 import { musclesOf } from '../data/muscles.js';
 import { ladderOf } from '../data/skills.js';
 import { isHandstand, HANDSTAND_RULES } from '../data/handstand.js';
@@ -17,7 +17,7 @@ import { stepsOf } from '../lib/seed.js';
 import { fmtW, warmupLadder, itemHistory } from '../lib/targets.js';
 import {
   effItem, entryOf, finishSet, completeWarm, finishRamp, restFactor, skipRamp, completeItem, asPlanned, skipStep, goTo, itemDone, stepDone, targetSets,
-  anyLogged, setDeload, editSet
+  anyLogged, setDeload, editSet, priorWeight
 } from '../lib/session.js';
 import { sessionDay } from '../lib/session.js';
 import { signal } from '../lib/sound.js';
@@ -49,7 +49,6 @@ export function setText(item, s) {
 function useSideTimer(dur, side, onEnd) {
   const store = useStore();
   const [st, setSt] = useState(null); // { phase: 'prep' | 'run' | 'wait', side: 1 | 2, at }
-  useWakeLock(st != null);
   const now = useNow(200, st != null && st.phase !== 'wait');
   const left = !st ? 0 : st.phase === 'prep' ? PREP_MS / 1000 - (now - st.at) / 1000 : st.phase === 'run' ? dur - (now - st.at) / 1000 : 0;
   const ticked = useRef(null);
@@ -228,8 +227,7 @@ export default function Workout({ onMinimize, onFinish }) {
         ) : <>
         {step.items.length > 1 && (
           <div className="slab exslab">
-            <div className="superhead">{t('superset')}: {t('supersetHint', { n: step.items.length })}</div>
-            <div className="supertabs">
+            <div className="supertabs" role="group" aria-label={t('superset')}>
               {step.items.map((raw, j) => {
                 const it = effItem(raw, session);
                 const n = (entryOf(session, it.id).sets || []).filter(x => x.done).length;
@@ -432,7 +430,6 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
   const [hold, setHold] = useState(null); // hold timer start (time items)
   const [side1, setSide1] = useState(null); // per-side holds: seconds of the first side
   const sideTimer = useSideTimer(sec, true, () => { vibrate(30); update(s => finishSet(s, day, item, { sec })); });
-  useWakeLock(hold != null);
   const [review, setReview] = useState(false); // after stopping a hold: correct the seconds, then finish
   const now = useNow(200, hold != null);
   const store = useStore();
@@ -481,7 +478,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
   };
 
   // warm-up ladder before the first working set
-  const ladder = item.kind === 'weighted' && doneSets.length === 0 && !e.rampSkip ? warmupLadder(item, tg?.w) : [];
+  const ladder = item.kind === 'weighted' && doneSets.length === 0 && !e.rampSkip ? warmupLadder(item, tg?.w, { prior: priorWeight(item, session) }) : [];
   const ramp = e.ramp || [];
   const warmIdx = ladder.length && ramp.length < ladder.length ? ramp.length : -1;
   const warming = warmIdx >= 0;
@@ -512,7 +509,6 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
         <div className="bigcard" style={{ alignItems: 'stretch' }}>
           <div className="lbl" style={{ textAlign: 'center' }}>{t('warmStep', { i: warmIdx + 1, n: ladder.length })}</div>
           <div className="count" style={{ fontSize: 88, lineHeight: 1 }}><bdi dir="ltr">{wtxt(ladder[warmIdx])}</bdi></div>
-          <div className="lbl" style={{ textAlign: 'center' }}>{t('warmNote')}</div>
           <button className="btn big" onClick={doWarm}>
             <span>{t('warmDone')}</span>
             {warmIdx === ladder.length - 1 && <span className="sub nw">{t('restFor', { t: fmtClock(75) })}</span>}
@@ -682,7 +678,6 @@ function WarmPanel({ step, session, t, lang, onInfo, onDone }) {
     <>
       <div className="slab exslab">
         <h1 className="exname">{tx(step.block.title, lang)}</h1>
-        <span className="slabnote">{t('warmHint')}</span>
       </div>
       <div className="warmlist">
         {items.map((it, i) => (
@@ -737,11 +732,10 @@ function RestView({ session, item, tg, t, settings, setSettings, onHide, onDone,
   const doneN = (e.sets || []).filter(x => x.done).length;
   const lastSet = (e.sets || []).filter(x => x.done).slice(-1)[0];
   const itemFinished = itemDone(item, session);
-  const ladder = doneN === 0 && !e.rampSkip ? warmupLadder(item, tg?.w) : [];
+  const ladder = doneN === 0 && !e.rampSkip ? warmupLadder(item, tg?.w, { prior: priorWeight(item, session) }) : [];
   const ramp = e.ramp || [];
   const nextWarm = ladder[ramp.length] || null;
   const [closing, setClosing] = useState(null);
-  useWakeLock(true); // rest timer on screen
   useThemeColor(null);
   const close = (fn, dir = 'down') => () => { if (closing) return; setClosing(dir); setTimeout(fn, 240); };
   onHide = close(onHide); onNextExercise = close(onNextExercise);
@@ -783,7 +777,6 @@ function RestView({ session, item, tg, t, settings, setSettings, onHide, onDone,
         {over ? <button className="btn big" onClick={onDone}>{t('goNow')}</button>
           : <button className="link" style={{ alignSelf: 'center' }} onClick={onNextExercise}>{t('finishedExercise')}</button>}
         {settings.muted && <div className="lbl" style={{ textAlign: 'center' }}>{t('muted')}, {t('vibrateNote')}</div>}
-        <div className="lbl" style={{ textAlign: 'center', marginTop: 'auto' }}>{t('restSwipeHint')}</div>
       </div>
     </div>
   );
