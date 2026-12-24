@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { trackRest, breakdown, cutsToGoal, timeRows, TIMES_HEADER } from '../src/lib/timing.js';
+import { trackRest, breakdown, cutsToGoal, timeRows, hasTimes, TIMES_HEADER } from '../src/lib/timing.js';
 import { newSession, finishSet, completeWarm, asPlanned, completeItem, sessionDay, effItem, finishRamp } from '../src/lib/session.js';
 import { DAYS } from '../src/data/plan.js';
 import { stepsOf, seedProgram, sheetSessions } from '../src/lib/seed.js';
@@ -85,9 +85,21 @@ test('cuts: nothing within the hour; over it, enough ideas to get close, biggest
   assert.ok(c.cuts.every(x => x.sec >= 45)); assert.equal(c.cuts[0].k, 'move');
 });
 
-test('old workouts without timing show nothing; sheet rows match the header', () => {
+test('workouts from before v0.20: rests are estimated close to the real ones', () => {
+  for (const id of ['A', 'B', 'D', 'E']) for (const restUsed of [1, 0.6]) {
+    const { s } = train(id, { restUsed });
+    const real = breakdown(s, program), est = breakdown({ ...s, timed: undefined, rests: undefined, endedAt: s.endedAt + 7200e3 }, program);
+    assert.equal(est.est, true);
+    near(est.warm + est.work + est.rest + est.move + est.pause, est.total, 1, id + ' total');
+    assert.ok(est.pause < 301, 'the summary left open is not training time');
+    if (restUsed === 1) near(est.rest, real.rest, real.rest * 0.05, id + ' rests');
+  }
+  assert.equal(breakdown(sheetSessions()[0], program), null);
+  assert.equal(hasTimes(sheetSessions()[0]), false); assert.equal(hasTimes(train('A').s), true);
+});
+
+test('sheet rows match the header', () => {
   const { s } = train('B');
-  assert.equal(breakdown({ ...s, timed: undefined }, program), null);
   const rows = timeRows(s, program, '2026-12-24');
   assert.ok(rows.length > 5 && rows.every(r => r.length === TIMES_HEADER.length && r.every(v => v != null && !Number.isNaN(v))));
   assert.equal(rows.at(-1)[3], 'TOTAL');

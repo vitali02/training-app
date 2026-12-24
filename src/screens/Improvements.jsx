@@ -3,7 +3,7 @@ import { useStore } from '../store.jsx';
 import { Icon, useUi } from '../components.jsx';
 import { syncFeedback, syncLogs } from '../lib/sheets.js';
 import { log, logEntries, logRow, stamp } from '../lib/log.js';
-import { timeRows, TIMES_HEADER } from '../lib/timing.js';
+import { timeRows, hasTimes, TIMES_HEADER } from '../lib/timing.js';
 
 let syncing = false;
 export function useSync() {
@@ -44,9 +44,9 @@ export default function Improvements() {
     const txt = open.map(f => `- [${t('fb_' + f.type)}] ${f.text}${f.ctxText ? ` (${f.ctxText})` : ''}`).join('\n');
     try { await navigator.clipboard.writeText(txt); showToast(t('copied')); } catch { /* ignore */ }
   };
-  // the log as text, for pasting in the chat when no Sheet is connected: times of the last 4 workouts + the last 300 events
+  // the log as text, for pasting in the chat when no Sheet is connected: times of the last 8 workouts + the last 300 events
   const copyLog = async () => {
-    const times = sessions.filter(s => s.timed && s.status === 'done').sort((a, b) => b.startedAt - a.startedAt).slice(0, 4).reverse()
+    const times = sessions.filter(hasTimes).sort((a, b) => b.startedAt - a.startedAt).slice(0, 8).reverse()
       .flatMap(s => timeRows(s, program, stamp(s.startedAt).slice(0, 16)));
     const ev = logEntries().slice(-300);
     if (!times.length && !ev.length) { showToast(t('logEmpty')); return; }
@@ -94,7 +94,12 @@ export default function Improvements() {
         <button className="btn ghost" onClick={copy} disabled={!open.length}>{t('copyOpen')}</button>
       </div>
       <button className="btn ghost" onClick={copyLog}>{t('copyLog')}</button>
-      {settings.sheetUrl && <a className="link" href={settings.sheetUrl} target="_blank" rel="noreferrer">{t('openSheet')} ↗</a>}
+      {settings.sheetUrl && (
+        <div className="row between" style={{ minHeight: 44 }}>
+          <a className="link" href={settings.sheetUrl} target="_blank" rel="noreferrer">{t('openSheet')} ↗</a>
+          <button className="link" onClick={async () => { try { await navigator.clipboard.writeText(settings.sheetUrl); showToast(t('copied')); } catch { /* ignore */ } }}>{t('copySheetLink')}</button>
+        </div>
+      )}
     </div>
   );
 }

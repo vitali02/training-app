@@ -20,7 +20,7 @@ export default function TimeCard({ session }) {
     <div className="sec">
       <div className="row between" style={{ alignItems: 'baseline' }}>
         <h2>{t('timeTitle')}</h2>
-        <span className="dig nw" style={{ fontSize: 27, fontWeight: 800, lineHeight: 1 }}><Rx text={t('minutes', { n: mins(b.total) })} /></span>
+        <span className="dig nw" style={{ fontSize: 27, fontWeight: 800, lineHeight: 1 }}>{b.est ? '≈ ' : ''}<Rx text={t('minutes', { n: mins(b.total) })} /></span>
       </div>
       <div className="timebar" role="img" aria-label={parts.map(([k, v]) => `${t('tm_' + k)} ${mins(v)}`).join(', ')}>
         <div className="segsbar">{parts.map(([k, v, , c]) => <i key={k} style={{ width: `${(v / scale) * 100}%`, background: c }} />)}</div>

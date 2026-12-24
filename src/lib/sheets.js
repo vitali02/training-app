@@ -2,7 +2,7 @@
 // Columns: ID | Date | Type | Text | Context | Version | Status | Claude note
 // Claude writes Status ("fixed" / "planned" / "wontfix") and a note; the app pulls them back.
 import { sheetsToken, clearSheetsToken } from './firebase.js';
-import { TIMES_HEADER, timeRows } from './timing.js';
+import { TIMES_HEADER, timeRows, hasTimes } from './timing.js';
 import { LOG_HEADER, logRow, pendingLog, markUploaded, stamp } from './log.js';
 
 const API = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -95,7 +95,7 @@ export async function syncLogs(sheetId, sessions, program) {
   const tabs = await ensureTabs(token, sheetId, { [TIMES_TAB]: TIMES_HEADER, [LOG_TAB]: LOG_HEADER });
   // finished workouts that are not in the Sheet yet
   const ids = new Set(((await call(token, `${API}/${sheetId}/values/${rng(TIMES_TAB, 'A2:A')}`)).values || []).map(r => r[0]));
-  const rows = sessions.filter(s => s.status === 'done' && s.timed && !ids.has(s.id)).sort((a, b) => a.startedAt - b.startedAt).flatMap(s => timeRows(s, program, stamp(s.startedAt).slice(0, 16)));
+  const rows = sessions.filter(s => hasTimes(s) && !ids.has(s.id)).sort((a, b) => a.startedAt - b.startedAt).flatMap(s => timeRows(s, program, stamp(s.startedAt).slice(0, 16)));
   if (rows.length) await append(token, sheetId, TIMES_TAB, rows);
   // new log entries, in portions
   const pend = pendingLog();

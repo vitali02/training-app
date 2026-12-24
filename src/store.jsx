@@ -9,7 +9,7 @@ import { deloadWeekState, deloadSuggestion } from './lib/deload.js';
 import { autoFixes, tidyFeedback } from './lib/feedback.js';
 import { trackRest } from './lib/timing.js';
 
-export const APP_VERSION = '0.20.0';
+export const APP_VERSION = '0.20.1';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);

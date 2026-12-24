@@ -10,7 +10,6 @@ import { sessionDay } from '../lib/session.js';
 import { computeTarget, itemHistory, hitTarget, findPR, doneSets } from '../lib/targets.js';
 import { targetText, setText } from './Workout.jsx';
 import { sessionScore } from '../lib/motivation.js';
-import { hasSheetsToken } from '../lib/firebase.js';
 import { log } from '../lib/log.js';
 import TimeCard from './TimeCard.jsx';
 import { useSync } from './Improvements.jsx';
@@ -66,7 +65,8 @@ export default function Summary({ sessionId, onClose }) {
     saveSession({ ...session, status: 'done', endedAt: session.endedAt || Date.now(), durationSec: Math.round(dur), rest: null, rating, note, score: sc.score });
     log('workout-end', `${session.dayId} ${Math.round(dur / 60)} min, score ${sc.score}`);
     onClose();
-    if (isActive && settings.sheetId && hasSheetsToken()) setTimeout(() => sync({ interactive: false, quiet: true }), 800); // never opens a Google window here
+    // the logs go to the Sheet with every finished workout (right after the tap, so Google may refresh its sign-in)
+    if (isActive && settings.sheetId) setTimeout(() => sync({ interactive: false, quiet: true }), 100);
   };
   const back = () => { saveSession({ ...session, cursor: { ...session.cursor, finished: false } }); onClose(); };
   backRef.fn = isActive ? back : onClose;

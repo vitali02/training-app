@@ -62,7 +62,6 @@ export async function sheetsToken(forcePrompt = false) {
   try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: cred.accessToken, exp: Date.now() + 50 * 60e3 })); } catch { /* ignore */ }
   return cred.accessToken;
 }
-export const hasSheetsToken = () => { try { return (JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null')?.exp || 0) > Date.now(); } catch { return false; } };
 export const clearSheetsToken = () => { try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ } };
 
 // Firestore paths: users/{uid}/...
