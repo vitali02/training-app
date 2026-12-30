@@ -1,7 +1,7 @@
 // Seed program, taken from the Google Sheet "תוכנית אימונים – כוח · שליטה · כושר".
 // Bump PLAN_VERSION when this file changes so the stored program is refreshed
 // (only if the user has not edited the program in the app).
-export const PLAN_VERSION = 12;
+export const PLAN_VERSION = 13;
 
 // Things to bring from home (shown as a reminder on the Home screen)
 export const BRING = ['band', 'jumprope', 'foamroller', 'abwheel'];
@@ -36,7 +36,6 @@ export const DAYS = [
       ]),
       B('עמידת ידיים', 'Handstand', 12, [
         T('hs_wall', 'Wall Handstand Hold', 3, 20, 30, 60, { cap: 45, note: { he: 'גב לקיר', en: 'back to the wall' } }),
-        W('machine_shoulder', 'Machine Shoulder Press (neutral)', 3, 8, 12, 2.5, 90, { equip: ['machine'] })
       ]),
       B('כוח + סופר-סטים', 'Strength + supersets', 28, [
         W('bench', 'Bench Press', 3, 5, 6, 2.5, 180, { equip: ['barbell', 'bench'] }),

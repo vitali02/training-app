@@ -79,6 +79,13 @@ export function mergeSeedFields(p, days = DAYS) {
   // v11: Hip Thrust comes after RDL + lunges → no full warm-up ladder any more
   if ((p.version || 0) < 11) for (const d of out.days) for (const b of d.blocks) for (const it of b.items) if (it.id === 'hipthrust' && it.ramp === true) it.ramp = { after: 'rdl' };
   if ((p.version || 0) < 12) migrate12(out);
+  // v13: too much shoulder work on push day → the landmine press stays as its only shoulder press
+  // (before v12 the slot held pike push-ups or Overhead Press)
+  const pressIds = (p.version || 0) < 12 ? ['machine_shoulder', 'ohp', 'pike_pu', 'pike_pu_elev'] : ['machine_shoulder'];
+  if ((p.version || 0) < 13) for (const d of out.days) if (d.id === 'A') {
+    for (const b of d.blocks) b.items = b.items.filter(it => !pressIds.includes(it.id) || it.group);
+    d.blocks = d.blocks.filter(b => b.items.length);
+  }
   out.version = PLAN_VERSION;
   return out;
 }
@@ -107,19 +114,11 @@ function migrate8(p) {
   }
 }
 
-// v12 (30 Dec 2026): sore wrist → no pike push-ups, a neutral-grip machine press instead (also where he had put Overhead Press);
-// Turkish Get-up gets a weight (12 kg kettlebell)
+// v12 (30 Dec 2026): Turkish Get-up gets a weight (12 kg kettlebell)
 function migrate12(p) {
-  const all = DAYS.flatMap(d => d.blocks.flatMap(b => b.items));
-  const press = all.find(i => i.id === 'machine_shoulder'), tgu = all.find(i => i.id === 'tgu');
-  for (const d of p.days) {
-    const has = d.blocks.some(b => b.items.some(i => i.id === 'machine_shoulder'));
-    for (const b of d.blocks) b.items = b.items.map(it => {
-      if (d.id === 'A' && !has && !it.group && ['ohp', 'pike_pu', 'pike_pu_elev'].includes(it.id)) return { ...press, sets: it.sets || press.sets };
-      if (it.id === 'tgu' && it.kind === 'plain') return { ...tgu, sets: it.sets || tgu.sets, rest: it.rest ?? tgu.rest };
-      return it;
-    });
-  }
+  const tgu = DAYS.flatMap(d => d.blocks.flatMap(b => b.items)).find(i => i.id === 'tgu');
+  for (const d of p.days) for (const b of d.blocks) b.items = b.items.map(it => (it.id === 'tgu' && it.kind === 'plain'
+    ? { ...tgu, sets: it.sets || tgu.sets, rest: it.rest ?? tgu.rest } : it));
 }
 
 export const bringOf = (day) => [...new Set(allItems(day).flatMap(i => i.bring || []))];

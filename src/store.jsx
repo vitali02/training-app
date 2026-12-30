@@ -12,7 +12,7 @@ import { repairSession } from './data/repairs.js';
 import { sessionScore } from './lib/motivation.js';
 import { sessionDay } from './lib/session.js';
 
-export const APP_VERSION = '0.21.0';
+export const APP_VERSION = '0.21.1';
 // Local demo mode for development screenshots only (never in the production build)
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
 const Ctx = createContext(null);

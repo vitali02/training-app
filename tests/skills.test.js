@@ -50,7 +50,7 @@ test('v8 migration: handstand hold ladder, dips swap, shorter handstand rests', 
   const all = p.days.flatMap(d => d.blocks.flatMap(b => b.items));
   const by = (id) => all.find(i => i.id === id);
   assert.equal(by('hs_wall').sets, 4); assert.equal(by('hs_wall').rest, 60); assert.equal(by('hs_wall').cap, 45);
-  assert.equal(by('pike_pu'), undefined); assert.equal(by('machine_shoulder').rest, 90); // v12: sore wrist
+  assert.equal(by('pike_pu'), undefined); assert.equal(by('machine_shoulder'), undefined); // v13: one shoulder press on push day
   assert.equal(by('kickups').rest, 60);
   assert.equal(by('db_neutral').group, 'A2'); assert.equal(by('db_neutral').load, undefined); assert.equal(by('dips'), undefined);
   assert.equal(by('a_wallslide').rest, 0); assert.equal(by('a_wrist').dur, 120);

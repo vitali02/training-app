@@ -29,16 +29,17 @@ test('an exercise closed midway opens again when he comes back, and closes again
   assert.equal(entryOf(more, a.id).sets.length, 2); assert.ok(!entryOf(more, a.id).done);
 });
 
-test('v12: overhead press / pike push-up → machine shoulder press, once; get-up gets a weight', () => {
-  const mk = (id) => ({ version: 11, days: [{ id: 'A', blocks: [{ items: [{ id, kind: 'weighted', sets: 3, rest: 60, lo: 5, hi: 8 }] }] },
+test('v13: overhead press / pike / machine shoulder press leave push day, once; get-up gets a weight', () => {
+  const mk = (id, version = 11) => ({ version, days: [{ id: 'A', blocks: [
+    { items: [{ id: 'hs_wall', kind: 'time', sets: 3 }, { id, kind: 'weighted', sets: 3, rest: 60, lo: 5, hi: 8 }] },
+    { items: [{ id: 'landmine', kind: 'weighted', sets: 3, group: 'A1', tag: '1a' }] }] },
     { id: 'D', blocks: [{ items: [{ id: 'tgu', kind: 'plain', sets: 2, rest: 45, rx: { he: 'x', en: 'x' } }] }] }] });
-  for (const id of ['ohp', 'pike_pu']) {
-    const p = mergeSeedFields(mk(id)); const it = p.days[0].blocks[0].items[0], tgu = p.days[1].blocks[0].items[0];
-    assert.equal(it.id, 'machine_shoulder'); assert.deepEqual([it.sets, it.lo, it.hi, it.rest], [3, 8, 12, 90]);
-    assert.equal(tgu.kind, 'weighted'); assert.equal(tgu.rx, undefined);
-  }
-  const later = mk('ohp'); later.version = 12;
-  assert.equal(mergeSeedFields(later).days[0].blocks[0].items[0].id, 'ohp'); // his own later choice stays
+  const ids = (p) => p.days[0].blocks.flatMap(b => b.items.map(i => i.id));
+  for (const [id, v] of [['ohp', 11], ['pike_pu', 11], ['machine_shoulder', 12]]) assert.deepEqual(ids(mergeSeedFields(mk(id, v))), ['hs_wall', 'landmine']);
+  const tgu = mergeSeedFields(mk('ohp')).days[1].blocks[0].items[0];
+  assert.equal(tgu.kind, 'weighted'); assert.equal(tgu.rx, undefined);
+  assert.deepEqual(ids(mergeSeedFields(mk('machine_shoulder', 13))), ['hs_wall', 'machine_shoulder', 'landmine']); // his own later choice stays
+  assert.ok(!allItems(dayA).some(i => i.id === 'machine_shoulder'));
 });
 
 test('Turkish Get-up: 12 kg × 1 to start, also after old sessions without a weight, and it never climbs by itself', () => {
