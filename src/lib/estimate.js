@@ -13,7 +13,7 @@ function itemSeconds(it) {
     case 'weighted':
     case 'reps': {
       const reps = ((it.lo || 8) + (it.hi || it.lo || 8)) / 2;
-      return sets * (SETUP + reps * PER_REP * sides) + rest;
+      return sets * (SETUP + reps * (it.repSec || PER_REP) * sides) + rest;
     }
     case 'time':
       return sets * (SETUP + (it.hi || 30) * sides) + rest;

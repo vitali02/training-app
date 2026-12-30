@@ -6,7 +6,7 @@ import { computeTarget, itemHistory, isAccessory, mround } from './targets.js';
 import { e1rm } from './stats.js';
 import { allItems } from './seed.js';
 
-const FIELDS = ['name', 'kind', 'lo', 'hi', 'inc', 'load', 'equip', 'note', 'rx', 'dur', 'side', 'climb', 'cap', 'best', 'accessory', 'bring'];
+const FIELDS = ['hold', 'start', 'repSec', 'name', 'kind', 'lo', 'hi', 'inc', 'load', 'equip', 'note', 'rx', 'dur', 'side', 'climb', 'cap', 'best', 'accessory', 'bring'];
 const pick = (o) => Object.fromEntries(FIELDS.map(k => [k, o[k]]));
 const STRENGTH = ['weighted', 'reps', 'time'];
 
@@ -20,17 +20,20 @@ function similarity(a, b) {
   return s;
 }
 
+// Dips left the plan because of his wrist, but he wants them offered (first) wherever a chest press or fly stands
+const OFFER = Object.fromEntries(['pec_deck', 'db_neutral', 'machine_chest', 'db_bench', 'incline_db', 'cable_fly', 'pushups'].map(k => [k, ['dips']]));
 export function swapOptions(item, day, program, equip, max = 6) {
   const m = musclesOf(item);
   if (!m) return [];
   const inDay = new Set(allItems(day).map(i => i.id));
   const have = equip ? new Set(equip) : null;
   const strength = STRENGTH.includes(item.kind);
+  const offer = OFFER[item.swapId || item.id] || [];
   return buildLibrary(program.days)
     .filter(c => c.id !== item.id && c.id !== item.swapId && !inDay.has(c.id))
     .filter(c => (strength ? STRENGTH.includes(c.kind) : c.kind === item.kind))
     .filter(c => !have || !c.equip || c.equip.every(e => have.has(e)))
-    .map(c => ({ c, s: similarity(m, musclesOf(c)) + (c.kind === item.kind ? 1 : 0) }))
+    .map(c => ({ c, s: similarity(m, musclesOf(c)) + (c.kind === item.kind ? 1 : 0) + (offer.includes(c.id) ? 100 : 0) }))
     .filter(x => x.s >= 3)
     .sort((a, b) => b.s - a.s)
     .slice(0, max)

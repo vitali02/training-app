@@ -1,7 +1,7 @@
 // Seed program, taken from the Google Sheet "תוכנית אימונים – כוח · שליטה · כושר".
 // Bump PLAN_VERSION when this file changes so the stored program is refreshed
 // (only if the user has not edited the program in the app).
-export const PLAN_VERSION = 11;
+export const PLAN_VERSION = 12;
 
 // Things to bring from home (shown as a reminder on the Home screen)
 export const BRING = ['band', 'jumprope', 'foamroller', 'abwheel'];
@@ -36,7 +36,7 @@ export const DAYS = [
       ]),
       B('עמידת ידיים', 'Handstand', 12, [
         T('hs_wall', 'Wall Handstand Hold', 3, 20, 30, 60, { cap: 45, note: { he: 'גב לקיר', en: 'back to the wall' } }),
-        R('pike_pu', 'Pike Push-up', 3, 5, 8, 60, { climb: true, note: { he: 'על פרלטס / ידיות / אגרופים – שורש ישר', en: 'on parallettes / handles / fists – straight wrist' } })
+        W('machine_shoulder', 'Machine Shoulder Press (neutral)', 3, 8, 12, 2.5, 90, { equip: ['machine'] })
       ]),
       B('כוח + סופר-סטים', 'Strength + supersets', 28, [
         W('bench', 'Bench Press', 3, 5, 6, 2.5, 180, { equip: ['barbell', 'bench'] }),
@@ -125,7 +125,7 @@ export const DAYS = [
         W('hammer', 'Hammer Curl', 2, 10, 12, 2, 60, { group: 'D2', tag: '2b', equip: ['dumbbells'] })
       ]),
       B('שליטה גופנית', 'Body control', 10, [
-        P('tgu', 'Turkish Get-up', '2 × 1 לכל צד', '2 × 1 / side', { sets: 2, rest: 45, cue: 'tgu', equip: ['kettlebell'] }),
+        W('tgu', 'Turkish Get-up', 2, 1, 1, 2, 45, { side: true, hold: true, start: 12, repSec: 35, cue: 'tgu', equip: ['kettlebell'] }),
         T('lsit', 'L-Sit', 3, 10, 15, 60, { cap: 30, note: { he: 'מקבילים', en: 'parallel bars' } }),
         P('bear_crawl', 'Bear Crawl in place', '2 × 30 שנ׳', '2 × 30 s', { sets: 2, dur: 30, rest: 45, cue: 'bear_crawl', note: { he: '4 קדימה + 4 אחורה', en: '4 forward + 4 back' } })
       ]),

@@ -217,7 +217,7 @@ export function BigPlate({ value, unit, dx = 0, turn = 0, rtl }) {
   );
 }
 
-export function Toast({ toast, onDone }) {
+export function Toast({ toast, onDone, low }) {
   const timer = useRef();
   useEffect(() => {
     if (!toast) return;
@@ -227,7 +227,7 @@ export function Toast({ toast, onDone }) {
   }, [toast, onDone]);
   if (!toast) return null;
   return (
-    <div className="toast" role="status">
+    <div className={'toast' + (low ? ' low' : '')} role="status">
       <span className="grow">{toast.text}</span>
       {toast.action && <button onClick={() => { toast.action.fn(); onDone(); }}>{toast.action.label}</button>}
     </div>

@@ -70,6 +70,9 @@ export function computeTarget(item, history, opts = {}) {
   const base = { sets, lo: item.lo, hi: item.hi };
 
   if (item.kind === 'weighted') {
+    // a known starting weight (item.start): used until a session with a weight exists
+    if (item.start != null) history = history.filter(h => h.sets.some(s => s.w != null));
+    if (!history.length && item.start != null) return { ...base, w: item.start, reps: item.lo, dir: 'hold' };
     if (!history.length) return { ...base, w: null, reps: item.lo, dir: 'first' };
     const cur = history[0].sets;
     const w = workWeight(cur) ?? 0;

@@ -160,7 +160,13 @@ export default function Workout({ onMinimize, onFinish }) {
   const steps = useMemo(() => stepsOf(day), [day]);
   const [sheet, setSheet] = useState(null); // 'exit' | 'overview' | {edit}
   const [restHidden, setRestHidden] = useState(false);
-  const update = (fn) => saveSession(fn(session));
+  const update = (fn) => { store.setToast(x => (x?.action ? null : x)); saveSession(fn(session)); }; // an old "undo" must not wipe newer sets
+  // closes an exercise in one tap → can be taken back for a few seconds
+  const leave = (fn) => {
+    const before = session, after = fn(session);
+    update(() => after);
+    if (!after.cursor.finished) store.showToast(t('exClosed'), { label: t('undo'), fn: () => saveSession(before) });
+  };
   useBack(() => { if (session.rest && !restHidden) setRestHidden(true); else onMinimize(); });
 
   const ci = Math.min(session.cursor.step, steps.length - 1);
@@ -246,12 +252,12 @@ export default function Workout({ onMinimize, onFinish }) {
         )}
 
         <SwapCtx.Provider value={() => setSheet({ swap: step.items[sub] })}>
-        <ItemPanel key={item.id + ':' + ci + ':' + item.name} item={item} tg={tg} step={step} session={session} day={day} update={update} t={t} lang={lang}
+        <ItemPanel key={item.id + ':' + ci + ':' + item.name} item={item} tg={tg} step={step} session={session} day={day} update={update} leave={leave} t={t} lang={lang}
           onEdit={(idx) => setSheet({ edit: idx, item })} onInfo={() => ui.open('info', { itemId: item.swapId || step.items[sub].id, dayId: day.id, item })} sessions={sessions} />
         </SwapCtx.Provider>
         </>}
 
-        {nextStep && <NextCard step={nextStep} session={session} t={t} onNext={() => update(s => skipStep(s, day))} />}
+        {nextStep && <NextCard step={nextStep} session={session} t={t} onNext={() => leave(s => skipStep(s, day))} />}
         {sessions.filter(x => x.status === 'done' && x.source !== 'sheet').length < 3 && <div className="lbl" style={{ textAlign: 'center' }}>{t('exSwipeHint')}</div>}
         {!nextStep && (
           <button className="btn ghost" onClick={() => update(s => ({ ...skipStep(s, day), cursor: { ...s.cursor, finished: true } }))}>{t('finish')} ›</button>
@@ -262,7 +268,7 @@ export default function Workout({ onMinimize, onFinish }) {
       {restOn && <RestView dayColor={day.color} session={session} item={item} tg={tg} t={t} settings={settings} setSettings={setSettings}
         onHide={() => setRestHidden(true)} onDone={() => update(s => ({ ...s, rest: null }))}
         onAdjust={(d) => update(s => ({ ...s, rest: { ...s.rest, endsAt: Math.max(Date.now(), s.rest.endsAt + d * 1000), total: Math.max(1, s.rest.total + d) } }))}
-        onNextExercise={() => update(s => skipStep({ ...s, rest: null }, day))}
+        onNextExercise={() => leave(s => skipStep({ ...s, rest: null }, day))}
         onFeedback={() => ui.open('feedback', { ...fbCtx, screen: 'rest' })} />}
       {session.rest && restHidden && (
         <button className="minibar" style={{ bottom: 'calc(16px + var(--safe-b))' }} onClick={() => setRestHidden(false)}>
@@ -408,17 +414,17 @@ function SwapSheet({ raw, item, session, day, sessions, update, t, lang, onClose
   );
 }
 
-function Unavailable({ item, step, session, day, update, t, lang, onInfo, tg }) {
+function Unavailable({ item, step, session, day, leave, t, lang, onInfo, tg }) {
   return (
     <>
       <Header item={item} step={step} tg={null} t={t} lang={lang} onInfo={onInfo} session={session} />
       <div className="card"><span style={{ fontWeight: 700, fontSize: 18 }}>{item.wristSkip ? t('wristSkip') : t('noEquip')}</span></div>
-      <button className="btn ghost" onClick={() => update(s => skipStep(s, day))}>{t('nextEx')}</button>
+      <button className="btn ghost" onClick={() => leave(s => skipStep(s, day))}>{t('nextEx')}</button>
     </>
   );
 }
 
-function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, onInfo, sessions }) {
+function StrengthPanel({ item, tg, step, session, day, update, leave, t, lang, onEdit, onInfo, sessions }) {
   const e = entryOf(session, item.id);
   const doneSets = (e.sets || []).filter(x => x.done);
   const lastThis = doneSets[doneSets.length - 1];
@@ -568,8 +574,8 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
       )}
 
       <div className="grid2">
-        <button className="btn ghost" onClick={() => update(s => asPlanned(s, day))} disabled={done && stepDone(step, session)}>{t('asPlanned')}</button>
-        <button className="btn ghost" onClick={() => update(s => skipStep(s, day))}>{t('nextEx')}</button>
+        <button className="btn ghost" onClick={() => leave(s => asPlanned(s, day))} disabled={done && stepDone(step, session)}>{t('asPlanned')}</button>
+        <button className="btn ghost" onClick={() => leave(s => skipStep(s, day))}>{t('nextEx')}</button>
       </div>
 
       {tg?.dir === 'first' && item.kind === 'weighted' && !tg.est && <div className="lbl">{t('firstTime')}</div>}
@@ -579,7 +585,7 @@ function StrengthPanel({ item, tg, step, session, day, update, t, lang, onEdit, 
   );
 }
 
-function PlainPanel({ item, tg, step, session, day, update, t, lang, onEdit, onInfo, settings }) {
+function PlainPanel({ item, tg, step, session, day, update, leave, t, lang, onEdit, onInfo, settings }) {
   const store = useStore();
   const e = entryOf(session, item.id);
   const doneN = (e.sets || []).filter(x => x.done).length;
@@ -603,7 +609,7 @@ function PlainPanel({ item, tg, step, session, day, update, t, lang, onEdit, onI
           </button>
         </div>
       )}
-      {(total > 1 || done) && <button className="btn ghost" onClick={() => update(s => (done ? skipStep(s, day) : asPlanned(s, day)))}>{done ? t('nextEx') : t('doneNext')}</button>}
+      {(total > 1 || done) && <button className="btn ghost" onClick={() => leave(s => (done ? skipStep(s, day) : asPlanned(s, day)))}>{done ? t('nextEx') : t('doneNext')}</button>}
     </>
   );
 }

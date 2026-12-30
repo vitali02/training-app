@@ -28,6 +28,8 @@ const EXTRA = [
   T('wall_sit', 'Wall Sit', 3, 30, 60, 60, { g: 'legs' }),
   // push
   W('ohp', 'Overhead Press', 3, 5, 8, 2.5, 150, { g: 'push', equip: ['barbell'] }),
+  W('dips', 'Dips', 3, 6, 8, 2.5, 120, { g: 'push', load: 'added', equip: ['dipbars'] }),
+  R('pike_pu', 'Pike Push-up', 3, 5, 8, 60, { g: 'push', climb: true }),
   W('incline_db', 'Incline DB Press', 3, 8, 10, 2, 120, { g: 'push', equip: ['dumbbells', 'bench'] }),
   W('db_bench', 'DB Bench Press', 3, 8, 10, 2, 120, { g: 'push', equip: ['dumbbells', 'bench'] }),
   W('cable_fly', 'Cable Fly', 3, 12, 15, 2.5, 60, { g: 'push', equip: ['cable'] }),

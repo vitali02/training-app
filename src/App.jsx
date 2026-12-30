@@ -225,7 +225,7 @@ export default function App() {
         {ov.timer && <TimerScreen {...ov.timer} onClose={() => close('timer')} />}
         {ov.feedback && <FeedbackSheet ctx={ov.feedback} onClose={() => close('feedback')} />}
         </ErrorBoundary>
-        <Toast toast={toast} onDone={() => setToast(null)} />
+        <Toast toast={toast} low={!!ov.workout} onDone={() => setToast(null)} />
       </div>
     </UiCtx.Provider>
   );

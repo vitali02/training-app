@@ -234,11 +234,17 @@ export function skipStep(session, day) {
 export function goTo(session, day, stepIndex, sub) {
   const steps = stepsOf(day);
   const st = steps[stepIndex];
-  // re-open a skipped item when jumping back to it
   let s = session;
+  // leaving an exercise that was only opened to look at: closed again, as it was
+  if (stepIndex !== s.cursor.step) for (const it of steps[s.cursor.step]?.items || []) {
+    const e = entryOf(s, it.id);
+    if (e.reopened != null && !e.done && (e.sets || []).length === e.reopened) s = withLog(s, it.id, x => ({ ...x, done: true, partial: true, reopened: null }));
+  }
+  // coming back: a skipped exercise, or one closed before all its sets were done, is open again
   for (const it of st.items) {
     const e = entryOf(s, it.id);
     if (e.skipped && !e.noEquip) s = withLog(s, it.id, x => ({ ...x, skipped: false }));
+    else if (e.done && e.partial) s = withLog(s, it.id, x => ({ ...x, done: false, partial: false, reopened: (x.sets || []).length }));
   }
   return { ...s, cursor: { step: stepIndex, sub: sub ?? firstOpenSub(st, s) } };
 }
